@@ -31,6 +31,13 @@ const Session=(R=>{
        !R.groups(g.cards).some(x=>x.length===g.cards.length))return null
     if(R.rank(g.cards[0])!==R.rank(g.cards[1])&&g.cards.some((c,i)=>R.rank(c)!==R.rank(g.cards[0])+i))return null
    }
+   if(data.side!==undefined){
+    const {aside,bundles,link}=data.side
+    if(!Array.isArray(aside)||new Set(aside).size!==aside.length||!aside.every(c=>s.hands[0].includes(c)))return null
+    if(!Array.isArray(bundles)||!bundles.every(g=>Array.isArray(g)&&g.every(c=>aside.includes(c))))return null
+    if(!link||typeof link!=='object'||Array.isArray(link))return null
+    if(Object.entries(link).some(([c,i])=>!aside.includes(c)||!Number.isInteger(i)||!s.groups[i]))return null
+   }
    return data
   }catch{return null}
  }

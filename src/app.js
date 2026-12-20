@@ -6,11 +6,11 @@ let data=Session.restore(store)||{state:R.deal(Session.shuffle()),locale:'en',ve
 let state=data.state,selected=[],pick=-1,choice=null,notice='',timer,ready=location.protocol==='file:',saved=false
 const t=(en,th)=>data.locale==='th'?th:en
 const name=i=>[t('You','คุณ'),'Pim','Nok','Bank'][i]
-const human=()=>state.seat===0&&state.phase!=='end'
+const human=()=>state.seat===0&&!botLine&&state.phase!=='end'
 const moves=()=>R.legal(R.view(state,0))
 const same=(x,y)=>x.length===y.length&&x.every(c=>y.includes(c))
 function persist(){
- data.state=state
+ data.state=state;data.side={aside,bundles,link};data.sound=sound
  saved=!invalid&&Session.save(store,data)
 }
 function clear(){
@@ -20,16 +20,6 @@ function face(c,live){
  const tag=live?'button':'span'
  return '<'+tag+' class="card" aria-label="'+c+'" '+(live?'data-card="'+c+'" aria-pressed="'+(selected.includes(c)||state.discard[pick]===c)+'"':'')+'>'+printCard(c)+'</'+tag+'>'
 }
-function tile(g,i){
- const count=g.cards.length,run=R.rank(g.cards[0])!==R.rank(g.cards[1])
- const kind=run?t('Run','เรียง'):count===3?t('Triple','ตอง'):t('Four of a kind','สี่ใบ')
- const totals=[0,0,0,0]
- g.cards.forEach((c,j)=>totals[g.owners[j]]+=R.points(c))
- const owner=g.opener??g.owners.find(n=>g.owners.filter(x=>x===n).length>=3)
- const credit=[...new Set([owner,...g.owners])].map(j=>name(j)+' +'+totals[j]).join(' · ')
- const valid=moves().some(x=>x.type==='add'&&x.index===i&&selected.length===1&&selected[0]===x.card)
- return '<button class="pack '+(valid?'ready':'')+'" data-group="'+i+'" aria-label="'+kind+' '+g.cards.join(' ')+' '+credit+'" '+(valid?'':'disabled')+'><b>'+kind+'</b><div class="strip">'+g.cards.map((c,j)=>face(c,false).replace('class="card"','class="card'+(g.owners[j]!==owner?' added':'')+'"')).join('')+'</div><small>'+credit+'</small></button>'
-}
 function status(){
  el('offline').textContent=ready?t('Offline ready','พร้อมเล่นออฟไลน์'):t('Offline copy unavailable','ยังเล่นออฟไลน์ไม่ได้')
  el('offline').dataset.offline=ready?'ready':'unavailable'
@@ -37,7 +27,7 @@ function status(){
 }
 function fit(){
  for(const id of ['hand','cards']){
-  const box=el(id),kids=[...box.children]
+  const box=el(id),kids=[...box.children];if(id==='hand'){box.classList.remove('long');kids.forEach(b=>b.style.marginLeft='');continue}
   box.classList.remove('long')
   if(!kids.length)continue
   for(const b of kids)b.style.marginLeft=''
@@ -66,8 +56,6 @@ function render(){
  el('seats').innerHTML=[1,2,3].map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
  el('pile').textContent=t('Stock · Discards from oldest to newest','กองจั่ว · ไพ่ทิ้งจากเก่าไปใหม่')
  el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+s.discard.map(c=>face(c,live&&draw)).join('')
- el('groups').classList.toggle('shown',!!s.groups.length)
- el('groups').innerHTML=s.groups.map(tile).join('')||(live&&!draw?'<small>'+t('Drop a group here','วางชุดไพ่ที่นี่')+'</small>':'')
  el('hand').innerHTML=s.hands[0].map(c=>face(c,live)).join('')||(s.down?'<div class="card">'+printCard('back')+'</div>':'')
  el('who').classList.toggle('active',live);el('who').textContent=name(0)+' · '+s.hands[0].length
  el('score').textContent='+'+R.played(s)[0]+' − '+R.sum(s.hands[0])+(s.winner===0?' + 50':'')+' = '+R.score(s)[0]+t(' pts',' แต้ม')
@@ -101,24 +89,21 @@ function render(){
  }
  el('action').onclick=()=>perform(a||{type:'discard',card:selected[0]})
  document.querySelector('.back').onclick=()=>perform({type:'draw'})
- document.querySelectorAll('.pack').forEach(b=>b.onclick=()=>addCard(selected[0],+b.dataset.group))
  document.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{
-  const c=b.dataset.card
+  const c=b.dataset.card;cue('select')
   if(b.parentNode.id==='cards')claim(c)
-  else if(!draw){
+  else{
    choice=null;notice='';selected=selected.includes(c)?selected.filter(x=>x!==c):[...selected,c];render()
   }
   document.querySelector('[data-card="'+c+'"]')?.focus({preventScroll:true})
  })
- fit();status()
+ decorate();privateUI();fit();resizeBar();status()
  if(end&&!el('results').open)results()
 }
 function claim(c){
- clear()
- const index=state.discard.indexOf(c),list=moves().filter(a=>a.type==='take'&&a.index===index)
- if(list.length){pick=index;if(list.length===1)choice=list[0]}
- else notice=t('Use at least two matching cards already in hand.','ต้องใช้ไพ่ในมืออย่างน้อยสองใบที่เข้าชุด')
- render()
+ const index=state.discard.indexOf(c)
+ if(moves().some(x=>x.type==='take'&&x.index===index)){ask({type:'take',index});return}
+ clear();notice=t('Use the chosen card and at least one held card to complete a group.','ใช้ไพ่ที่เลือกและไพ่ในมืออย่างน้อยหนึ่งใบให้ครบชุด');render()
 }
 function addCard(card,index){
  const a=moves().find(x=>x.type==='add'&&x.index===index&&x.card===card)
@@ -126,26 +111,70 @@ function addCard(card,index){
  else {clear();notice=t('Open first and match the group.','ต้องเกิดก่อน และฝากไพ่ให้เข้าชุด');render()}
 }
 
+function autoMove(){return choose(R.view(state,state.seat))}
+function describe(i,a){
+ const g=state.groups[a.index],person=name(i)
+ const verb={
+ draw:t('draws from stock','จั่วจากกอง'),
+ take:t('takes '+state.discard[a.index],'เก็บ '+state.discard[a.index]),
+ meld:a.cards&&R.rank(a.cards[0])===R.rank(a.cards[1])?t('plays '+(a.cards.length===3?'three ':'four ')+(({K:'king',Q:'queen',A:'ace',J:'jack'})[a.cards[0].slice(0,-1)]||a.cards[0].slice(0,-1))+'s','ลงชุด '+a.cards[0].slice(0,-1)):t('plays a run','ลงเรียง'),
+ add:t('adds to '+name(g?.opener),'ฝากกับ '+name(g?.opener)),
+ discard:t('discards','ทิ้งไพ่'),
+ knock:t('knocks','น็อก')}
+ return {i,msg:person+' '+verb[a.type],cards:a.cards||[a.card].filter(Boolean)}
+}
+function showTurn(){
+ const big=el('turn')
+ big.hidden=!botLine
+ if(big.hidden)return
+ const i=botLine.i
+ big.innerHTML='<b>'+botLine.msg+'</b>'+(botLine.cards?.length?'<div>'+botLine.cards.join('　')+'</div>':'')
+ for(let j=1;j<=3;j++)el('seat'+(j-1)).classList.toggle('active',j===i)
+ el('who').classList.remove('active')
+ el('status').textContent=''
+}
 function schedule(){
  clearTimeout(timer)
- if(!human()&&state.phase!=='end'&&!el('panel').open)
-  timer=setTimeout(()=>perform(choose(R.view(state,state.seat))),950)
+ if(el('panel').open||el('zoom').open||state.phase==='end')return
+ if(state.seat===0){
+  if(botLine){
+   timer=setTimeout(()=>{botLine=null;notice=t('Your turn · Draw or take','ตาคุณ · จั่วหรือเก็บ');render()},2800)
+  }
+  return
+ }
+ timer=setTimeout(()=>perform(autoMove()),2800)
 }
-function perform(a){
+
+
+function commitMove(a){
  const i=state.seat
+ const previews=new Map([...el('cards').querySelectorAll('[data-card]')].map(b=>[b.dataset.card,b.getBoundingClientRect()]))
+ const moving=a.type==='draw'?state.stock.at(-1):a.type==='take'?state.discard[a.index]:a.card||a.cards?.[0]||state.hands[i][0]
+ const start=(a.type==='draw'?document.querySelector('.back'):document.querySelector('[data-card="'+moving+'"]'))?.getBoundingClientRect()
  const verb={draw:t(' draws',' จั่วไพ่'),take:t(' takes ',' เก็บ '),discard:t(' discards ',' ทิ้ง '),meld:t(' plays ',' ลง '),add:t(' adds ',' ฝาก '),knock:t(' knocks',' น็อก')}
  const card=a.type==='take'?state.discard[a.index]:a.card||a.cards?.join(' ')||''
+ if(i)botLine=describe(i,a)
  state=R.apply(state,a);clear()
+ for(const c of [...aside])if(!state.hands[0].includes(c))forget(c)
  if(i)notice=name(i)+verb[a.type]+card
  persist();render()
+ cue(a.type)
+ if(!i){
+  const newGroup=document.querySelector('[data-seat="0"][data-group="'+(a.type==='add'?a.index:state.groups.length-1)+'"]')
+  const target=a.type==='draw'?el('hand').lastElementChild:a.type==='discard'?el('cards').lastElementChild:newGroup?.querySelector('.card[aria-label="'+moving+'"]')
+  if(a.type==='draw')el('hand').scrollLeft=el('hand').scrollWidth
+  if(a.type==='discard')el('cards').scrollLeft=el('cards').scrollWidth
+  flyCard(moving,start,target)
+  if(a.type==='take')for(const c of state.hands[0])if(!a.cards.includes(c)&&previews.has(c))flyCard(c,previews.get(c),el('hand').querySelector('[data-card="'+c+'"]'))
+ }
  if(i&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const seat=el('seat'+(i-1)).getBoundingClientRect()
-  const target=document.querySelector(a.type==='discard'?'#cards .card:last-child':a.type==='draw'?'.back':'#groups')||el('cards')
+  const target=['add','take','meld'].includes(a.type)?document.querySelector('[data-seat="'+i+'"][data-group="'+(a.type==='add'?a.index:state.groups.length-1)+'"]'):document.querySelector(a.type==='discard'?'#cards .card:last-child':a.type==='draw'?'.back':'#groups')||el('cards')
   const pos=target.getBoundingClientRect(),fly=document.createElement('div')
   fly.className='card ghost';fly.innerHTML=printCard(a.cards?.[0]||a.card||'back')
   const from={left:seat.x+seat.width/2-22+'px',top:seat.y+seat.height/2-31+'px'}
   const to={left:pos.x+pos.width/2-22+'px',top:pos.y+pos.height/2-31+'px'}
-  fly.style.width='44px';document.body.append(fly)
+  fly.style.width='44px';fly.style.zIndex=2;document.querySelector('.felt').append(fly)
   fly.animate(a.type==='draw'?[to,from]:[from,to],{duration:370,easing:'ease-out'}).onfinish=()=>fly.remove()
  }
  schedule()
@@ -156,11 +185,13 @@ function standings(){
  state.hands.map((_,i)=>'<tr><td>'+name(i)+'</td><td>'+(i&&state.phase!=='end'?'—':scores[i])+'</td><td>'+state.totals[i]+'</td></tr>').join('')+'</table>'
 }
 function begin(previous){
+ aside=[];bundles=[];link={};botLine=null
  clearTimeout(timer);clear()
  if(!previous)invalid=false
  state=R.deal(Session.shuffle(),previous);persist();render();schedule()
 }
 function results(){
+ botLine=null;el('turn').hidden=true
  const d=el('results'),final=state.round===4
  const result=state.down?name(state.winner)+t(' knocked',' น็อก'):t('Stock exhausted','กองจั่วหมด')
  d.innerHTML='<h2>'+result+'</h2>'+standings()+(final?'<p>'+t('Match winner · ','ผู้ชนะ · ')+R.players(state).map(name).join(' & ')+'</p>':'')+
@@ -182,7 +213,7 @@ el('panel').onclose=schedule
 el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
- d.innerHTML='<h2>Dummy · 0.4.1</h2>'+standings()+'<p>'+t('Draw or take a discard and all newer cards. Use the chosen card immediately with two or more cards already in hand.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ใบที่เก็บเข้าชุดกับไพ่ในมือเดิมอย่างน้อยสองใบ')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.8.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','ลงไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  t('Played cards count for you, held cards against you. Knock +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม น็อก +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ')+'</p><p>2♣ Q♠ = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
  (location.protocol==='file:'?'':'<a href="./index.html" download="Dummy.html">'+t('Download offline game','ดาวน์โหลดเกมออฟไลน์')+'</a>')+
@@ -200,13 +231,13 @@ main.addEventListener('click',e=>{if(suppress&&e.detail){e.stopImmediatePropagat
 main.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return
  suppress=false
- const b=e.target.closest('#hand button,#cards button')
+ const b=e.target.closest('#hand button,#cards button,#shelf button')
  if(!human()||!b||b.disabled)return
  b.setPointerCapture(e.pointerId)
  const rect=b.getBoundingClientRect()
- drag={id:e.pointerId,b,c:b.dataset.card,hand:b.parentNode.id==='hand',x:e.clientX,y:e.clientY,rect}
+ drag={id:e.pointerId,b,c:b.dataset.card,side:b.parentNode.id==='shelf',hand:['hand','shelf'].includes(b.parentNode.id),x:e.clientX,y:e.clientY,rect}
 })
-function unmark(){main.querySelectorAll('.over,.target').forEach(b=>b.classList.remove('over','target'))}
+function unmark(){document.querySelectorAll('.push,.shift').forEach(b=>b.classList.remove('push','shift'));main.querySelectorAll('.over,.target').forEach(b=>b.classList.remove('over','target'))}
 main.addEventListener('pointermove',e=>{
  if(!drag||drag.id!==e.pointerId)return
  const a=drag
@@ -218,8 +249,15 @@ main.addEventListener('pointermove',e=>{
  }
  Object.assign(a.ghost.style,{left:a.rect.left+e.clientX-a.x+'px',top:a.rect.top+e.clientY-a.y+'px'})
  unmark()
- const dst=document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand .card,#hand,.pack,#groups,#cards')
- if(dst&&dst!==a.b)dst.classList.add(dst.matches('.card')?'target':'over')
+ const dst=document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand .card,#hand,.pack,#groups,#cards,#private')
+ if(a.hand&&dst?.closest('#hand')){
+  const j=slot(e.clientX,a.c)
+  const rest=[...el('hand').children].filter(b=>b!==a.b)
+  rest[j-1]?.classList.add('push');rest[j]?.classList.add('shift')
+  const box=el('hand').getBoundingClientRect()
+  if(e.clientX<box.left+28)el('hand').scrollLeft-=12
+  if(e.clientX>box.right-28)el('hand').scrollLeft+=12
+ }else if(dst&&dst!==a.b)dst.classList.add(dst.matches('.card')?'target':'over')
 })
 function drop(e){
  if(!drag||drag.id!==e.pointerId)return
@@ -230,13 +268,19 @@ function drop(e){
  const dst=document.elementFromPoint(e.clientX,e.clientY)
  if(!dst)return
  const hand=dst.closest('#hand'),target=dst.closest('#hand .card'),pack=dst.closest('.pack')
- if(a.hand&&target){
-  const h=state.hands[0],i=h.indexOf(a.c),j=h.indexOf(target.dataset.card)
-  ;[h[i],h[j]]=[h[j],h[i]];persist();render()
+ if(a.hand&&dst.closest('#private')){
+  if(!a.side)setAside(selected.includes(a.c)?selected:[a.c])
+ }else if(a.side&&hand){pull(a.c)}
+ else if(a.hand&&hand){
+  const h=state.hands[0],i=h.indexOf(a.c),j=slot(e.clientX,a.c)
+  h.splice(i,1)
+  const before=h.filter(c=>!aside.includes(c))[j]
+  h.splice(before?h.indexOf(before):h.length,0,a.c);cue('insert');persist();render()
  }else if(!a.hand&&hand){
   if(a.c)claim(a.c);else perform({type:'draw'})
  }else if(a.hand&&state.phase==='play'){
   if(dst.closest('#cards'))perform(state.hands[0].length===1?{type:'knock'}:{type:'discard',card:a.c})
+  else if(pack)addCard(a.c,+pack.dataset.group)
   else if(dst.closest('#groups')){
    const list=moves().filter(x=>x.type==='meld'&&x.cards.includes(a.c))
    const meld=list.find(x=>same(x.cards,selected))
@@ -248,6 +292,262 @@ function drop(e){
  }
 }
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])main.addEventListener(ev,drop)
+let sound=data.sound!==false,ctx
+function unlock(){
+ if(!sound)return
+ try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch{}
+}
+document.addEventListener('pointerdown',unlock,{capture:true})
+document.addEventListener('keydown',unlock,{capture:true})
+function cue(type){
+ if(!sound||!ctx)return
+ const spec={draw:[480,1400,.17],take:[660,1750,.18],discard:[550,130,.12],meld:[740,1100,.22],add:[930,1440,.14],knock:[870,1660,.35],insert:[380,210,.075],select:[620,470,.048],keep:[610,890,.12],zoom:[530,710,.09]}
+ const [lo,hi,len]=spec[type]||spec.select
+ const time=ctx.currentTime,gain=ctx.createGain(),osc=ctx.createOscillator()
+ gain.gain.setValueAtTime(.0001,time);gain.gain.exponentialRampToValueAtTime(.055,time+.009);gain.gain.exponentialRampToValueAtTime(.0001,time+len)
+ osc.type='triangle';osc.frequency.setValueAtTime(lo,time);osc.frequency.exponentialRampToValueAtTime(hi,time+len)
+ osc.connect(gain);gain.connect(ctx.destination);osc.start(time);osc.stop(time+len)
+ if(['draw','take','discard','insert'].includes(type)){
+  const buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*len),ctx.sampleRate),arr=buf.getChannelData(0)
+  for(let i=0;i<arr.length;i++)arr[i]=(Math.random()-.5)*1.5
+  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
+  src.buffer=buf;filter.type='bandpass';filter.frequency.value=hi*2
+  src.connect(filter);filter.connect(gain);src.start(time)
+ }
+}
+function flyCard(c,from,to){
+ if(!from||!to||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const end=to.getBoundingClientRect()
+ const fly=document.createElement('div')
+ fly.className='card travel';fly.innerHTML=printCard(c)
+ Object.assign(fly.style,{position:'fixed',zIndex:12,pointerEvents:'none',left:'0',top:'0',width:end.width+'px',transformOrigin:'top left'})
+ document.body.append(fly)
+ const pos=(x,y,k,r)=>'translate('+x+'px,'+y+'px) rotate('+r+'deg) scale('+k+')'
+ const k=from.width/end.width
+ const anim=fly.animate([{transform:pos(from.left,from.top,k,-3)},{transform:pos((from.left+end.left)/2,(from.top+end.top)/2-32,(1+k)*.56,4)},{transform:pos(end.left,end.top,1,0)}],{duration:400,easing:'cubic-bezier(.22,.65,.3,1)'})
+ anim.onfinish=()=>fly.remove()
+}
+function zoom(i){
+ const g=state.groups[i],d=el('zoom'),totals=R.played({...state,groups:[g]})
+ clearTimeout(timer);cue('zoom')
+ d.innerHTML='<h2>'+name(g.opener)+' · '+(R.rank(g.cards[0])===R.rank(g.cards[1])?t('Set','ชุด'):t('Run','เรียง'))+'</h2><div class="row">'+g.cards.map(c=>face(c,false)).join('')+'</div><p>'+totals.map((x,j)=>x?name(j)+' +'+x:'').filter(Boolean).join(' · ')+'</p><div class="buttons"></div>'
+ const actions=moves().filter(x=>x.type==='add'&&x.index===i)
+ for(const a of actions){
+  const b=document.createElement('button');b.textContent=t('Add ','ฝาก ')+a.card;b.className='primary'
+  b.onclick=()=>{d.close();perform(a)}
+  d.querySelector('.buttons').append(b)
+ }
+ const close=document.createElement('button');close.textContent=t('Close','ปิด');close.onclick=()=>d.close();d.querySelector('.buttons').append(close)
+ d.onclose=schedule;d.showModal()
+}
+function linkMoves(){
+ if(!human())return []
+ const v=R.view(state,0);v.phase='play'
+ return R.legal(v).filter(x=>x.type==='add')
+}
+function resizeBar(){
+ const hand=el('hand'),bar=el('scroll')
+ bar.max=Math.max(0,hand.scrollWidth-hand.clientWidth);bar.hidden=Number(bar.max)<1
+ bar.value=hand.scrollLeft
+}
+function seatGroups(){
+ const links=moves().filter(a=>a.type==='add'&&selected.length===1&&selected[0]===a.card)
+ state.groups.forEach((g,index)=>{
+  const owner=g.opener??g.owners.find(i=>g.owners.filter(j=>j===i).length>=3)??g.owners[0]
+  const run=R.rank(g.cards[0])!==R.rank(g.cards[1])
+  const kind=run?t('Run','เรียง'):g.cards.length===3?t('Triple','ตอง'):t('Four of a kind','สี่ใบ')
+  const totals=new Set([owner,...g.owners])
+  for(const seat of totals){
+   const cards=g.cards.filter((_,i)=>g.owners[i]===seat)
+   const rack=el(seat?'rack'+seat:'mine')
+   const b=document.createElement('button')
+   const valid=links.some(a=>a.index===index)
+   b.className='pack'+(valid?' ready':'')+(seat!==owner?' linked':'')
+   b.dataset.group=index
+   b.dataset.seat=seat
+   const label=seat===owner?'+'+R.sum(cards):'↗ '+name(owner)+' · +'+R.sum(cards)
+   b.setAttribute('aria-label',name(seat)+' '+cards.join(' ')+' '+label+' · '+kind+' '+g.cards.join(' '))
+   b.innerHTML='<span class="strip">'+cards.map(c=>face(c,false)).join('')+'</span><small>'+label+'</small>'
+   b.onclick=()=>valid?addCard(selected[0],index):zoom(index)
+   rack.append(b)
+  }
+ })
+}
+function decorate(){
+ el('sound').textContent=sound?t('Sound on','เปิดเสียง'):t('Muted','ปิดเสียง')
+ el('mine').replaceChildren()
+ for(const [i,place] of [[0,'side east'],[1,'north'],[2,'side west']]){
+  const seat=el('seat'+i),station=document.createElement('div'),rack=document.createElement('div')
+  station.className='station '+place;rack.className='rack';rack.id='rack'+(i+1)
+  seat.querySelector('small').textContent=seat.querySelector('small').textContent.replace(/^1 cards$/,'1 card')
+  station.append(seat,rack);el('seats').append(station)
+ }
+ seatGroups()
+ const links=linkMoves()
+ for(const b of el('hand').querySelectorAll('[data-card]')){
+  if(!links.some(x=>x.card===b.dataset.card))continue
+  b.setAttribute('aria-label',b.dataset.card+t(' fits a group',' ฝากได้'))
+  b.insertAdjacentHTML('beforeend','<span class="tag">↗</span>')
+ }
+ if(human()&&selected.length===1&&state.phase==='pick')el('status').textContent=t('Draw or take before adding a card.','จั่วหรือเก็บก่อนฝาก')
+ if(choice?.type==='take')el('status').textContent=t('Expose ','ลงชุด ')+choice.cards.join(' ')+(state.discard.length>pick+1?t(' · Keep ',' · รับ ')+state.discard.slice(pick+1).join(' '):'')
+ resizeBar()
+}
+el('scroll').oninput=e=>el('hand').scrollLeft=+e.target.value
+el('hand').onscroll=()=>el('scroll').value=el('hand').scrollLeft
+el('sound').onclick=()=>{sound=!sound;persist();unlock();cue('select');render()}
+window.addEventListener('resize',resizeBar)
+function slot(x,c){
+ const rest=[...el('hand').children].filter(b=>b.dataset.card&&b.dataset.card!==c)
+ const idx=rest.findIndex(b=>{const r=b.getBoundingClientRect();return x<r.left+r.width/2})
+ return idx<0?rest.length:idx
+}
+
+let aside=data.side?.aside||[],bundles=data.side?.bundles||[],link=data.side?.link||{},botLine=null
+function forget(c){
+ aside=aside.filter(x=>x!==c);delete link[c]
+ for(const bundle of bundles.filter(b=>b.includes(c))){
+  const rest=bundle.filter(x=>x!==c&&aside.includes(x))
+  bundles=bundles.filter(b=>b!==bundle)
+  if(R.groups(rest).some(g=>same(g,rest)))bundles.push(rest)
+  else for(const x of rest){aside=aside.filter(y=>y!==x);delete link[x]}
+ }
+}
+function setAside(cards){
+ const group=R.groups(cards).find(g=>same(g,cards))
+ for(const c of cards){
+  if(!aside.includes(c))aside.push(c)
+  const x=linkMoves().find(a=>a.card===c)
+  if(x)link[c]=x.index
+ }
+ if(group)bundles.push(group)
+ cue('keep');clear();persist();render()
+}
+function pull(c){
+ forget(c);cue('insert');clear();persist();render()
+}
+function mini(cs,cls='mini'){return '<div class="strip '+cls+'">'+cs.map(c=>face(c,false)).join('')+'</div>'}
+function button(text,fn,scope,cls=''){
+ const b=document.createElement('button');b.textContent=text;b.className=cls;b.onclick=fn;scope.append(b);return b
+}
+function dialog(title,body){
+ const d=el('confirm')
+ d.innerHTML='<h2 id="prompt">'+title+'</h2>'+body+'<div class="targetList"></div><div class="buttons"></div>'
+ const controls=d.querySelector('.buttons'),list=d.querySelector('.targetList')
+ const cancel=button(t('Cancel','ยกเลิก'),()=>d.close(),controls)
+ cancel.id='cancel'
+ if(!d.open)d.showModal()
+ cancel.focus({preventScroll:true})
+ return {d,list,controls}
+}
+function sideMenu(c){
+ if(!human())return
+ const links=linkMoves().filter(x=>x.card===c)
+ const {d,list,controls}=dialog(t('Private card','ไพ่ส่วนตัว'),mini([c],'single')+'<p>'+t('Still in your hand · −','ยังอยู่ในมือ · −')+R.points(c)+'</p>')
+ const legal=moves(),together=bundles.find(g=>g.includes(c))
+ for(const x of links){
+  const g=state.groups[x.index],active=link[c]===x.index
+  const b=button((active?t('Linked · ','เชื่อม · '):t('Relink · ','เปลี่ยนชุด · '))+name(g.opener)+' '+g.cards.join(' '),()=>{
+   link[c]=x.index;cue('keep');persist();render();sideMenu(c)
+  },list)
+  b.dataset.link=x.index;b.setAttribute('aria-pressed',active)
+ }
+ const add=legal.find(a=>a.type==='add'&&a.card===c&&a.index===link[c])
+ const meld=legal.find(a=>a.type==='meld'&&together&&same(together,a.cards))
+ if(add)button(t('Add to group','ฝากไพ่'),()=>perform(add),list,'primary').id='place'
+ if(meld)button(t('Expose group','ลงชุด'),()=>perform(meld),list,'primary')
+ button(t('Return','กลับเข้ามือ'),()=>{d.close();pull(c)},controls).id='pull'
+ const away=legal.find(a=>a.type==='discard'&&a.card===c||a.type==='knock')
+ if(away)button(away.type==='knock'?t('Knock','น็อก'):t('Discard','ทิ้ง'),()=>perform(away),controls).id='away'
+}
+function ask(a){
+ let title='',body='',label='',options=null
+ if(a.type==='draw'){
+  title=t('Draw from the stock?','จั่วไพ่จากกอง?')
+  body=mini(['back'],'single')+'<p>'+t('Reveal one card after you draw.','เปิดไพ่หนึ่งใบหลังยืนยัน')+'</p>';label=t('Draw','จั่ว')
+ }else if(a.type==='take'){
+  title=t('Take these cards?','เก็บไพ่เหล่านี้?')
+  body=mini(state.discard.slice(a.index),'pickup')+'<p>'+t('Group to expose','ชุดที่ต้องลง')+'</p>'
+  options=moves().filter(x=>x.type==='take'&&x.index===a.index)
+  label=t('Take','เก็บ')
+ }else if(a.type==='discard'||a.type==='knock'){
+  const final=a.type==='knock',c=final?state.hands[0][0]:a.card
+  title=final?t('Knock and finish this hand?','น็อกและจบตานี้?'):t('Discard this card?','ทิ้งไพ่ใบนี้?')
+  body=mini([c],'single')+'<p>'+ (final?t('Face down · +50','คว่ำไพ่ · +50'):t('Face up · ends your turn','หงายไพ่ · จบตาคุณ'))+'</p>'
+  label=final?t('Knock','น็อก'):t('Discard','ทิ้ง')
+ }else{
+  const add=a.type==='add',g=state.groups[a.index]
+  title=add?t('Add to '+name(g.opener)+'’s group?','ฝากกับ '+name(g.opener)+'?'):t('Expose this group?','ลงชุดนี้?')
+  if(add&&g.opener===0)title=t('Add to your group?','ฝากกับชุดของคุณ?')
+  body=(add?mini([a.card],'single')+mini(g.cards):mini(a.cards,'single'))+'<p>'+t('Exposed cards cannot return to your hand.','ไพ่ที่ลงแล้วนำกลับเข้ามือไม่ได้')+'</p>'
+  label=add?t('Add','ฝาก'):t('Meld','ลงชุด')
+ }
+ const {d,list,controls}=dialog(title,body)
+ let pending=a
+ const ok=button(label,()=>{
+  if(!pending)return
+  const action=pending;pending=null;d.close()
+  if(moves().some(x=>JSON.stringify(x)===JSON.stringify(action)))commitMove(action)
+ },controls,'primary')
+ ok.id='ok'
+ if(options){
+  if(options.length>1&&!a.cards)pending=null
+  else pending=options.find(x=>a.cards&&same(a.cards,x.cards))||options[0]
+  ok.disabled=!pending
+  const preview=document.createElement('div')
+  const showGroup=cards=>{
+   const left=state.discard.slice(a.index+1).filter(c=>!cards.includes(c))
+   return mini(cards)+(left.length?'<p>'+t('Into your hand · ','เข้ามือ · ')+left.join(' ' )+'</p>':'')
+  }
+  if(options.length>1)for(const x of options){
+   const b=button(x.cards.join(' '),()=>{
+    pending=x;ok.disabled=false
+    for(const btn of list.querySelectorAll('button'))btn.setAttribute('aria-pressed',btn===b)
+    preview.innerHTML=showGroup(x.cards)
+   },list)
+   b.setAttribute('aria-pressed',pending===x)
+  }
+  list.after(preview)
+  if(pending)preview.innerHTML=showGroup(pending.cards)
+ }
+}
+function perform(a){
+ if(state.seat!==0)return commitMove(a)
+ ask(a)
+}
+function privateUI(){
+ el('openTitle').textContent=t('Exposed','เปิดแล้ว')
+ el('openEmpty').textContent=t('No groups','ยังไม่มีชุด')
+ el('openEmpty').hidden=!!el('mine').children.length
+ el('sideButton').hidden=true;el('shelf').replaceChildren()
+
+ for(const c of [...aside])if(!state.hands[0].includes(c))forget(c)
+ for(const c of aside){
+  const b=el('hand').querySelector('[aria-label="'+c+'"], [data-card="'+c+'"]')
+  if(!b)continue
+  b.querySelector('.tag')?.remove()
+  const g=link[c]===undefined?null:state.groups[link[c]]
+  const label=g?name(g.opener):bundles.some(x=>x.includes(c))?t('Group','ชุด'):t('Held','เก็บ')
+  b.insertAdjacentHTML('beforeend','<span>'+label+'</span>')
+  b.onclick=()=>sideMenu(c);el('shelf').append(b)
+ }
+ el('privateTitle').textContent=t('Private','ส่วนตัว')+(aside.length?' · '+aside.length:'')
+ el('empty').textContent=aside.length?'':t('Drop cards here','วางไพ่ที่นี่')
+ el('empty').hidden=!!aside.length
+ const items=selected.filter(c=>state.hands[0].includes(c)&&!aside.includes(c))
+ if(human()&&items.length&&pick===-1&&items.length===selected.length){
+  el('sideButton').hidden=false
+  el('sideButton').textContent=t('Set aside','แยกไพ่')
+  el('sideButton').onclick=()=>setAside(items)
+ }
+ if(el('hand').childElementCount===0&&aside.length)el('hand').innerHTML='<small>'+t('Drag here to return cards','ลากมาที่นี่เพื่อคืนไพ่')+'</small>'
+
+ if(human()&&state.phase==='pick'&&selected.length&&!choice){el('action').disabled=true}
+ if(!human())el('shelf').querySelectorAll('button').forEach(b=>b.disabled=true)
+ showTurn()
+}
+
+
 if(!ready&&'serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
   ready=true;status()

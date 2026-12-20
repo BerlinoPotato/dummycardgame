@@ -35,3 +35,10 @@ test('blocked or corrupt storage',()=>{
   store.v=v;a.equal(S.restore(store),null);a.equal(store.v,v)
  }
 })
+test('restore old hands and reject invalid private references',()=>{
+ const data={version:1,locale:'en',state:R.deal(R.deck)}
+ S.save(store,data);a.deepEqual(S.restore(store),data)
+ for(const side of [{aside:['??'],bundles:[],link:{}},{aside:[],bundles:[null],link:{}}]){
+  S.save(store,{...data,side});a.equal(S.restore(store),null)
+ }
+})

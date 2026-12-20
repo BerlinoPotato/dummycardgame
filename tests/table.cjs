@@ -35,33 +35,44 @@ async function test(){
  }
  const card=c=>'#hand [data-card="'+c+'"]'
  await fixture(['5♥','7♥','6♣','6♦','K♣'],['6♥','9♥'])
- await click('#cards .card');assert.equal(await p.locator('#choices button').count(),2)
- await click('#hint');assert.equal(await p.locator('#hand .card').count(),5)
- await click('#cards .card');await click('#choices button');await click('#action')
- assert.equal(await p.locator('#groups .pack').count(),1)
+ await click('#cards .card');assert.equal(await p.locator('#confirm .targetList button').count(),2)
+ await click('#cancel');assert.equal(await p.locator('#hand .card').count(),5)
+ await click('#cards .card');await click('#confirm .targetList button');await click('#ok')
+ assert.equal(await p.locator('#mine .pack').count(),1)
  await click('#lang');await p.reload();assert.equal(await p.getAttribute('html','lang'),'th')
  const rows=[['5♥','6♥','7♥'],['9♠','9♥','9♦'],['4♠','4♥','4♦','4♣']].map((cards,i)=>({cards,owners:cards.map(()=>[2,1,0][i])}))
  const touch=await p.context().newCDPSession(p)
  await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true})
  async function drag(from,to,cancel=false){
-  const xy=async sel=>{const r=await p.locator(sel).boundingBox();return {x:r.x+r.width*.35,y:r.y+r.height*.5}}
+  const xy=async sel=>{const r=await p.locator(sel).boundingBox();return {x:r.x+r.width*.7,y:r.y+r.height*.5}}
   for(const [type,touchPoints] of [['touchStart',[await xy(from)]],['touchMove',[await xy(to)]],[cancel?'touchCancel':'touchEnd',[]]])
    await touch.send('Input.dispatchTouchEvent',{type,touchPoints})
  }
- for(const [width,height] of [[667,375],[844,390],[932,430],[740,360],[915,412],[1133,744],[1366,1024],[390,844]]){
+ await fixture(['10♠','8♥','K♣'],['J♦'],'play',[{cards:['5♦','6♦','7♦'],owners:[2,2,2]},...rows.slice(1),{cards:['2♠','2♦','2♣','2♥'],owners:[1,1,1,3],opener:1}])
+ assert.equal(await p.locator('#rack3 [data-group="3"] .card').count(),1)
+ assert.equal(await p.locator('#rack1 [data-group="3"] .card').count(),3)
+ await click('#rack3 [data-group="3"]')
+ assert.equal(await p.locator('#zoom .card').count(),4)
+ await click('#zoom .buttons button:last-child')
+ await click(card('8♥'));await click('#sideButton');await p.reload()
+ await click('#shelf button');await click('#away');await click('#cancel')
+ assert.equal(await p.locator('#shelf button').count(),1)
+ await click('#shelf button');await click('#pull')
+ assert.equal(await p.locator('#hand .card').count(),3)
+ for(const [width,height] of [[667,375],[844,390],[932,430],[740,360],[915,412],[1133,666],[1133,744],[1366,1024],[390,844]]){
   await p.setViewportSize({width,height})
   await fixture(['8♥','9♣','K♥','K♦','K♠','2♦'],['3♦','J♣','6♠'],'play',rows)
   await drag(card('8♥'),card('9♣'),true)
   assert.equal(await p.locator('#hand .card').first().getAttribute('data-card'),'8♥')
   await drag(card('8♥'),card('9♣'));await p.reload()
   assert.equal(await p.locator('#hand .card').first().getAttribute('data-card'),'9♣')
-  await drag(card('8♥'),'[data-group="0"]')
-  await click(card('9♣'));await click('[data-group="1"]')
+  await drag(card('8♥'),'[data-group="0"]');await click('#ok')
+  await click(card('9♣'));await click('[data-group="1"]');await click('#ok')
   for(const c of ['K♥','K♦','K♠'])await click(card(c))
-  await click('#action')
-  assert.equal(await p.locator('.pack').count(),4)
+  await click('#action');await click('#ok')
+  assert.equal(await p.locator('.pack').count(),6)
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-  await click('#action');await p.reload()
+  await click('#action');await click('#ok');await p.reload()
   assert.match(await p.innerText('dialog[open]'),/110/)
   console.log(width,'passed')
  }
@@ -69,7 +80,7 @@ async function test(){
  await p.setViewportSize({width:390,height:844})
  await fixture(R.deck.slice(0,14),R.deck.slice(14,30))
  assert(await p.evaluate(()=>{const r=document.querySelector('#cards');return r.scrollWidth<=r.clientWidth||getComputedStyle(r.lastChild).touchAction.includes('pan-x')}),'long discard row can scroll by touch')
- await p.locator('.back').press('Enter');assert.equal(await p.locator('#hand .card').count(),15)
+ await p.locator('.back').press('Enter');await click('#ok');assert.equal(await p.locator('#hand .card').count(),15)
  await p.setViewportSize({width:915,height:412})
  await p.evaluate(()=>localStorage.clear());await p.reload()
  await p.clock.install()
@@ -80,11 +91,11 @@ async function test(){
   if(s.phase==='end'){
    if(s.round===4)break
    await click('#next')
-  }else if(s.seat!==0){
+  }else if(s.seat!==0||await p.evaluate(()=>!human())){
    if(!reload){await p.reload();reload=true}
-   await p.clock.fastForward(2000)
+   await p.clock.fastForward(3000)
   }else{
-   await p.evaluate(()=>{document.querySelector('#hint').click();document.querySelector('#action').click()})
+   await p.evaluate(()=>{document.querySelector('#hint').click();document.querySelector('#action').click();document.querySelector('#ok').click()})
   }
  }
  assert(await p.locator('#results[open]').count())
