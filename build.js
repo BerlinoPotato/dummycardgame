@@ -1,0 +1,7 @@
+const fs=require('node:fs')
+const read=name=>fs.readFileSync('src/'+name,'utf8').replaceAll('\r\n','\n')
+const js=['rules','session','bots','deck','app'].map(name=>read(name+'.js')).join('\n;\n')
+const html=read('table.html').replace('CSS_HERE',()=>read('table.css')).replace('JS_HERE',()=>js)
+fs.writeFileSync('index.html',html)
+const id=require('node:crypto').createHash('sha256').update(html).digest('hex').slice(0,14)
+fs.writeFileSync('sw.js',read('worker.js').replace('BUILD_ID',id))

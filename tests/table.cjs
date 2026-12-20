@@ -1,0 +1,95 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http')
+const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),process.cwd()+'/../yahtzee']}))
+const R=require('../src/rules')
+const file=require('url').pathToFileURL(process.cwd()+'/index.html').href
+const server=http.createServer((req,res)=>{
+ const sw=req.url==='/dummy/sw.js'
+ res.setHeader('Content-Type',sw?'application/javascript':'text/html; charset=utf-8')
+ res.end(fs.readFileSync(sw?'sw.js':'index.html'))
+})
+async function test(){
+ const b=await chromium.launch({channel:process.env.BROWSER||'msedge',headless:true})
+ try{
+ const p=await b.newPage({offline:true}),errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.setDefaultTimeout(3500)
+ await p.goto(file)
+ assert.equal(await p.locator('#hand .card').count(),7)
+ const click=sel=>p.locator(sel).first().click()
+ const fixture=async(hand,discard,phase='pick',groups=[])=>{
+  const s=R.deal(R.deck)
+  s.hands[0]=hand;s.phase=phase;s.discard=discard;s.groups=groups
+  const rest=R.deck.filter(c=>![...hand,...discard,...groups.flatMap(g=>g.cards)].includes(c))
+  for(let i=1;i<4;i++)s.hands[i]=rest.splice(0,6)
+  s.stock=rest
+  await p.evaluate(state=>localStorage.setItem('dummy.solo.v1',JSON.stringify({state,locale:'en',version:1})),s)
+  await p.reload()
+ }
+ const card=c=>'#hand [data-card="'+c+'"]'
+ await fixture(['5♥','7♥','6♣','6♦','K♣'],['6♥','9♥'])
+ await click('#cards .card');assert.equal(await p.locator('#choices button').count(),2)
+ await click('#hint');assert.equal(await p.locator('#hand .card').count(),5)
+ await click('#cards .card');await click('#choices button');await click('#action')
+ assert.equal(await p.locator('#groups .pack').count(),1)
+ await click('#lang');await p.reload();assert.equal(await p.getAttribute('html','lang'),'th')
+ const rows=[['5♥','6♥','7♥'],['9♠','9♥','9♦'],['4♠','4♥','4♦','4♣']].map((cards,i)=>({cards,owners:cards.map(()=>[2,1,0][i])}))
+ const touch=await p.context().newCDPSession(p)
+ await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true})
+ async function drag(from,to,cancel=false){
+  const xy=async sel=>{const r=await p.locator(sel).boundingBox();return {x:r.x+r.width*.35,y:r.y+r.height*.5}}
+  for(const [type,touchPoints] of [['touchStart',[await xy(from)]],['touchMove',[await xy(to)]],[cancel?'touchCancel':'touchEnd',[]]])
+   await touch.send('Input.dispatchTouchEvent',{type,touchPoints})
+ }
+ for(const [width,height] of [[667,375],[844,390],[932,430],[740,360],[915,412],[1133,744],[1366,1024],[390,844]]){
+  await p.setViewportSize({width,height})
+  await fixture(['8♥','9♣','K♥','K♦','K♠','2♦'],['3♦','J♣','6♠'],'play',rows)
+  await drag(card('8♥'),card('9♣'),true)
+  assert.equal(await p.locator('#hand .card').first().getAttribute('data-card'),'8♥')
+  await drag(card('8♥'),card('9♣'));await p.reload()
+  assert.equal(await p.locator('#hand .card').first().getAttribute('data-card'),'9♣')
+  await drag(card('8♥'),'[data-group="0"]')
+  await click(card('9♣'));await click('[data-group="1"]')
+  for(const c of ['K♥','K♦','K♠'])await click(card(c))
+  await click('#action')
+  assert.equal(await p.locator('.pack').count(),4)
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await click('#action');await p.reload()
+  assert.match(await p.innerText('dialog[open]'),/110/)
+  console.log(width,'passed')
+ }
+ await p.setViewportSize({width:915,height:412})
+ await p.setViewportSize({width:390,height:844})
+ await fixture(R.deck.slice(0,14),R.deck.slice(14,30))
+ assert(await p.evaluate(()=>{const r=document.querySelector('#cards');return r.scrollWidth<=r.clientWidth||getComputedStyle(r.lastChild).touchAction.includes('pan-x')}),'long discard row can scroll by touch')
+ await p.locator('.back').press('Enter');assert.equal(await p.locator('#hand .card').count(),15)
+ await p.setViewportSize({width:915,height:412})
+ await p.evaluate(()=>localStorage.clear());await p.reload()
+ await p.clock.install()
+ let reload=false
+ for(let step=0;step<700;step++){
+  const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('dummy.solo.v1')))
+  const s=data.state
+  if(s.phase==='end'){
+   if(s.round===4)break
+   await click('#next')
+  }else if(s.seat!==0){
+   if(!reload){await p.reload();reload=true}
+   await p.clock.fastForward(2000)
+  }else{
+   await p.evaluate(()=>{document.querySelector('#hint').click();document.querySelector('#action').click()})
+  }
+ }
+ assert(await p.locator('#results[open]').count())
+ assert.match(await p.innerText('#results'),/Match/)
+ await click('#next');assert.equal(await p.locator('#hand .card').count(),7)
+ console.log('four hands, bot resume and restart passed')
+ await p.context().setOffline(false)
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ const url='http://127.0.0.1:'+server.address().port+'/dummy/'
+ await p.goto(url);await p.waitForSelector('[data-offline="ready"]')
+ await p.context().setOffline(true);await p.reload()
+ assert.equal(await p.locator('#hand .card').count(),7)
+ assert.deepEqual(errors,[]);console.log('offline reload passed')
+ }finally{await b.close();server.close()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1})
