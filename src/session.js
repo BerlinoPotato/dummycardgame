@@ -41,6 +41,11 @@ const Session=(R=>{
     if(!link||typeof link!=='object'||Array.isArray(link))return null
     if(Object.entries(link).some(([c,i])=>!aside.includes(c)||!Number.isInteger(i)||!s.groups[i]))return null
    }
+   // Discard attribution is optional for games saved before 0.12.
+   for(const field of ['lastDiscard','pickup','winningPickup']){
+    const prev=s[field]
+    if(prev&&(!seat(prev.i)||!R.deck.includes(prev.card)))delete s[field]
+   }
    return data
   }catch{return null}
  }

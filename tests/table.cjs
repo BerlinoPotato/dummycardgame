@@ -38,7 +38,7 @@ async function test(){
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})
- assert.equal(await p.title(),'Dummy · 0.11.0')
+ assert.equal(await p.title(),'Dummy · 0.12.0')
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')
@@ -69,6 +69,7 @@ async function test(){
  await click('#cancel');assert.equal(await p.locator('#hand .card').count(),5)
  await click('#cards .card');await click('#confirm .targetList button');await click('#ok')
  assert.equal(await p.locator('#mine .pack').count(),1)
+ assert(await p.isVisible('#builder'));await click('#back12')
  await click('#lang');await p.reload();assert.equal(await p.getAttribute('html','lang'),'th')
  const rows=[['5♥','6♥','7♥'],['9♠','9♥','9♦'],['4♠','4♥','4♦','4♣']].map((cards,i)=>({cards,owners:cards.map(()=>[2,1,0][i])}))
  const touch=await p.context().newCDPSession(p)
@@ -131,6 +132,7 @@ async function test(){
  await fixture(R.deck.slice(0,14),R.deck.slice(14,30))
  assert(await p.evaluate(()=>{const r=document.querySelector('#cards');return r.scrollWidth<=r.clientWidth||getComputedStyle(r.lastChild).touchAction.includes('pan-x')}),'long discard row can scroll by touch')
  await p.locator('.back').press('Enter');await click('#ok');assert.equal(await p.locator('#hand .card').count(),15)
+ assert(await p.isVisible('#builder'));await click('#back12')
  assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.offsetTop)).size),2)
  assert(await p.evaluate(()=>[...el('hand').children].every(b=>b.getBoundingClientRect().right<=innerWidth)))
  await p.setViewportSize({width:915,height:412})
@@ -147,11 +149,11 @@ async function test(){
    if(!reload){await p.reload();reload=true}
    await p.clock.fastForward(3000)
   }else{
-   await p.evaluate(()=>{document.querySelector('#hint').click();document.querySelector('#action').click();document.querySelector('#ok').click()})
+   await p.evaluate(()=>{document.querySelector('#hint').click();document.querySelector('#action').click();document.querySelector('#ok').click();document.querySelector('#builder[open] #back12')?.click()})
   }
  }
  assert(await p.locator('#results[open]').count())
- assert.match(await p.innerText('#results'),/Match/)
+ assert.match(await p.innerText('#results'),/Final results/)
  await click('#next');await start();assert.equal(await p.locator('#hand .card').count(),7)
  console.log('four hands, bot resume and restart passed')
  await p.context().setOffline(false)

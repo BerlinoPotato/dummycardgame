@@ -104,6 +104,12 @@ const Rules=(()=>{
   if(!a)throw Error('Illegal move')
   const s=structuredClone(input),i=s.seat,h=s.hands[i]
   const remove=c=>h.splice(h.indexOf(c),1)
+  if(a.type==='take'||a.type==='draw'){
+   const prev=s.lastDiscard
+   if(prev&&i===(prev.i+1)%4&&a.cards?.includes(prev.card)&&prev.card===s.discard.at(-1))s.pickup=prev
+   else delete s.pickup
+   delete s.lastDiscard
+  }
   if(a.type==='draw'){h.push(s.stock.pop());s.phase='play'}
   if(a.cards){
    if(a.type==='take')h.push(...s.discard.splice(a.index))
@@ -116,8 +122,14 @@ const Rules=(()=>{
    remove(a.card);g.cards[side](a.card);g.owners[side](i)
   }
   if(a.type==='knock'||a.type==='discard'){
-   if(a.type==='knock'){s.down=h.pop();s.winner=i}
-   else {remove(a.card);s.discard.push(a.card)}
+   if(a.type==='knock'){
+    s.down=h.pop();s.winner=i
+    if(s.pickup)s.winningPickup=s.pickup
+   }else{
+    remove(a.card);s.discard.push(a.card)
+    s.lastDiscard={i,card:a.card}
+   }
+   delete s.pickup
    if(s.down||!s.stock.length){
     s.phase='end';s.totals=score(s).map((n,j)=>s.totals[j]+n)
    }else{s.phase='pick';s.seat=(i+1)%4}
