@@ -29,6 +29,7 @@ const Session=(R=>{
     if(g.opener!==undefined&&!seat(g.opener))return null
     if(!Array.isArray(g.cards)||g.owners.length!==g.cards.length||!g.owners.every(seat)||
        !R.groups(g.cards).some(x=>x.length===g.cards.length))return null
+    if(g.opener===undefined)g.opener=g.owners.find(i=>g.owners.filter(j=>j===i).length>=3)??g.owners[0]
     if(R.rank(g.cards[0])!==R.rank(g.cards[1])&&g.cards.some((c,i)=>R.rank(c)!==R.rank(g.cards[0])+i))return null
    }
    if(data.side!==undefined){

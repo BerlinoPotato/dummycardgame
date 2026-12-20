@@ -346,6 +346,8 @@ function linkMoves(){
  return R.legal(v).filter(x=>x.type==='add')
 }
 function resizeBar(){
+ const shelf=el('shelf')
+ shelf.classList.toggle('overflowing',shelf.scrollWidth>shelf.clientWidth)
  const hand=el('hand'),bar=el('scroll')
  bar.max=Math.max(0,hand.scrollWidth-hand.clientWidth);bar.hidden=Number(bar.max)<1
  bar.value=hand.scrollLeft
@@ -390,7 +392,10 @@ function decorate(){
   b.insertAdjacentHTML('beforeend','<span class="tag">↗</span>')
  }
  if(human()&&selected.length===1&&state.phase==='pick')el('status').textContent=t('Draw or take before adding a card.','จั่วหรือเก็บก่อนฝาก')
- if(choice?.type==='take')el('status').textContent=t('Expose ','ลงชุด ')+choice.cards.join(' ')+(state.discard.length>pick+1?t(' · Keep ',' · รับ ')+state.discard.slice(pick+1).join(' '):'')
+ if(choice?.type==='take'){
+  const keep=state.discard.slice(pick+1).filter(c=>!choice.cards.includes(c))
+  el('status').textContent=t('Expose ','ลงชุด ')+choice.cards.join(' ')+(keep.length?t(' · Keep ',' · รับ ')+keep.join(' '):'')
+ }
  resizeBar()
 }
 el('scroll').oninput=e=>el('hand').scrollLeft=+e.target.value

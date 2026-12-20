@@ -479,6 +479,7 @@ body{padding:0;max-width:none}
 
 body{--bar:0px;background:#174734}
 #offline{display:block;font-size:11px;color:#dcf3d9}
+.green #private #shelf.overflowing .card{touch-action:pan-x}
 @media(orientation:landscape) and (min-height:551px){
  .green .side .rack .strip .card{width:calc(var(--mini)*.78)}
  .green .side .rack .strip .card+.card{margin-left:calc(var(--mini)*-.47)}
