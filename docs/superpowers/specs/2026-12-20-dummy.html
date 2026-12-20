@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dummy · Table review 0.1</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f5ef;color:#173b32;font:16px/1.45 system-ui,sans-serif;margin:0 auto;padding:14px;max-width:980px}
+header,.line,nav,.row,.moves{display:flex;align-items:center;gap:8px}header,.line{justify-content:space-between}
+h1,h2,p{margin:0}h1{letter-spacing:-.04em;font-size:clamp(26px,5vw,38px)}h2{font-size:18px}
+small{font-size:13px}button{font:700 15px system-ui;border:0;border-radius:10px;min-height:44px;padding:8px 15px;background:#e3ece5;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:2px solid #269efa;outline-offset:2px}
+button:disabled{opacity:.52;cursor:default}button:enabled:hover{filter:brightness(.95)}
+main{margin:14px 0;background:white;border-radius:16px;overflow:hidden;box-shadow:0 3px 10px #173b3215}
+header,footer{padding:12px 18px}header small,footer small{color:#546b60}
+.felt{background:repeating-linear-gradient(112deg,#ffffff05 0 1px,#00000009 1px 2px,transparent 2px 4px),radial-gradient(ellipse at 38% 18%,#2c6a4a,#174734 67%);color:white;text-align:center;padding:16px}
+.seats{display:flex;justify-content:space-evenly;background:#173e35;color:white;padding:9px 0}
+.seats span{display:flex;gap:8px;align-items:center}.seats small{color:#d3e2d5}
+.row,.moves{justify-content:center;flex-wrap:wrap}.row{margin:12px 0}
+.card,.back{position:relative;display:inline-flex;align-items:center;justify-content:center;width:clamp(57px,8vw,78px);aspect-ratio: .71;border-radius:7px;background:linear-gradient(145deg,white,#fcfaf2);color:#172d36;box-shadow:0 2px 4px #00181040;font:700 20px/1 Georgia,serif;padding:0;flex:none}
+.red{color:#bf3348}.card b{position:absolute;left:6px;top:5px}.card i{font:normal 38px Georgia;margin-top:5px}
+.card em{position:absolute;bottom:4px;right:4px;font:750 12px system-ui;background:#f2cf80;color:#513817;padding:1px 5px;border-radius:5px}
+.back{background:repeating-conic-gradient(#274e62 0 25%,#386175 0 50%) 50% / 10px 10px;color:white;margin-right:18px}
+.back strong{background:#143749;border-radius:50%;padding:9px;font:700 17px system-ui}
+.card[aria-pressed=true]{background:#fff0bd;transform:translateY(-7px)}
+.felt small{color:#ffebbc}.groups{min-height:50px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:12px}
+.groups span{padding:7px 10px;background:#fffdf2;color:#173b32;border-radius:6px;font-weight:700}
+.moves{margin-top:12px}.moves button{flex:1;max-width:230px}.primary{background:#21744f;color:white}
+#hand{padding-top:7px;min-height:94px}details{border-top:1px solid #d9e4db;padding:12px 0}summary{cursor:pointer;font-weight:700}
+li{margin:7px 0}ul,ol{padding-left:22px}details p,li{max-width:78ch}#status{font-size:15px;min-height:23px}
+@media(max-width:650px){body{padding:8px;font-size:14px}header,footer,.felt{padding:10px}.seats span{display:grid;text-align:center;gap:1px}
+.row{gap:5px}.card,.back{width:clamp(45px,13vw,60px);font-size:16px}.card i{font-size:26px}.card b{top:3px;left:4px}.card em{font-size:10px;bottom:2px}.back{margin-right:6px}
+button{padding:6px 10px;font-size:14px}#hand{max-width:310px;margin:auto;padding:12px 0;row-gap:10px}.moves{margin:0}#status{min-height:42px}}
+@media(forced-colors:active){button,.card{border:1px solid ButtonText}.card[aria-pressed=true]{outline:1px dashed Highlight}}
+</style>
+<h2>Approve the solo table and scoring against three bots?</h2>
+<small>Interactive proposal 0.1 · Simulated turn · Take Q♠ or draw from the stack.</small>
+<main>
+<header><div><h1>Dummy</h1><small id="meta"></small></div><nav><button id="lang"></button><button id="reset"></button></nav></header>
+<div class="seats" id="seats"></div>
+<section class="felt">
+<small id="pile"></small><div class="row" id="cards"></div>
+<p id="status" role="status"></p>
+<div class="groups" id="groups"></div>
+</section>
+<footer><div class="line"><b id="who"></b><small id="score"></small></div>
+<div id="hand" class="row"></div>
+<div class="moves"><button id="hint"></button><button id="action" class="primary"></button></div></footer>
+</main>
+<details><summary>How to try both outcomes</summary>
+<p>Choose Q♠ and confirm the pickup. The queens go down together. Play 2♣ 3♣ 4♣ and 8♦ 9♦ 10♦, then knock with K♣. Use Suggest to select each group or tap the cards yourself. Reset and draw 5♣ instead to try an ordinary discard. This sample stops at the end of your turn.</p></details>
+<details><summary>Table options</summary>
+<p>You chose solo against three bots. Play locally and resume on the same device. Bots favor finishing groups and reducing held points. Private rooms and a combined online and solo release would require a server to protect hidden cards and restore disconnected seats. Online play is outside this release.</p>
+</details>
+<details><summary>Proposed house rules</summary><ul>
+<li>Four seats, 52 cards, no jokers. Deal seven each, turn one up as the head and leave 23 in stock. Dealer starts. Play and deal pass to the right.</li>
+<li>Draw one or take a discard with every newer card. The chosen discard must immediately form a new group with at least two cards already in hand. Preview the whole pickup before committing. Choose the group if several fit.</li>
+<li>Play three or four of a rank, or at least three consecutive cards in one suit. Ace is high only. After opening with a group, add matching cards to anyone’s exposed groups. Each player scores their own additions. Always keep a final discard.</li>
+<li>Newer discards enter your hand only after the required group is complete. For example, holding 5♥ and 8♥ cannot claim 6♥ using a newer 7♥.</li>
+<li>With two or more cards before discarding, discard one face up to pass, even if that leaves one. With just one before discarding, you must knock by discarding it face down, even if freshly drawn. If stock runs out, finish that turn and score without a winner unless someone knocks.</li>
+<li>2♣ and Q♠ (สเปโต) are 50 each. Other 2–9 score 5, 10–K score 10, aces score 15. Count played cards positively and held cards negatively. Discards score zero. Proposed knock bonus +50. Four hands per match, highest total wins, ties share first place.</li>
+<li>Start with points only. Leave head bonuses, dark knock multipliers and special discard penalties out of this first version.</li></ul></details>
+<details><summary>Build steps and acceptance checks</summary><ol>
+<li>Write a browser-independent rules engine. Replay fixed deals and check all 52 cards stay accounted for. Reject mixed runs, wraparound aces, illegal pickups and plays leaving no discard.</li>
+<li>Connect the bilingual table to legal moves. Test a deep pickup, cancel, alternate groups, layoff ownership, long hands and keyboard play on desktop and phone layouts.</li>
+<li>Run three local opponents using their own hands and public information. Change hidden cards and verify identical choices with the same random seed.</li>
+<li>Save locally after each action. Reload during a bot turn and at the hand result. Verify identical hands and no duplicate moves or scores. Check the sample knock totals 60 + 70 + 20 + 50 = 200 and test a stock-out and a tied match.</li></ol></details>
+<script>
+const el=id=>document.getElementById(id), t=(en,thai)=>th?thai:en
+let th=false,h,d,m,s,stage,stock
+const pts=c=>['2♣','Q♠'].includes(c)?50:/^(10|Q|K)/.test(c)?10:5
+const sum=a=>a.reduce((n,c)=>n+pts(c),0)
+function start(){
+ h=['2♣','3♣','4♣','Q♥','Q♦','8♦','K♣']
+ d=['6♥','Q♠','9♦','10♦'];m=[];s=[];stage='pick';stock=20;render()
+}
+function face(c,live){
+ const tag=live?'button':'span'
+ return '<'+tag+' class="card '+(/[♥♦]/.test(c)?'red':'')+'" '+(live?'data-card="'+c+'" aria-label="'+c+'" aria-pressed="'+s.includes(c)+'"':'')+'><b>'+c.slice(0,-1)+'</b><i>'+c.at(-1)+'</i>'+(pts(c)==50?'<em>50</em>':'')+'</'+tag+'>'
+}
+function options(){
+ return ['2♣ 3♣ 4♣ 5♣','2♣ 3♣ 4♣','3♣ 4♣ 5♣','8♦ 9♦ 10♦'].map(g=>g.split(' ')).filter(g=>g.every(c=>h.includes(c))&&g.length<h.length)
+}
+function render(){
+ const pick=stage=='pick',play=stage=='play',end=!pick&&!play,win=stage=='win',take=s[0]=='Q♠'&&pick
+ const meld=options().find(g=>s.length==g.length&&g.every(c=>s.includes(c)))
+ const played=sum(m.flat()),total=played-sum(h)+(win?50:0)
+ el('meta').textContent=t('Hand 1 of 4 · Solo','ตาที่ 1 จาก 4 · เล่นคนเดียว')
+ el('lang').textContent=t('ไทย','EN');el('reset').textContent=t('Reset','เริ่มใหม่')
+ el('seats').innerHTML=['Pim','Nok','Bank'].map(n=>'<span><b>'+n+'</b><small>7 '+t('cards','ใบ')+'</small></span>').join('')
+ el('pile').textContent=t('Stock · Discards from oldest to newest','กองจั่ว · ไพ่ทิ้งจากเก่าไปใหม่')
+ el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(pick?'':'disabled')+'><strong>'+stock+'</strong></button>'+d.map(c=>face(c,pick)).join('')
+ el('status').textContent=win?t('Knock! 150 played + 50 bonus = 200 points','น็อก! ไพ่ลง 150 + โบนัส 50 = 200 แต้ม'):end?t('Turn over. Pim plays next.','จบตา ต่อไปเป็นตา Pim'):take?t('Play Q♥ Q♦ Q♠ and keep 9♦ 10♦.','ลง Q♥ Q♦ Q♠ แล้วเก็บ 9♦ 10♦'):pick&&s.length?t('You need two matching cards in hand.','ต้องมีไพ่ในมืออีกสองใบที่เข้าชุด'):pick?t('Your turn. Draw or choose a discard.','ตาคุณ จั่วหรือเก็บไพ่'):h.length==1?t('Discard your last card face down.','คว่ำไพ่ใบสุดท้ายเพื่อน็อก'):s.length>1&&!meld?t('Select a set or a suited run.','เลือกไพ่ตองหรือเรียงดอกเดียวกัน'):t('Play a group or discard one card.','ลงชุดหรือทิ้งไพ่หนึ่งใบ')
+ el('groups').innerHTML=m.length?m.map(g=>'<span>'+g.join(' ')+' · +'+sum(g)+'</span>').join(''):'<small>'+t('No groups played','ยังไม่มีไพ่ลง')+'</small>'
+ el('who').textContent=t('You','คุณ')+' · '+h.length
+ el('score').textContent='+'+played+' − '+sum(h)+(win?' + 50':'')+' = '+total+' '+t('pts','แต้ม')
+ el('hand').innerHTML=h.map(c=>face(c,play&&h.length>1)).join('')||(win?'K♣ · '+t('Face down','คว่ำ'):'')
+ el('hint').hidden=end;el('action').hidden=end
+ el('hint').textContent=s.length?t('Clear','ยกเลิก'):t('Suggest','แนะนำ')
+ el('hint').disabled=play&&h.length==1
+ el('action').textContent=pick?t('Take','เก็บ'):h.length==1?t('Knock','น็อก'):s.length==1?t('Discard','ทิ้ง'):t('Meld','ลงชุด')
+ el('action').disabled=pick?!take:!meld&&s.length!=1&&h.length!=1
+ el('hint').onclick=()=>{s=s.length?[]:pick?['Q♠']:options()[0]||[h.at(-1)];render()}
+ el('action').onclick=()=>{
+ if(pick){m.push(['Q♥','Q♦','Q♠']);h=h.filter(c=>!c.startsWith('Q'));h.push(...d.splice(1).slice(1));stage='play'}
+ else if(h.length==1){stage='win';h=[]}
+ else {if(meld)m.push(meld);else{d.push(s[0]);stage='pass'}h=h.filter(c=>!s.includes(c))}
+ s=[];render()
+ }
+ document.querySelector('.back').onclick=()=>{stock--;h.splice(3,0,'5♣');stage='play';s=[];render()}
+ document.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{
+ const c=b.dataset.card
+ s=s.includes(c)?s.filter(x=>x!=c):pick?[c]:[...s,c]
+ render();document.querySelector('[data-card="'+c+'"]').focus({preventScroll:true})
+ })
+}
+el('reset').onclick=start;el('lang').onclick=()=>{th=!th;document.querySelector('main').lang=th?'th':'en';render()};start()
+</script></html>
