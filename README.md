@@ -1,4 +1,4 @@
-# Dummy solo 0.8.0
+# Dummy solo 0.8.1
 
 Open index.html in a browser or play at https://berlinopotato.github.io/dummycardgame/. On the site, wait for “Offline ready” once before going offline. Reopen the same address in the same browser. Game → Download offline game saves a standalone copy on browsers that support local HTML. For phones and tablets, use the hosted address.
 
