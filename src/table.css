@@ -603,3 +603,32 @@ main[inert] nav{visibility:hidden}
 #drawNote{margin:10px 0;color:#ffeab9;font-size:clamp(14px,2.3vw,18px)}
 #drawNow{min-width:140px;background:#ffdfa2;color:#213c31}
 @media(max-height:450px){#opening{padding:10px}#opening h2{font-size:18px}#drawNote{margin:5px 0}}
+
+#confirm.review{width:min(94vw,550px);padding:16px;background:#f7faf6;color:#153b30}
+#confirm.review h2{margin:0;font-size:21px}
+#confirm.review .summary{display:flex;align-items:center;gap:12px;margin:10px 0;text-align:left}
+#confirm.review .summary .card{width:55px;flex:none}
+#confirm.review .summary b,#confirm.review .summary small{display:block}
+#confirm.review .summary small{font-size:14px}
+#confirm.review .option{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px;border-radius:10px;background:#e5eeeb;margin:6px 0;text-align:left}
+#confirm.review .option.on{background:#d0ecd6}
+#confirm.review .option button{width:auto;flex:none;font-size:14px;padding:6px 12px}
+#confirm.review .option b{font-size:14px}
+#confirm.review .buttons{position:sticky;bottom:0;background:#f7faf6;padding:6px 0;margin:0}
+#confirm.review .buttons button{flex:1}
+.chainCards{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin:4px 0}
+.chainCards span{font-size:15px;font-weight:700;padding:4px;border-radius:5px;background:#fff}
+.chainCards span.hiddenCard{background:#cfe6fc}
+.chainCards span.red{color:#aa1720}
+.chainCards span.live{background:#b1dfbd}
+#confirm .reviewList{max-height:46dvh;overflow:auto}
+#confirm.review .option .chainCards{justify-content:flex-start}
+#confirm.review .option .chainCards span{font-size:14px}
+@media(max-height:500px),(max-width:600px){#confirm.review{padding:9px}#confirm.review .summary{margin:4px 0}#confirm.review .summary .card{width:36px}#confirm.review .option{padding:5px}}
+
+#confirm.review .summary .chainCards{justify-content:flex-start}
+#confirm.review .summary .chainCards span{font-size:13px;padding:2px 4px}
+#confirm.review{display:none}
+#confirm.review[open]{display:flex;flex-direction:column}
+#confirm.review .reviewList{min-height:60px;flex:1 1 auto;overscroll-behavior:contain}
+#confirm.review .buttons{flex:none}

@@ -11,6 +11,8 @@ const human=()=>state.seat===0&&!botLine&&state.phase!=='end'
 const moves=()=>R.legal(R.view(state,0))
 const same=(x,y)=>x.length===y.length&&x.every(c=>y.includes(c))
 function persist(){
+ link=R.privateLinks(state,aside,link).link
+ bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
  data.state=state;data.side={aside,bundles,link};data.sound=sound
  saved=!invalid&&Session.save(store,data)
 }
@@ -57,7 +59,7 @@ function render(){
  el('seats').innerHTML=[1,2,3].map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
  el('pile').textContent=t('Stock · Discards from oldest to newest','กองจั่ว · ไพ่ทิ้งจากเก่าไปใหม่')
  el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+s.discard.map(c=>face(c,live&&draw)).join('')
- el('hand').innerHTML=s.hands[0].map(c=>face(c,live)).join('')||(s.down?'<div class="card">'+printCard('back')+'</div>':'')
+ el('hand').innerHTML=s.hands[0].map(c=>face(c,!end)).join('')||(s.down?'<div class="card">'+printCard('back')+'</div>':'')
  el('who').classList.toggle('active',live);el('who').textContent=name(0)+' · '+s.hands[0].length
  el('score').textContent='+'+R.played(s)[0]+' − '+R.sum(s.hands[0])+(s.winner===0?' + 50':'')+' = '+R.score(s)[0]+t(' pts',' แต้ม')
  const options=moves().filter(x=>draw?x.type==='take'&&x.index===pick:x.type==='add'&&selected.length===1&&selected.includes(x.card))
@@ -79,6 +81,7 @@ function render(){
  el('hint').hidden=el('action').hidden=!live
  el('hint').textContent=selected.length||pick>=0||choice?t('Clear','ยกเลิก'):t('Suggest','แนะนำ')
  el('action').textContent=a?labels[a.type]:single?labels.discard:draw?labels.take:labels.meld
+ if(live&&((single&&!a)||['discard','knock'].includes(a?.type)))el('action').textContent=t('Review','ตรวจสอบ')
  el('action').disabled=!a&&!single
  el('hint').onclick=()=>{
   if(selected.length||pick>=0||choice)clear()
@@ -139,11 +142,16 @@ function schedule(){
  if(main.inert||el('opening').open||el('panel').open||el('zoom').open||state.phase==='end')return
  if(state.seat===0){
   if(botLine){
-   timer=setTimeout(()=>{botLine=null;notice=t('Your turn · Draw or take','ตาคุณ · จั่วหรือเก็บ');render()},2800)
+   timer=setTimeout(function announce(){
+    if(drag||el('confirm').open){timer=setTimeout(announce,180);return}
+    botLine=null;notice=t('Your turn · Draw or take','ตาคุณ · จั่วหรือเก็บ');render()},2800)
   }
   return
  }
- timer=setTimeout(()=>perform(autoMove()),2800)
+ timer=setTimeout(function advance(){
+  if(drag||el('confirm').open){timer=setTimeout(advance,180);return}
+  commitMove(autoMove())
+ },2800)
 }
 
 
@@ -154,8 +162,10 @@ function commitMove(a){
  const start=(a.type==='draw'?document.querySelector('.back'):document.querySelector('[data-card="'+moving+'"]'))?.getBoundingClientRect()
  const verb={draw:t(' draws',' จั่วไพ่'),take:t(' takes ',' เก็บ '),discard:t(' discards ',' ทิ้ง '),meld:t(' plays ',' ลง '),add:t(' adds ',' ฝาก '),knock:t(' knocks',' น็อก')}
  const card=a.type==='take'?state.discard[a.index]:a.card||a.cards?.join(' ')||''
+ const held=selected
  if(i)botLine=describe(i,a)
  state=R.apply(state,a);clear()
+ if(i&&state.phase!=='end')selected=held
  for(const c of [...aside])if(!state.hands[0].includes(c))forget(c)
  if(i)notice=name(i)+verb[a.type]+card
  persist();render()
@@ -214,7 +224,7 @@ el('panel').onclose=schedule
 el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
- d.innerHTML='<h2>Dummy · 0.10.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.11.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','ลงไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  t('Played cards count for you, held cards against you. Knock +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม น็อก +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ')+'</p><p>2♣ Q♠ = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
  (location.protocol==='file:'?'':'<a href="./index.html" download="Dummy.html">'+t('Download offline game','ดาวน์โหลดเกมออฟไลน์')+'</a>')+
@@ -233,7 +243,7 @@ main.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return
  suppress=false
  const b=e.target.closest('#hand button,#cards button,#shelf button')
- if(!human()||!b||b.disabled)return
+ if(!b||b.disabled||(!human()&&!b.closest('#hand,#shelf')))return
  b.setPointerCapture(e.pointerId)
  const rect=b.getBoundingClientRect()
  drag={id:e.pointerId,b,c:b.dataset.card,side:b.parentNode.id==='shelf',hand:['hand','shelf'].includes(b.parentNode.id),x:e.clientX,y:e.clientY,rect}
@@ -279,7 +289,7 @@ function drop(e){
   h.splice(before?h.indexOf(before):h.length,0,a.c);cue('insert');persist();render()
  }else if(!a.hand&&hand){
   if(a.c)claim(a.c);else perform({type:'draw'})
- }else if(a.hand&&state.phase==='play'){
+ }else if(a.hand&&human()&&state.phase==='play'){
   if(dst.closest('#cards'))perform(state.hands[0].length===1?{type:'knock'}:{type:'discard',card:a.c})
   else if(pack)addCard(a.c,+pack.dataset.group)
   else if(dst.closest('#groups')){
@@ -343,9 +353,7 @@ function zoom(i){
  d.onclose=schedule;d.showModal()
 }
 function linkMoves(){
- if(!human())return []
- const v=R.view(state,0);v.phase='play'
- return R.legal(v).filter(x=>x.type==='add')
+ return R.privateLinks(state,aside,link).choices
 }
 function resizeBar(){
  const shelf=el('shelf')
@@ -424,8 +432,6 @@ function setAside(cards){
  const group=R.groups(cards).find(g=>same(g,cards))
  for(const c of cards){
   if(!aside.includes(c))aside.push(c)
-  const x=linkMoves().find(a=>a.card===c)
-  if(x)link[c]=x.index
  }
  if(group)bundles.push(group)
  cue('keep');clear();persist();render()
@@ -439,6 +445,7 @@ function button(text,fn,scope,cls=''){
 }
 function dialog(title,body){
  const d=el('confirm')
+ d.classList.remove('review')
  d.innerHTML='<h2 id="prompt">'+title+'</h2>'+body+'<div class="targetList"></div><div class="buttons"></div>'
  const controls=d.querySelector('.buttons'),list=d.querySelector('.targetList')
  const cancel=button(t('Cancel','ยกเลิก'),()=>d.close(),controls)
@@ -448,16 +455,20 @@ function dialog(title,body){
  return {d,list,controls}
 }
 function sideMenu(c){
- if(!human())return
+ if(state.phase==='end')return
  const links=linkMoves().filter(x=>x.card===c)
  const {d,list,controls}=dialog(t('Private card','ไพ่ส่วนตัว'),mini([c],'single')+'<p>'+t('Still in your hand · −','ยังอยู่ในมือ · −')+R.points(c)+'</p>')
- const legal=moves(),together=bundles.find(g=>g.includes(c))
+ const legal=human()?moves():[],together=bundles.find(g=>g.includes(c))
  for(const x of links){
   const g=state.groups[x.index],active=link[c]===x.index
   const b=button((active?t('Linked · ','เชื่อม · '):t('Relink · ','เปลี่ยนชุด · '))+name(g.opener)+' '+g.cards.join(' '),()=>{
    link[c]=x.index;cue('keep');persist();render();sideMenu(c)
   },list)
   b.dataset.link=x.index;b.setAttribute('aria-pressed',active)
+ }
+ if(link[c]!==undefined){
+  const g=state.groups[link[c]],chain=aside.filter(v=>link[v]===link[c])
+  list.insertAdjacentHTML('beforebegin',chainView(g,chain))
  }
  const add=legal.find(a=>a.type==='add'&&a.card===c&&a.index===link[c])
  const meld=legal.find(a=>a.type==='meld'&&together&&same(together,a.cards))
@@ -466,6 +477,66 @@ function sideMenu(c){
  button(t('Return','กลับเข้ามือ'),()=>{d.close();pull(c)},controls).id='pull'
  const away=legal.find(a=>a.type==='discard'&&a.card===c||a.type==='knock')
  if(away)button(away.type==='knock'?t('Knock','น็อก'):t('Discard','ทิ้ง'),()=>perform(away),controls).id='away'
+}
+function chips(cards,hidden=[],live=[]){
+ return '<div class="chainCards">'+cards.map(c=>'<span class="'+(hidden.includes(c)?'hiddenCard ':live.includes(c)?'live ':'')+('♥♦'.includes(c.at(-1))?'red':'')+'">'+c+'</span>').join('')+'</div>'
+}
+function chainView(g,privateCards){
+ return chips([...g.cards,...privateCards].sort((a,b)=>R.rank(a)-R.rank(b)),privateCards)
+}
+function reviewTurn(action,plan=[]){
+ const discard=action.card||state.hands[0][0]
+ let projected=state
+ // Indexes shift when a proposed group is hidden. Identify it by its original meld.
+ const targets=state.groups.map((_,i)=>i),accepted=[]
+ for(const move of plan){
+  const legal=R.legal(R.view(projected,0)).find(m=>move.type==='add'
+   ? m.type==='add'&&m.card===move.card&&targets[m.index]===move.target
+   : m.type==='meld'&&same(m.cards,move.cards))
+  if(!legal)continue
+  projected=R.apply(projected,legal)
+  if(legal.type==='meld')targets.push(legal.cards.join(' '))
+  accepted.push(legal.type==='add'?{...legal,target:move.target}:legal)
+ }
+ const legal=R.legal(R.view(projected,0))
+ const final=legal.find(m=>m.type==='knock'||m.type==='discard'&&m.card===discard)
+ const after=R.apply(projected,final),knock=final.type==='knock'
+ const scroll=el('confirm').querySelector('.reviewList')?.scrollTop||0
+ const {d,list,controls}=dialog(t('Review turn','ตรวจสอบก่อนจบตา'),'<div class="summary">'+face(discard,false)+'<div><b>'+(knock?t('Knock · face down','น็อก · คว่ำไพ่'):t('Discard ','ทิ้ง ')+discard)+'</b><small>'+t('Still hidden · ','ไพ่ที่ยังซ่อน · ')+after.hands[0].length+'　'+t('Score ','คะแนน ')+R.score(after)[0]+'</small>'+chips(after.hands[0],after.hands[0])+'</div></div>')
+ d.classList.add('review')
+
+ list.className='reviewList'
+ el('cancel').textContent=t('Back','กลับ')
+ function row(title,cards,on,fn){
+  const wrap=document.createElement('div')
+  wrap.className='option'+(on?' on':'')
+  wrap.innerHTML='<div><b>'+title+'</b>'+cards+'</div>'
+  const toggle=button(on?t('Hide','ซ่อน'):t('Show','เปิด'),fn,wrap,on?'':'primary')
+  toggle.setAttribute('aria-label',toggle.textContent+' '+wrap.innerText)
+  list.append(wrap)
+ }
+ const heading=m=>m.type==='add'?name(projected.groups[m.index].opener)+' · '+m.card:R.rank(m.cards[0])===R.rank(m.cards[1])?t('Set','ชุด'):t('Run','เรียง')
+ for(const [i,m] of accepted.entries()){
+  const cards=m.cards||[m.card]
+  row(heading(m),chips(cards,[],cards),true,()=>reviewTurn(action,accepted.filter((_,j)=>j!==i)))
+ }
+ for(const m of legal){
+  if(!['add','meld'].includes(m.type)||(m.cards||[m.card]).includes(discard))continue
+  const g=projected.groups[m.index]
+  const cards=m.cards||[...g.cards,m.card].sort((a,b)=>R.rank(a)-R.rank(b))
+  const planned=m.type==='add'?{...m,target:targets[m.index]}:m
+  row(heading(m),chips(cards,m.cards||[m.card]),false,()=>reviewTurn(action,[...accepted,planned]))
+ }
+ if(!list.children.length)list.textContent=t('No optional plays','ไม่มีชุดให้เลือกเพิ่ม')
+ list.scrollTop=scroll
+ const ok=button(knock?t('Confirm knock','ยืนยันน็อก'):t('End turn','จบตา'),()=>{
+  d.close()
+  // The preview has already validated each move. Publish the entire turn in a single save.
+  state=projected
+  if(accepted.length)cue('meld',accepted.reduce((n,a)=>n+(a.cards?.length||1),0))
+  commitMove(final)
+ },controls,'primary')
+ ok.id='ok'
 }
 function ask(a){
  let title='',body='',label='',options=null
@@ -478,10 +549,7 @@ function ask(a){
   options=moves().filter(x=>x.type==='take'&&x.index===a.index)
   label=t('Take','เก็บ')
  }else if(a.type==='discard'||a.type==='knock'){
-  const final=a.type==='knock',c=final?state.hands[0][0]:a.card
-  title=final?t('Knock and finish this hand?','น็อกและจบตานี้?'):t('Discard this card?','ทิ้งไพ่ใบนี้?')
-  body=mini([c],'single')+'<p>'+ (final?t('Face down · +50','คว่ำไพ่ · +50'):t('Face up · ends your turn','หงายไพ่ · จบตาคุณ'))+'</p>'
-  label=final?t('Knock','น็อก'):t('Discard','ทิ้ง')
+  return reviewTurn(a)
  }else{
   const add=a.type==='add',g=state.groups[a.index]
   title=add?t('Add to '+name(g.opener)+'’s group?','ฝากกับ '+name(g.opener)+'?'):t('Expose this group?','ลงชุดนี้?')
@@ -519,7 +587,7 @@ function ask(a){
  }
 }
 function perform(a){
- if(state.seat!==0)return commitMove(a)
+ if(!human())return
  ask(a)
 }
 function privateUI(){
@@ -542,7 +610,7 @@ function privateUI(){
  el('empty').textContent=aside.length?'':t('Drop cards here','วางไพ่ที่นี่')
  el('empty').hidden=!!aside.length
  const items=selected.filter(c=>state.hands[0].includes(c)&&!aside.includes(c))
- if(human()&&items.length&&pick===-1&&items.length===selected.length){
+ if(state.phase!=='end'&&items.length&&pick===-1&&items.length===selected.length){
   el('sideButton').hidden=false
   el('sideButton').textContent=t('Set aside','แยกไพ่')
   el('sideButton').onclick=()=>setAside(items)
@@ -550,7 +618,6 @@ function privateUI(){
  if(el('hand').childElementCount===0&&aside.length)el('hand').innerHTML='<small>'+t('Drag here to return cards','ลากมาที่นี่เพื่อคืนไพ่')+'</small>'
 
  if(human()&&state.phase==='pick'&&selected.length&&!choice){el('action').disabled=true}
- if(!human())el('shelf').querySelectorAll('button').forEach(b=>b.disabled=true)
  showTurn()
 }
 

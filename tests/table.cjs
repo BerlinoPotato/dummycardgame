@@ -3,9 +3,12 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),proc
 const R=require('../src/rules')
 const file=require('url').pathToFileURL(process.cwd()+'/index.html').href
 const server=http.createServer((req,res)=>{
- const sw=req.url==='/dummy/sw.js'
- res.setHeader('Content-Type',sw?'application/javascript':'text/html; charset=utf-8')
- res.end(fs.readFileSync(sw?'sw.js':'index.html'))
+ const path=new URL(req.url,'http://localhost').pathname.slice('/dummy/'.length)||'index.html'
+ const mime={'index.html':'text/html; charset=utf-8','sw.js':'application/javascript','manifest.webmanifest':'application/manifest+json'}
+ const type=/^icons\/icon-\d+\.png$/.test(path)?'image/png':mime[path]
+ if(!type){res.writeHead(404);res.end();return}
+ res.setHeader('Content-Type',type)
+ res.end(fs.readFileSync(path))
 })
 async function test(){
  const b=await chromium.launch({channel:process.env.BROWSER||'msedge',headless:true})
@@ -35,7 +38,7 @@ async function test(){
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})
- assert.equal(await p.title(),'Dummy · 0.10.0')
+ assert.equal(await p.title(),'Dummy · 0.11.0')
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')

@@ -1,8 +1,9 @@
 const root=new URL('./',self.registration.scope)
+const files=['index.html',...ASSETS_HERE].map(path=>new URL(path,root))
 const prefix='dummy-solo:'+root.pathname+':',name=prefix+'BUILD_ID'
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
- await cache.add(new Request(new URL('index.html',root),{cache:'reload'}))
+ await cache.addAll(files.map(url=>new Request(url,{cache:'reload'})))
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
@@ -11,7 +12,9 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()))
 self.addEventListener('fetch',e=>{
  const url=new URL(e.request.url)
- if(e.request.method==='GET'&&url.origin===root.origin&&[root.pathname,root.pathname+'index.html'].includes(url.pathname)){
-  e.respondWith(caches.open(name).then(c=>c.match(new URL('index.html',root))).then(hit=>hit||fetch(e.request)))
+ if(e.request.method!=='GET'||url.origin!==root.origin)return
+ const file=url.pathname===root.pathname?files[0]:files.find(f=>f.pathname===url.pathname)
+ if(file){
+  e.respondWith(caches.open(name).then(c=>c.match(file)).then(hit=>hit||fetch(e.request)))
  }
 })

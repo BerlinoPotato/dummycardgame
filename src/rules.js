@@ -66,6 +66,32 @@ const Rules=(()=>{
   }
   return out
  }
+ // Grow local copies only. Planning a link never grants permission to play it.
+ function privateLinks(s,aside,preferred={}){
+  const hand=s.hands[0],targets=s.groups.map(g=>[...g.cards]),link={},choices=[]
+  const pending=aside.filter(c=>hand.includes(c))
+  function fits(cards,card){
+   const first=cards[0],last=cards.at(-1)
+   if(rank(first)===rank(last))return rank(card)===rank(first)
+   return card.at(-1)===first.at(-1)&&(rank(card)===rank(first)-1||rank(card)===rank(last)+1)
+  }
+  // Recheck preferences after each extension, even when a bridge came later in aside.
+  while(pending.length){
+   let i=pending.findIndex(c=>targets[preferred[c]]&&fits(targets[preferred[c]],c))
+   if(i<0)i=pending.findIndex(c=>preferred[c]===undefined&&targets.some(t=>fits(t,c)))
+   if(i<0)i=pending.findIndex(c=>targets.some(t=>fits(t,c)))
+   if(i<0)break
+   const [card]=pending.splice(i,1),index=preferred[card]
+   link[card]=targets[index]&&fits(targets[index],card)?index:targets.findIndex(t=>fits(t,card))
+   const cards=targets[link[card]]
+   if(rank(card)<rank(cards[0]))cards.unshift(card)
+   else cards.push(card)
+  }
+  targets.forEach((cards,index)=>{
+   for(const card of hand)if(link[card]===index||fits(cards,card))choices.push({type:'add',card,index})
+  })
+  return {link,choices}
+ }
  function played(s){
   const result=[0,0,0,0]
   for(const g of s.groups)g.cards.forEach((c,j)=>result[g.owners[j]]+=points(c))
@@ -98,6 +124,6 @@ const Rules=(()=>{
   }
   return s
  }
- return {deck,deal,rank,leaders,groups,view,legal,apply,score,played,players,points,sum}
+ return {deck,deal,rank,leaders,groups,view,legal,privateLinks,apply,score,played,players,points,sum}
 })()
 if(typeof module!=='undefined')module.exports=Rules
