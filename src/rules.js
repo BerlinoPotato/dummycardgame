@@ -75,7 +75,7 @@ const Rules=(()=>{
   if(a.cards){
    if(a.type==='take')h.push(...s.discard.splice(a.index))
    a.cards.forEach(remove)
-   s.groups.push({cards:a.cards,owners:a.cards.map(()=>i)})
+   s.groups.push({cards:a.cards,owners:a.cards.map(()=>i),opener:i})
    s.phase='play'
   }
   if(a.type==='add'){

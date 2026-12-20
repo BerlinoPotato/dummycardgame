@@ -26,6 +26,7 @@ const Session=(R=>{
    const all=[...s.hands.flat(),...s.stock,...s.discard,...s.groups.flatMap(g=>g.cards),...(s.down?[s.down]:[])]
    if(all.length!==52||!R.deck.every(c=>all.includes(c)))return null
    for(const g of s.groups){
+    if(g.opener!==undefined&&!seat(g.opener))return null
     if(!Array.isArray(g.cards)||g.owners.length!==g.cards.length||!g.owners.every(seat)||
        !R.groups(g.cards).some(x=>x.length===g.cards.length))return null
     if(R.rank(g.cards[0])!==R.rank(g.cards[1])&&g.cards.some((c,i)=>R.rank(c)!==R.rank(g.cards[0])+i))return null

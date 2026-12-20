@@ -27,6 +27,13 @@ test('layoffs credit contributor after opening',()=>{
  s=go(s,'meld',x=>x.cards.length===4);s=go(go(s,'add'),'add')
  a.deepEqual(score(s),[25,15,15,0])
 })
+test('opening seat survives three additions to low end',()=>{
+ let s=state(['5♥','6♥','7♥','2♣'],[],'play')
+ s=go(s,'meld');s.seat=1;s.hands[1]=['2♥','3♥','4♥','J♣']
+ s.groups.push({cards:['9♠','9♥','9♦'],owners:[1,1,1],opener:1})
+ for(let i=0;i<3;i++)s=go(s,'add')
+ a.equal(s.groups[0].opener,0)
+})
 test('sample knock beats stock exhaustion, tied match',()=>{
  let s=state(['2♣','3♣','4♣','Q♥','Q♦','8♦','K♣'],['Q♠','9♦','10♦'])
  s=go(go(go(s,'take'),'meld'),'meld');s.stock=[]

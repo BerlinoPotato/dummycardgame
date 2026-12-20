@@ -25,8 +25,8 @@ function tile(g,i){
  const kind=run?t('Run','เรียง'):count===3?t('Triple','ตอง'):t('Four of a kind','สี่ใบ')
  const totals=[0,0,0,0]
  g.cards.forEach((c,j)=>totals[g.owners[j]]+=R.points(c))
- const owner=g.owners.find(n=>g.owners.filter(x=>x===n).length>=3)
- const credit=[...new Set(g.owners)].map(j=>name(j)+' +'+totals[j]).join(' · ')
+ const owner=g.opener??g.owners.find(n=>g.owners.filter(x=>x===n).length>=3)
+ const credit=[...new Set([owner,...g.owners])].map(j=>name(j)+' +'+totals[j]).join(' · ')
  const valid=moves().some(x=>x.type==='add'&&x.index===i&&selected.length===1&&selected[0]===x.card)
  return '<button class="pack '+(valid?'ready':'')+'" data-group="'+i+'" aria-label="'+kind+' '+g.cards.join(' ')+' '+credit+'" '+(valid?'':'disabled')+'><b>'+kind+'</b><div class="strip">'+g.cards.map((c,j)=>face(c,false).replace('class="card"','class="card'+(g.owners[j]!==owner?' added':'')+'"')).join('')+'</div><small>'+credit+'</small></button>'
 }
@@ -156,7 +156,8 @@ function standings(){
  state.hands.map((_,i)=>'<tr><td>'+name(i)+'</td><td>'+(i&&state.phase!=='end'?'—':scores[i])+'</td><td>'+state.totals[i]+'</td></tr>').join('')+'</table>'
 }
 function begin(previous){
- clearTimeout(timer);clear();invalid=false
+ clearTimeout(timer);clear()
+ if(!previous)invalid=false
  state=R.deal(Session.shuffle(),previous);persist();render();schedule()
 }
 function results(){
@@ -165,7 +166,15 @@ function results(){
  d.innerHTML='<h2>'+result+'</h2>'+standings()+(final?'<p>'+t('Match winner · ','ผู้ชนะ · ')+R.players(state).map(name).join(' & ')+'</p>':'')+
  '<div class="buttons"><button id="next" class="primary">'+(final?t('New match','เกมใหม่'):t('Next hand','ตาถัดไป'))+'</button></div>'
  d.oncancel=e=>e.preventDefault()
- el('next').onclick=()=>{d.close();begin(final?null:state)}
+ let confirmed=false
+ el('next').onclick=()=>{
+  if(final&&invalid&&!confirmed){
+   confirmed=true
+   el('next').textContent=t('Replace unreadable save?','แทนที่เกมที่อ่านไม่ได้?')
+   return
+  }
+  d.close();begin(final?null:state)
+ }
  d.showModal()
 }
 el('lang').onclick=()=>{data.locale=t('th','en');notice='';persist();render()}
@@ -173,7 +182,7 @@ el('panel').onclose=schedule
 el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
- d.innerHTML='<h2>Dummy · 0.4.0</h2>'+standings()+'<p>'+t('Draw or take a discard and all newer cards. Use the chosen card immediately with two or more cards already in hand.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ใบที่เก็บเข้าชุดกับไพ่ในมือเดิมอย่างน้อยสองใบ')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.4.1</h2>'+standings()+'<p>'+t('Draw or take a discard and all newer cards. Use the chosen card immediately with two or more cards already in hand.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ใบที่เก็บเข้าชุดกับไพ่ในมือเดิมอย่างน้อยสองใบ')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','ลงไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  t('Played cards count for you, held cards against you. Knock +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม น็อก +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ')+'</p><p>2♣ Q♠ = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
  (location.protocol==='file:'?'':'<a href="./index.html" download="Dummy.html">'+t('Download offline game','ดาวน์โหลดเกมออฟไลน์')+'</a>')+
@@ -245,4 +254,3 @@ if(!ready&&'serviceWorker' in navigator){
  }).catch(()=>status())
 }
 persist();render();schedule()
-
