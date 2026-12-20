@@ -1,5 +1,5 @@
 const root=new URL('./',self.registration.scope)
-const prefix='dummy-solo:'+root.pathname+':',name=prefix+'6d9121b86da88b'
+const prefix='dummy-solo:'+root.pathname+':',name=prefix+'2de4d5a003a558'
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
  await cache.add(new Request(new URL('index.html',root),{cache:'reload'}))

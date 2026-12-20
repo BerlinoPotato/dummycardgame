@@ -4,12 +4,18 @@ const Rules=(()=>{
  const rank=c=>ranks.indexOf(c.slice(0,-1))
  const points=c=>['2♣','Q♠'].includes(c)?50:rank(c)===12?15:rank(c)>=8?10:5
  const sum=h=>h.reduce((n,c)=>n+points(c),0)
- function deal(cards,prev){
+ function leaders(seats,cards){
+  const draws=cards.map(rank),high=Math.max(...draws)
+  return seats.filter((seat,i)=>draws[i]===high)
+ }
+ function deal(cards,prev,first=0){
   if(cards.length!==52||!deck.every(c=>cards.includes(c))||prev&&(prev.phase!=='end'||prev.round>=4))throw Error('Invalid deal')
-  const dealer=prev?(prev.dealer+1)%4:0
+  if(prev)first=prev.first??0
+  if(!Number.isInteger(first)||first<0||first>3)throw Error('Invalid starting seat')
+  const dealer=prev?(prev.dealer+1)%4:first
   const hands=[[],[],[],[]]
   cards.slice(0,28).forEach((c,i)=>hands[(dealer+i)%4].push(c))
-  return {hands,stock:cards.slice(29),discard:[cards[28]],groups:[],seat:dealer,dealer,
+  return {hands,stock:cards.slice(29),discard:[cards[28]],groups:[],seat:dealer,dealer,first,
    phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:[0,0,0,0],down:null,winner:null}
  }
  function view(s,i){
@@ -92,6 +98,6 @@ const Rules=(()=>{
   }
   return s
  }
- return {deck,deal,rank,groups,view,legal,apply,score,played,players,points,sum}
+ return {deck,deal,rank,leaders,groups,view,legal,apply,score,played,players,points,sum}
 })()
 if(typeof module!=='undefined')module.exports=Rules

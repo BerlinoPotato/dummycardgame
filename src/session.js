@@ -15,8 +15,10 @@ const Session=(R=>{
  function restore(storage){
   try{
    const data=JSON.parse(storage.getItem(key)),s=data.state
+   const {first=0}=s
    if(data.version!==1||!['en','th'].includes(data.locale)||!seat(s.seat)||!seat(s.dealer)||
-    s.round!==s.dealer+1||!['pick','play','end'].includes(s.phase))return null
+    !seat(first)||![1,2,3,4].includes(s.round)||s.dealer!==(first+s.round-1)%4||
+    !['pick','play','end'].includes(s.phase))return null
    if(!Array.isArray(s.hands)||s.hands.length!==4||!s.hands.every(Array.isArray)||
     !Array.isArray(s.stock)||!Array.isArray(s.discard)||!Array.isArray(s.groups)||
     !Array.isArray(s.totals)||s.totals.length!==4||!s.totals.every(Number.isSafeInteger))return null

@@ -1,10 +1,10 @@
-# Dummy solo 0.8.1
+# Dummy solo 0.10.0
 
 Open index.html in a browser or play at https://berlinopotato.github.io/dummycardgame/. On the site, wait for “Offline ready” once before going offline. Reopen the same address in the same browser. Game → Download offline game saves a standalone copy on browsers that support local HTML. For phones and tablets, use the hosted address.
 
 The game saves after each move if browser storage permits. Storage is local to this browser and site. A downloaded file has separate storage and may lose its save if moved. Clearing site data can remove both progress and offline access. No accounts or multiplayer server are required.
 
-Play four hands against Pim, Nok and Bank. Tap the stock and confirm to reveal a card. To take a discard, use it with at least one held card and any needed newer discards to complete a group. Review the pickup and tap Take. Each exposed card stays beside the player who added it. Tap those cards to see the complete group.
+Play four hands against Pim, Nok and Bank. At the start of a match, draw for first turn. Ace is high and 2 is low. Tied leaders redraw. The winner gets the first card and starts, then the starting seat rotates each hand. Skip finishes dealing immediately. Tap the stock and confirm to reveal a card. To take a discard, use it with at least one held card and any needed newer discards to complete a group. Review the pickup and tap Take. Each exposed card stays beside the player who added it. Tap those cards to see the complete group.
 
 Drag a card to insert it in your hand or drop it on the discard row to review the discard. Set aside keeps cards private and they still count against you. Tap a private card to change its link, play it, discard it or return it to your hand. Suggest previews a move. Open Game for scores, rules or a new match.
 

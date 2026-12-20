@@ -1,5 +1,22 @@
 const test=require('node:test'),a=require('node:assert/strict')
-const {deck,deal,view,legal,apply,score,players}=require('../src/rules')
+const {deck,deal,view,legal,apply,score,players,leaders}=require('../src/rules')
+test('opening draws use rank, keep tied aces and resolve only the remaining seats',()=>{
+ const tied=leaders([0,1,2,3],['Q♠','A♥','K♦','A♠'])
+ a.deepEqual(tied,[1,3])
+ a.deepEqual(leaders(tied,['2♣','3♦']),[3])
+})
+test('opening winner deals and leads, then the dealer wraps around the table',()=>{
+ let s=deal(deck,null,3)
+ for(const dealer of [3,0,1,2]){
+  a.equal(s.dealer,dealer);a.equal(s.seat,dealer)
+  a.equal(s.hands[dealer][0],deck[0])
+  if(s.round<4)s=deal(deck,{...s,phase:'end'})
+ }
+ a.throws(()=>deal(deck,{...s,phase:'end'}))
+})
+test('reject invalid opening seats',()=>{
+ for(const first of [4,-1,1.5,'2',null])a.throws(()=>deal(deck,null,first))
+})
 const moves=s=>legal(view(s,s.seat))
 const go=(s,type,check=()=>true)=>apply(s,moves(s).find(x=>x.type===type&&check(x)))
 const state=(cards,discard=[],phase='pick')=>({...deal(deck),hands:[cards,[],[],[]],discard,phase})

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dummy · 0.8.1</title><style>CSS_HERE</style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dummy · 0.10.0</title><style>CSS_HERE</style>
 <!-- Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -102,11 +102,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <p id="status" role="status"></p>
 <div id="turn" role="status" hidden></div><div id="choices"></div><div class="groups" id="groups"></div>
 </section>
-<footer><div class="line"><b id="who"></b><div id="publicArea"><b id="openTitle"></b><div class="rack" id="mine"></div><small id="openEmpty"></small></div><small id="score"></small></div>
+<footer><div class="line"><b id="who"></b><small id="score"></small></div><div id="publicArea"><b id="openTitle"></b><div class="rack" id="mine"></div><small id="openEmpty"></small></div>
 <div id="hand" class="row"></div>
 <aside id="private"><h3 id="privateTitle"></h3><div id="shelf"></div><small id="empty"></small></aside><input id="scroll" type="range" min="0" aria-label="Scroll hand" hidden><div class="moves"><button id="sideButton" hidden></button><button id="hint"></button><button id="action" class="primary"></button></div></footer>
 </main>
 <div id="foot"><small id="storage" role="status"></small></div>
+<button id="skipDeal" hidden></button>
+<dialog id="opening" aria-labelledby="drawTitle"><h2 id="drawTitle"></h2><div id="drawSeats"></div><p id="drawNote" aria-live="polite"></p><button id="drawNow"></button></dialog>
 <dialog id="panel"></dialog>
 <dialog id="results"></dialog>
 <dialog id="zoom"></dialog>

@@ -14,18 +14,41 @@ async function test(){
  p.on('pageerror',e=>errors.push(e.message))
  p.setDefaultTimeout(3500)
  await p.goto(file)
- assert.equal(await p.title(),'Dummy · 0.8.1')
+ assert(await p.isVisible('#opening'))
+ const start=async()=>{
+  await p.click('#drawNow')
+  while(await p.locator('#drawNow').innerText()==='Redraw')await p.click('#drawNow')
+  await p.click('#drawNow')
+ }
+ await p.evaluate(()=>{
+  const shuffle=Session.shuffle,draws=[['2♣','A♣','Q♠','A♦'],['5♠','K♠']]
+  Session.shuffle=()=>{if(draws.length)return draws.shift();Session.shuffle=shuffle;return R.deck.slice()}
+  window.flights=[];window.dealt=0
+  const original=cue
+  cue=(type,n)=>{if(type==='deal')dealt++;original(type,n)}
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.className==='air')flights.push(+n.dataset.seat)}))).observe(document.body,{childList:true})
+ })
+ await start()
+ await p.waitForFunction(()=>!main.inert,null,{timeout:15000})
+ assert.deepEqual(await p.evaluate(()=>flights),Array.from({length:28},(_,i)=>(3+i)%4))
+ assert.deepEqual(await p.evaluate(()=>[dealt,state.dealer,state.seat,state.hands[3][0],state.stock.length,document.querySelectorAll('.fan img').length]),[28,3,3,'2♠',23,21])
+ await p.reload()
+ assert.equal(await p.evaluate(()=>state.seat),3)
+ await p.emulateMedia({reducedMotion:'reduce'})
+ assert.equal(await p.title(),'Dummy · 0.10.0')
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')
  assert.equal(await p.locator('#hand .card').count(),7)
  await p.evaluate(()=>localStorage.setItem('dummy.solo.v1','invalid'))
  await p.reload()
+ assert(await p.isVisible('#opening'),'Unreadable save should still offer a fair draw')
+ await start()
  await p.evaluate(()=>{state.phase='end';render();document.getElementById('next').click()})
  assert.equal(await p.evaluate(()=>localStorage.getItem('dummy.solo.v1')),'invalid')
  await p.evaluate(()=>{state.round=4;state.phase='end';render();document.getElementById('next').click()})
  assert.equal(await p.evaluate(()=>localStorage.getItem('dummy.solo.v1')),'invalid')
- await p.click('#next')
+ await p.click('#next');await start()
  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('dummy.solo.v1')).state.round),1)
  const click=sel=>p.locator(sel).first().click()
  const fixture=async(hand,discard,phase='pick',groups=[])=>{
@@ -105,9 +128,11 @@ async function test(){
  await fixture(R.deck.slice(0,14),R.deck.slice(14,30))
  assert(await p.evaluate(()=>{const r=document.querySelector('#cards');return r.scrollWidth<=r.clientWidth||getComputedStyle(r.lastChild).touchAction.includes('pan-x')}),'long discard row can scroll by touch')
  await p.locator('.back').press('Enter');await click('#ok');assert.equal(await p.locator('#hand .card').count(),15)
+ assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.offsetTop)).size),2)
+ assert(await p.evaluate(()=>[...el('hand').children].every(b=>b.getBoundingClientRect().right<=innerWidth)))
  await p.setViewportSize({width:915,height:412})
  await p.evaluate(()=>localStorage.clear());await p.reload()
- await p.clock.install()
+ await start();await p.clock.install()
  let reload=false
  for(let step=0;step<700;step++){
   const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('dummy.solo.v1')))
@@ -124,12 +149,12 @@ async function test(){
  }
  assert(await p.locator('#results[open]').count())
  assert.match(await p.innerText('#results'),/Match/)
- await click('#next');assert.equal(await p.locator('#hand .card').count(),7)
+ await click('#next');await start();assert.equal(await p.locator('#hand .card').count(),7)
  console.log('four hands, bot resume and restart passed')
  await p.context().setOffline(false)
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  const url='http://127.0.0.1:'+server.address().port+'/dummy/'
- await p.goto(url);await p.waitForSelector('[data-offline="ready"]')
+ await p.goto(url);await start();await p.waitForSelector('[data-offline="ready"]')
  await p.context().setOffline(true);await p.reload()
  assert.equal(await p.locator('#hand .card').count(),7)
  assert.deepEqual(errors,[]);console.log('offline reload passed')

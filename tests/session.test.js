@@ -1,6 +1,20 @@
 const test=require('node:test'),a=require('node:assert/strict')
 const R=require('../src/rules'),choose=require('../src/bots'),S=require('../src/session')
 const store={setItem(k,v){this.v=v},getItem(){return this.v}}
+test('restore checks rotation from the saved opening winner and accepts legacy games',()=>{
+ const state={...R.deal(R.deck),round:2,dealer:0,first:3}
+ const restore=s=>{
+  S.save(store,{version:1,locale:'en',state:s})
+  return S.restore(store)
+ }
+ a.deepEqual(restore(state).state,state)
+ for(const fields of [{dealer:1},{round:6},{round:-2},{first:7},{first:null},{first:'3'}])
+  a.equal(restore({...state,...fields}),null)
+ const legacy={...state,dealer:1}
+ delete legacy.first
+ a.ok(restore(legacy))
+ a.equal(restore({...legacy,dealer:0}),null)
+})
 test('resume between last draw and discard',()=>{
  const s=R.deal(R.deck)
  s.discard.push(...s.stock.splice(1))
@@ -16,7 +30,7 @@ test('whole matches terminate and preserve all cards through recovery',()=>{
  for(let j=0;j<5;j++){
   let s
   for(let round=1;round<=4;round++){
-   s=R.deal(S.shuffle(),s);a.equal(s.seat,round-1)
+   s=R.deal(S.shuffle(),s,round===1?j%4:undefined);a.equal(s.seat,(j+round-1)%4)
    let count=0
    do{
     a.ok(++count<250)
