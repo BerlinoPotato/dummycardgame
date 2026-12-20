@@ -757,14 +757,10 @@ body.readable #steps12 em{font-size:var(--title)}
 body.readable #steps12 small,body.readable #confirm.review .option .chainCards span,body.readable #confirm.review .summary .chainCards span{font-size:var(--caption)}
 body.readable #confirm .chainCards span{font-size:var(--label)}
 body.readable #announce{font-size:var(--title)}
-#drawReveal{margin:auto;background:transparent;padding:0;border:0;box-shadow:none;overflow:visible;width:max-content;max-width:95vw}
-#drawReveal::backdrop{background:rgba(6,26,22,.73)}
-#showTray{display:grid;gap:10px;justify-items:center;place-content:center;background:transparent;color:#fff1bc;padding:6px;margin:0 auto;min-height:0}
-#revealTitle{font-size:clamp(23px,3.2vw,42px);font-weight:750;line-height:1.28}
-#newFace img{display:block;width:min(76vw,43dvh,390px);border-radius:5%;box-shadow:0 8px 22px #0005}
+#hand .card.fresh{box-shadow:0 0 7px 2px #ffe488bb,0 0 18px 5px #ffcf5666}
+@media(forced-colors:active){#hand .card.fresh{outline:1px dashed Highlight}}
 #builder [data-new]:not(.floater){position:relative}
 #builder [data-new]:after{content:attr(data-new);position:absolute;top:0;right:0;background:#ffdc83;color:#30230f;font-size:clamp(11px,1.4vw,17px);border-radius:6px;padding:1px 4px}
-@media(prefers-reduced-motion:no-preference){#drawReveal[open] #newFace{animation:showDraw .2s ease-out}@keyframes showDraw{from{transform:translateY(14px) scale(.92);opacity:0}}}
 @media(orientation:portrait) and (min-width:601px){
  body.readable.green main .felt{padding-top:86px}
  body.readable.green main .felt .station.side .seat{gap:4px}

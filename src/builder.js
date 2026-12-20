@@ -1,20 +1,3 @@
-function revealCard(card){
- const dialog=el('drawReveal')
- el('revealTitle').textContent=t('You drew ','คุณจั่วได้ ')+card
- el('newFace').innerHTML=printCard(card)
- el('showTray').setAttribute('aria-label',t('Continue to My sets','ไปที่จัดชุดไพ่'))
- const done=()=>{
-  clearTimeout(timeout)
-  if(!dialog.open)return
-  dialog.close()
-  openBuilder(card)
- }
- el('showTray').onclick=done
- dialog.oncancel=e=>{e.preventDefault();done()}
- dialog.showModal()
- const timeout=setTimeout(done,2000)
-}
-
 function openBuilder(drawnCard){
  if(!human()||state.phase!=='play')return
  const d=el('builder'),hand=state.hands[0],free=hand.filter(c=>!aside.includes(c))
@@ -100,4 +83,11 @@ function openBuilder(drawnCard){
  draw();d.showModal()
  if(drawnCard)d.querySelector('[data-new]')?.scrollIntoView({block:'nearest'})
 }
-el('organize').onclick=()=>openBuilder()
+el('organize').onclick=()=>{
+ const fresh=el('hand').querySelector('.fresh')
+ openBuilder(fresh?.dataset.card)
+ if(fresh){
+  fresh.classList.remove('fresh')
+  fresh.setAttribute('aria-label',fresh.dataset.card)
+ }
+}

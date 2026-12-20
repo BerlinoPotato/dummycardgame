@@ -12,21 +12,28 @@ async function test(){
    el('opening').close();main.style.visibility='';state=R.deal(R.deck);persist();render()
   })
   async function draw(){
-   const c=await p.evaluate(()=>state.stock.at(-1))
-   await p.tap('.back');await p.tap('#ok')
-   assert(await p.isVisible('#drawReveal'),'Confirmed stock draw shows the large face')
-   assert((await p.innerText('#revealTitle')).includes(c))
-   assert(await p.evaluate(c=>document.querySelector('#drawReveal img').src===el('hand').lastElementChild.querySelector('img').src&&JSON.parse(localStorage.getItem(Session.key)).state.hands[0].at(-1)===c,c))
-   const box=await p.locator('#drawReveal img').boundingBox()
-   assert(box.height>p.viewportSize().height*.45&&box.y+box.height<=p.viewportSize().height)
+   const [c,n]=await p.evaluate(()=>[state.stock.at(-1),state.stock.length])
+   await p.tap('.back')
+   assert(await p.isDisabled('.back'),'One tap must complete the draw')
+   await p.evaluate(()=>document.querySelector('.back').click())
+   assert.equal(await p.locator('dialog[open]').count(),0)
+   assert(await p.evaluate(({c,n})=>{
+    const card=el('hand').lastElementChild
+    return card.dataset.card===c&&card.matches('.fresh')&&getComputedStyle(card).boxShadow.includes('255, 228, 136')&&
+     card.getAttribute('aria-label')===t('New ','ใหม่ ')+c&&state.stock.length===n-1&&
+     JSON.parse(localStorage.getItem(Session.key)).state.hands[0].at(-1)===c
+   },{c,n}))
    return c
   }
-  await p.tap('.back');await p.tap('#cancel')
-  assert(!await p.isVisible('#drawReveal'))
   const first=await draw()
-  await p.waitForTimeout(1550)
-  assert(await p.isVisible('#drawReveal'))
-  await p.waitForSelector('#builder[open]',{timeout:1300})
+  await p.waitForTimeout(3200)
+  assert.equal(await p.locator('dialog[open],#hand .fresh').count(),0)
+  await p.reload()
+  assert.equal(await p.evaluate(()=>state.hands[0].at(-1)),first)
+  assert(await p.isDisabled('.back'))
+  await p.evaluate(()=>{clear();state=R.deal(R.deck);persist();render()})
+  await draw()
+  await p.tap('#organize')
   assert.equal(await p.locator('#builder [data-new]').getAttribute('data-c'),first)
   const source=await p.locator('#free12 [data-new]').boundingBox(),dest=await p.locator('.bin12').boundingBox()
   const x=dest.x+dest.width/2,y=dest.y+dest.height/2
@@ -47,7 +54,7 @@ async function test(){
    for(const locale of ['th','en']){
     await p.evaluate(locale=>{data.locale=locale;clear();state=R.deal(R.deck);persist();render()},locale)
     const c=await draw()
-    await p.tap('#showTray')
+    await p.tap('#organize')
     assert.equal(await p.locator('#builder [data-new]').getAttribute('data-new'),locale==='th'?'ใหม่':'New')
     await p.tap('#back12')
     await p.locator('#hand .card').first().tap()
@@ -55,9 +62,9 @@ async function test(){
    }
   }
   await p.evaluate(()=>{clear();state=R.deal(R.deck);state.seat=1;render();commitMove({type:'draw'});clearTimeout(timer)})
-  assert(!await p.isVisible('#drawReveal')&&!await p.isVisible('#builder'))
+  assert.equal(await p.locator('dialog[open],#hand .fresh').count(),0)
   assert.deepEqual(errors,[])
-  console.log('Human-only draw, cancel, timed and tap continuation, saved hand and Thai/English sizing passed',sizes)
+  console.log('One-tap draw, temporary glow, optional Arrange, saved hand and Thai/English sizing passed',sizes)
  }finally{await b.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

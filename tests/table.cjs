@@ -38,7 +38,7 @@ async function test(){
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})
- assert.equal(await p.title(),'Dummy · 0.13.0')
+ assert.equal(await p.title(),'Dummy · 0.14.0')
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')
@@ -131,8 +131,8 @@ async function test(){
  await p.setViewportSize({width:390,height:844})
  await fixture(R.deck.slice(0,14),R.deck.slice(14,30))
  assert(await p.evaluate(()=>{const r=document.querySelector('#cards');return r.scrollWidth<=r.clientWidth||getComputedStyle(r.lastChild).touchAction.includes('pan-x')}),'long discard row can scroll by touch')
- await p.locator('.back').press('Enter');await click('#ok');assert.equal(await p.locator('#hand .card').count(),15)
- await click('#showTray')
+ await p.locator('.back').press('Enter');assert.equal(await p.locator('#hand .card').count(),15)
+ assert.equal(await p.locator('dialog[open]').count(),0);await click('#organize')
  assert(await p.isVisible('#builder'));await click('#back12')
  assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.offsetTop)).size),2)
  assert(await p.evaluate(()=>[...el('hand').children].every(b=>b.getBoundingClientRect().right<=innerWidth)))
@@ -150,7 +150,7 @@ async function test(){
    if(!reload){await p.reload();reload=true}
    await p.clock.fastForward(3000)
   }else{
-   await p.evaluate(()=>{document.querySelector('#hint').click();document.querySelector('#action').click();document.querySelector('#ok').click();document.querySelector('#drawReveal[open] #showTray')?.click();document.querySelector('#builder[open] #back12')?.click()})
+   await p.evaluate(()=>{document.querySelector('#hint').click();document.querySelector('#action').click();document.querySelector('#confirm[open] #ok')?.click();document.querySelector('#builder[open] #back12')?.click()})
   }
  }
  assert(await p.locator('#results[open]').count())
