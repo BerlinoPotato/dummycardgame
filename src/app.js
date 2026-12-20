@@ -1,7 +1,15 @@
 const el=id=>document.getElementById(id),main=document.querySelector('main')
 const R=Rules
 let store,invalid=false
-try{store=localStorage;invalid=store.getItem(Session.key)!==null&&!Session.restore(store)}catch{}
+try{
+ store=localStorage
+ // Leave unreadable records intact and resume from the next usable slot.
+ for(let n=1;store.getItem(Session.key)!==null&&!Session.restore(store);n++){
+  invalid=true
+  const slot=Session.key+'.recovery.'+n
+  store={getItem:()=>localStorage.getItem(slot),setItem:(_,v)=>localStorage.setItem(slot,v)}
+ }
+}catch{store=null}
 const restored=Session.restore(store)
 let data=restored||{state:R.deal(Session.shuffle()),locale:'en',version:1}
 let state=data.state,selected=[],pick=-1,choice=null,notice='',timer,ready=location.protocol==='file:',saved=false
@@ -20,7 +28,7 @@ function persist(){
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
  if(aliases.some(Boolean)||data.aliases)data.aliases=aliases
  data.state=state;data.side={aside,bundles,link};data.sound=sound
- saved=!invalid&&Session.save(store,data)
+ saved=Session.save(store,data)
 }
 function clear(){
  selected=[];pick=-1;choice=null;notice=''
@@ -32,7 +40,7 @@ function face(c,live){
 function status(){
  el('offline').textContent=ready?t('Offline ready','พร้อมเล่นออฟไลน์'):t('Offline copy unavailable','ยังเล่นออฟไลน์ไม่ได้')
  el('offline').dataset.offline=ready?'ready':'unavailable'
- el('storage').textContent=saved?'':invalid?t('Unreadable save kept. New game will replace it.','ข้อมูลเดิมอ่านไม่ได้ เกมใหม่จะแทนที่ข้อมูลเดิม'):t('Progress cannot be saved','บันทึกเกมไม่ได้')
+ el('storage').textContent=saved?(invalid?t('Unreadable save preserved separately','เก็บข้อมูลเดิมที่อ่านไม่ได้ไว้แล้ว'):''):t('Progress cannot be saved','บันทึกเกมไม่ได้')
 }
 function fit(){
  for(const id of ['hand','cards']){
@@ -59,7 +67,7 @@ function selectedMove(){
 function render(){
  const s=state,live=human(),draw=s.phase==='pick',end=s.phase==='end',a=selectedMove()
  document.documentElement.lang=data.locale
- el('meta').textContent=t('Hand ','ตาที่ ')+s.round+' / 4 · '+t('Solo','เล่นคนเดียว')
+ el('meta').textContent=t('Hand ','ตาที่ ')+s.round+(s.prices?' · ':' / 4 · ')+t('Solo','เล่นคนเดียว')
  el('lang').textContent=t('ไทย','EN');el('menu').textContent=t('Game','เกม')
  main.classList.toggle('melds',s.groups.length>0)
  el('seats').innerHTML=[1,2,3].map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
@@ -67,7 +75,7 @@ function render(){
  el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+s.discard.map(c=>face(c,live&&draw)).join('')
  el('hand').innerHTML=s.hands[0].map(c=>face(c,!end)).join('')||(s.down?'<div class="card">'+printCard('back')+'</div>':'')
  el('who').classList.toggle('active',live);el('who').textContent=name(0)+' · '+s.hands[0].length
- el('score').textContent='+'+R.played(s)[0]+' − '+R.sum(s.hands[0])+(s.winner===0?' + 50':'')+' = '+R.score(s)[0]+t(' pts',' แต้ม')
+ el('score').textContent='+'+R.played(s)[0]+' − '+R.sum(s.hands[0])+(s.prices?(R.scoring.bonus(s,0)?' + '+s.prices.head:''):(s.winner===0?' + 50':''))+' = '+R.score(s)[0]+t(' pts',' แต้ม')
  const options=moves().filter(x=>draw?x.type==='take'&&x.index===pick:x.type==='add'&&selected.length===1&&selected.includes(x.card))
  el('choices').replaceChildren()
  if(options.length>1)options.forEach(x=>{
@@ -222,23 +230,18 @@ function standings(){
 function begin(previous){
  aside=[];bundles=[];link={};botLine=null
  clearTimeout(timer);clear()
- if(!previous){invalid=false;return openingDraw()}
+ if(!previous)return setupTable()
  state=R.deal(Session.shuffle(),previous);beginDeal()
 }
 function results(){
  botLine=null;el('turn').hidden=true
+ if(state.prices)return tableResults()
  const d=el('results'),final=state.round===4
  d.innerHTML='<h2></h2>'+standings()+
  '<div class="buttons"><button id="next" class="primary">'+(final?t('New match','เกมใหม่'):t('Next hand','ตาถัดไป'))+'</button></div>'
  showResults(d,final)
  d.oncancel=e=>e.preventDefault()
- let confirmed=false
  el('next').onclick=()=>{
-  if(final&&invalid&&!confirmed){
-   confirmed=true
-   el('next').textContent=t('Replace unreadable save?','แทนที่เกมที่อ่านไม่ได้?')
-   return
-  }
   d.close();begin(final?null:state)
  }
  d.showModal()
@@ -248,15 +251,23 @@ el('panel').onclose=schedule
 el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
- d.innerHTML='<h2>Dummy · 0.14.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
+ d.classList.remove('sheet')
+ d.innerHTML='<h2>Dummy · 0.15.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','ลงไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
- t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ')+'</p><p>2♣ Q♠ = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
+ (state.prices?t('First out wins. Highest card score wins if the stock runs out.','ไพ่หมดก่อนชนะ ถ้ากองจั่วหมดให้ใช้คะแนนไพ่สูงสุด'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>2♣ Q♠ = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
  (location.protocol==='file:'?'':'<a href="./index.html" download="Dummy.html">'+t('Download offline game','ดาวน์โหลดเกมออฟไลน์')+'</a>')+
  '<div class="buttons"><button id="restart">'+t('New match','เกมใหม่')+'</button><button id="close" class="primary">'+t('Resume','เล่นต่อ')+'</button></div>'
+ if(state.prices){
+  const back=()=>el('menu').click()
+  button(t('History','ประวัติ'),()=>tableHistory(d,back),d.querySelector('.buttons')).id='history'
+  button(t('Table rules','กติกาโต๊ะ'),()=>showRates(d,state.prices,back),d.querySelector('.buttons')).id='lockedRules'
+  el('restart').textContent=t('New session','เริ่มชุดใหม่')
+ }
  el('close').onclick=()=>d.close()
+ d.onclose=()=>{d.replaceChildren();schedule()}
  button(t('Names','ชื่อผู้เล่น'),()=>{d.close();editNames()},d.querySelector('.buttons')).id='editNames'
  el('restart').onclick=()=>{
-  el('restart').textContent=t('Replace saved match?','แทนที่เกมที่บันทึกไว้?')
+  el('restart').textContent=state.prices?t('Archive and restart?','เก็บประวัติแล้วเริ่มใหม่?'):t('Replace saved match?','แทนที่เกมที่บันทึกไว้?')
   el('restart').onclick=()=>{d.close();begin(null)}
  }
  d.showModal();cue('open')
@@ -745,7 +756,7 @@ function paper(type,count=3){
  }
 }
 
-function openingDraw(){
+function openingDraw(prices){
  clearTimeout(timer)
  const box=el('opening'),row=el('drawSeats'),note=el('drawNote'),button=el('drawNow')
  let seats=[0,1,2,3],first=null
@@ -760,7 +771,8 @@ function openingDraw(){
  button.onclick=()=>{
  if(first!==null){
  box.close();main.style.visibility=''
- state=R.deal(Session.shuffle(),null,first)
+ Session.start(data,Session.shuffle(),first,prices,tableSeats.map(name))
+ state=data.state
  notice=t(name(first)+(first?' starts':' start'),name(first)+' เริ่มก่อน')
  beginDeal();return
  }
@@ -786,4 +798,4 @@ if(!ready&&'serviceWorker' in navigator){
  }).catch(()=>status())
 }
 if(restored){persist();render();schedule()}
-else{main.style.visibility='hidden';openingDraw()}
+else{main.style.visibility='hidden';setupTable()}

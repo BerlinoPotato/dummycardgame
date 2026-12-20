@@ -810,3 +810,24 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  body.readable.green main .felt .station.side .seat>img{width:16px}
  body.readable.green main .felt .station.side .seat .fan{margin-top:2px}
 }
+
+#opening.sheet,#results.sheet,#panel.sheet{width:min(96vw,560px);max-height:94dvh;background:#fcfdfa;color:#173b32;padding:clamp(12px,3vw,22px);text-align:left;font-variant-numeric:tabular-nums}
+.sheet h2,.sheet .reason{text-align:center;overflow-wrap:anywhere}
+.sheet .reason{color:#37664f;margin:5px 0 12px}
+.sheet .winning,.sheet .people{display:flex;justify-content:center;gap:4px;margin:10px auto;flex-wrap:wrap}
+.sheet .winning img{width:11%;height:auto;max-width:54px;box-shadow:0 2px 5px #152b221c;border-radius:4px}
+.sheet label,.sheet summary,.sheet .balance{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 0}
+.sheet summary{cursor:pointer}.sheet summary:before{content:'＋';color:#42715b}.sheet details[open] summary:before{content:'−'}
+.sheet summary b{margin-left:auto}.sheet details,.sheet label{border-top:1px solid #dce4db}
+.sheet details p{margin:0 0 10px 23px;color:#3d6054;text-align:left}
+.sheet input{width:84px;border:1px solid #bccfc5;padding:5px;border-radius:6px;background:white;color:inherit;text-align:right}
+.sheet input[type=checkbox]{width:22px;height:22px;accent-color:#21744f}
+.sheet .people button{flex:1;min-width:0;padding:5px;overflow-wrap:anywhere}
+.sheet .people button[aria-pressed=true]{color:white;background:#226645;box-shadow:none}
+.sheet :focus-visible{outline:2px solid Highlight;outline-offset:2px}
+.sheet .loss{color:#943923}.sheet .balance{background:#e4eee7;padding:10px;border-radius:8px;flex-wrap:wrap}
+.sheet .buttons{margin:12px 0}.sheet .buttons button{padding:6px 10px}
+.sheet td,.sheet th{padding:6px 2px;text-align:right;overflow-wrap:anywhere}.sheet td:first-child,.sheet th:first-child{text-align:left}
+.sheet form{display:block}.sheet h3{font-size:1em;margin:12px 0 4px;text-align:left}
+.sheet .hands{display:grid;gap:6px}.sheet :is(button,summary,p){overflow-wrap:anywhere}
+@media(forced-colors:active){.sheet button[aria-pressed=true]{text-decoration:underline}}

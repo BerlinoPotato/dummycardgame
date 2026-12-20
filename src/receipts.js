@@ -1,0 +1,119 @@
+const tableSeats=[0,1,2,3]
+const amount=n=>n>0?'+'+n:String(n)
+function ruleLabels(){
+ return {
+  win:t('Win','ชนะ'),head:t('Head','เกิดหัว'),full:t('Full meld','ตีเต็ม'),link:t('Public link','ตีดัมมี่'),
+  assist:t('Head assist','ตีปี้หัว'),speto:t('Speto assist','ตีปี้สเปโต'),fool:t('Winning discard','ตีโง่'),
+  hold:t('Held Speto','อมสเปโต'),dark:t('Dark win','ชนะมืด'),both:t('Both dark','มืดชนมืด'),
+  suit:t('One suit','น็อคสี'),darkSuit:t('Dark suit','น็อคมืดสี'),stack:t('Stack fines','รวมค่าปรับ'),
+  played:t('Played','ลงไพ่'),held:t('Held','ไพ่ในมือ'),down:t('Face down','คว่ำน็อค')
+ }
+}
+function rates(prices,locked=false){
+ const labels=ruleLabels()
+ const each=t('each','ต่อคน'),picker=t('to picker','ให้ผู้เก็บ')
+ const unit={win:each,head:t('card points','แต้มไพ่'),full:each,link:each,assist:picker,
+  speto:t('3 shares to picker','3 ส่วนให้ผู้เก็บ'),fool:t('to winner','ให้ผู้ชนะ'),hold:each}
+ return '<div id="rates">'+Object.keys(R.scoring.defaults).map(k=>{
+  const multi=!unit[k]&&k!=='stack'
+  return (k==='dark'?'<h3>'+t('Win multipliers · 1 = off','ตัวคูณ · 1 = ปิด')+'</h3>':'')+
+   '<label><span>'+labels[k]+(unit[k]?' · '+unit[k]:multi?' ×':'')+'</span><input name="'+k+'" '+(locked?'disabled ':'')+
+   (k==='stack'?'type="checkbox" '+(prices[k]?'checked':''):'required type="number" inputmode="numeric" min="'+(multi?1:0)+'" max="'+(multi?16:9999)+'" value="'+prices[k]+'"')+'></label>'
+ }).join('')+'</div>'
+}
+function setupTable(prices=state.prices||R.scoring.defaults){
+ const d=el('opening')
+ const drawHTML=d.innerHTML
+ d.classList.add('sheet')
+ d.innerHTML='<h2 id="drawTitle">'+t('Table rules','กติกาโต๊ะ')+'</h2><form><div class="buttons"><span>'+t('0 = off','0 = ปิด')+'</span><button type="button" id="setupLang">'+t('ไทย','EN')+'</button></div>'+
+  rates(prices)+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
+ const form=d.querySelector('form')
+ const read=()=>Object.fromEntries([...form.querySelectorAll('input')].map(x=>[x.name,x.type==='checkbox'?x.checked:x.valueAsNumber]))
+ d.oncancel=e=>e.preventDefault()
+ el('setupLang').onclick=()=>{
+  if(!form.reportValidity())return
+  const values=read()
+  data.locale=t('th','en');d.close();d.innerHTML=drawHTML;setupTable(values)
+ }
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const values=read()
+  if(!R.scoring.valid(values))return
+  d.close();d.classList.remove('sheet');d.innerHTML=drawHTML;openingDraw(values)
+ }
+ d.showModal();d.scrollTop=0
+}
+function showRates(d,prices,back){
+ d.classList.add('sheet')
+ d.innerHTML='<h2>'+t('Table rules','กติกาโต๊ะ')+'</h2>'+rates(prices,true)+'<div class="buttons"></div>'
+ button(t('Back','กลับ'),back,d.lastChild).id='returnMenu'
+ d.scrollTop=0
+}
+function tableHistory(d,back,archive=null){
+ const book=archive===null?{names:tableSeats.map(name),history:data.history,prices:state.prices}:data.archives[archive]
+ const {names,history,prices}=book
+ const again=()=>tableHistory(d,back,archive)
+ d.classList.add('sheet')
+ d.innerHTML='<h2>'+t('History','ประวัติ')+' · '+history.length+'</h2><table><tr>'+
+  [t('Player','ชื่อ'),t('Wins','ชนะ'),t('Dark','มืด'),t('Cards','ไพ่'),t('Net','สุทธิ')].map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
+  tableSeats.map(i=>{
+   const wins=history.filter(r=>r.winners.includes(i)),total=k=>history.reduce((n,r)=>n+r[k][i],0)
+   return '<tr>'+[names[i],wins.length,wins.filter(r=>r.dark).length,total('scores'),amount(total('net'))].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+  }).join('')+'</table><div class="buttons"></div><div class="hands"></div>'
+ const controls=d.querySelector('.buttons'),list=d.lastChild
+ button(t('Back','กลับ'),back,controls)
+ button(t('Rules','กติกา'),()=>showRates(d,prices,again),controls)
+ for(const r of history.slice().reverse()){
+  const label=t('Hand ','ตาที่ ')+r.round+' · '+r.winners.map(i=>names[i]).join(' & ')+(r.dark?' · '+t('Dark','มืด'):'')
+  const current=archive===null&&d===el('results')&&r.round===state.round
+  button(label,()=>current?tableResults():receipt(d,r,names,again),list).id='hand'+r.round
+ }
+ if(archive===null)data.archives.forEach((a,i)=>{
+  button(t('Session ','ชุดที่ ')+(i+1)+' · '+a.history.length+t(' hands',' ตา'),()=>tableHistory(d,again,i),list).id='archive'+i
+ })
+ d.scrollTop=0
+}
+function receipt(d,r,names,back,seat=r.winners[0]){
+ const label=ruleLabels(),won=r.winners.map(i=>names[i]).join(' & ')
+ const out=r.lines.some(ls=>ls.some(l=>l.kind==='down'))
+ const cards=r.lines[r.winners[0]].filter(l=>l.kind==='played').flatMap(l=>l.cards)
+ function row(title,n,why){
+  return '<details><summary><span>'+title+'</span><b class="'+(n<0?'loss':'')+'">'+amount(n)+'</b></summary><p>'+why+'</p></details>'
+ }
+ const lines=r.lines[seat].map(l=>{
+  const values=l.cards.map(c=>c+' '+amount(l.kind==='held'?-R.points(c):R.points(c))).join(' · ')
+  const why=l.kind==='head'?l.cards[0]+' → '+l.group.join(' '):l.kind==='down'?l.cards[0]:values+
+   (l.group&&l.group.length!==l.cards.length?' → '+l.group.join(' '):'')
+  return row(l.kind==='played'?l.cards.join(' '):label[l.kind],l.points,why)
+ }).join('')
+ const payments=r.transfers.filter(e=>e.from===seat||e.to===seat).map(e=>{
+  const paid=e.from===seat
+  const title=label[e.kind]+' · '+names[paid?e.to:e.from]+(e.waived?' · '+t('Waived','ยกเว้น'):'')
+  const why=(e.turn!==undefined?t('Turn ','รอบ ')+e.turn+' · ':'')+e.cards.join(' ')+
+   (e.factor>1?' · '+e.amount/e.factor+' × '+e.factor:'')+' · '+names[e.from]+' → '+names[e.to]
+  return row(title,e.waived?0:paid?-e.amount:e.amount,why)
+ }).join('')
+ d.classList.add('sheet')
+ d.innerHTML='<div id="receipt"><h2>'+won+' · '+(r.dark?label.dark:t('WIN','ชนะ'))+'</h2><p class="reason">'+t('Hand ','ตาที่ ')+r.round+' · '+
+  (out?t('First out','ไพ่หมดก่อน'):t('Stock exhausted','กองจั่วหมด'))+'</p><div class="winning">'+cards.map(c=>printCard(c)).join('')+
+  '</div><div class="people"></div><div class="balance"><b>'+t('Cards ','ไพ่ ')+amount(r.scores[seat])+'</b><b>'+t('Net ','รับจ่าย ')+amount(r.net[seat])+'</b></div>'+
+  '<h3>'+t('Card points','คะแนนไพ่')+'</h3>'+lines+'<h3>'+t('Payments','รับจ่าย')+'</h3>'+(payments||'—')+'</div><div class="buttons"></div>'
+ const tabs=d.querySelector('.people')
+ names.forEach((n,i)=>{
+  const b=button(n,()=>{receipt(d,r,names,back,i);d.querySelectorAll('.people button')[i].focus()},tabs)
+  b.setAttribute('aria-pressed',i===seat)
+ })
+ const controls=d.lastChild
+ if(back)button(t('Back','กลับ'),back,controls)
+ else{
+  button(t('History','ประวัติ'),()=>tableHistory(d,()=>tableResults()),controls).id='history'
+  button(t('Next hand','ตาถัดไป'),()=>{d.close();d.replaceChildren();begin(state)},controls,'primary').id='next'
+ }
+ d.scrollTop=0
+}
+function tableResults(){
+ const d=el('results')
+ d.className='sheet';d.oncancel=e=>e.preventDefault()
+ receipt(d,data.history[state.round-1]||R.scoring.receipt(state),tableSeats.map(name))
+ if(!d.open){d.showModal();cue(state.winningPickup?'oops':'victory')}
+}

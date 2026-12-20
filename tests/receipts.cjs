@@ -1,0 +1,53 @@
+const assert=require('node:assert/strict')
+const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),process.cwd()+'/../yahtzee']}))
+async function check(){
+ const browser=await chromium.launch({channel:process.env.BROWSER||'msedge',headless:true})
+ try{
+ const p=await browser.newPage({offline:true,viewport:{width:390,height:844},reducedMotion:'reduce'})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(3000)
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
+ const click=id=>p.click('#'+id)
+ assert(await p.isVisible('#rates'))
+ await p.fill('[name=win]','75')
+ await p.press('#startTable','Enter')
+ await p.evaluate(()=>{const shuffle=Session.shuffle;Session.shuffle=()=>{Session.shuffle=shuffle;return ['A♠','3♥','4♦','2♠']}})
+ await click('drawNow');await click('drawNow')
+ await click('menu');await click('lockedRules')
+ assert.equal(await p.inputValue('#panel input[name=win]'),'75')
+ assert(await p.isDisabled('#panel input[name=win]'))
+ await click('returnMenu');await click('close');await click('lang')
+ await p.evaluate(()=>{
+  const h=['2♣','4♣','6♠','7♠','8♠','9♠','6♦'],discard=['3♣']
+  const stock=R.deck.filter(c=>!h.includes(c)&&!discard.includes(c))
+  Object.assign(state,{hands:[h,stock.splice(0,7),stock.splice(0,7),stock.splice(0,7)],stock,discard,head:'3♣'})
+  persist();render()
+ })
+ await p.click('#cards .card');await click('cancel')
+ assert.equal(await p.evaluate(()=>state.events.length),0)
+ await p.click('#cards .card');await click('ok')
+ await p.evaluate(()=>reviewTurn({card:'6♦'},[{type:'meld',cards:['6♠','7♠','8♠','9♠']}]))
+ await click('ok')
+ await p.waitForSelector('#receipt')
+ assert.match(await p.innerText('#results h2'),/ชนะมืด/)
+ assert.equal(await p.evaluate(()=>data.history[0].scores[0]),130)
+ await p.reload();await p.waitForSelector('#receipt')
+ assert.equal(await p.evaluate(()=>data.history.length),1)
+ await p.click('#receipt summary')
+ assert(await p.isVisible('#receipt details[open] p'))
+ for(let i=0;i<4;i++){
+  await p.locator('#receipt .people button').nth(i).click()
+  assert(await p.evaluate(()=>el('results').scrollWidth<=el('results').clientWidth+1))
+ }
+ await click('history');await click('hand1');await click('next')
+ await click('menu');await click('restart');await click('restart')
+ await click('startTable');await click('drawNow')
+ while(await p.innerText('#drawNow')==='จั่วใหม่')await click('drawNow')
+ await click('drawNow');await p.reload()
+ assert.equal(await p.evaluate(()=>data.archives[0].history.length),1)
+ await click('menu');await click('history');await click('archive0')
+ assert(await p.isVisible('#hand1'));assert.deepEqual(errors,[])
+ console.log('PASS setup, locked rates, cancel, dark receipt, reload, archive and mobile layout')
+ }finally{await browser.close()}
+}
+check().catch(e=>{console.error(e);process.exitCode=1})
