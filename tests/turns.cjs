@@ -23,6 +23,20 @@ try{
  await p.reload()
  }
  const card=c=>'#hand [data-card="'+c+'"]',shelf=c=>'#shelf [data-card="'+c+'"]'
+for(const arrange of [true,false]){
+ await fixture(2)
+ await p.evaluate(()=>{
+  state.phase='pick'
+  state.stock.push(state.hands[0].shift())
+  render()
+ })
+ await p.click('.back')
+ const seven=p.locator(card('7♥'))
+ assert.equal(await seven.getAttribute('aria-label'),'New 7♥ fits a group')
+ if(arrange){await p.click('#organize');await p.click('#back12')}
+ else await p.waitForTimeout(3200)
+ assert.equal(await seven.getAttribute('aria-label'),'7♥ fits a group')
+}
 async function checkDependencies(){
  await p.evaluate(()=>{
   if(el('opening').open)el('opening').close()

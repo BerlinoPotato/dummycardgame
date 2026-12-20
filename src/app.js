@@ -165,6 +165,13 @@ function schedule(){
 }
 
 
+function clearDrawGlow(card){
+ if(!card?.classList.contains('fresh'))return
+ card.classList.remove('fresh')
+ card.setAttribute('aria-label',card.dataset.originalLabel)
+ delete card.dataset.originalLabel
+}
+
 function commitMove(a){
  const i=state.seat
  const previews=new Map([...el('cards').querySelectorAll('[data-card]')].map(b=>[b.dataset.card,b.getBoundingClientRect()]))
@@ -187,11 +194,9 @@ function commitMove(a){
   if(a.type==='draw'){
    el('hand').scrollLeft=el('hand').scrollWidth
    target.classList.add('fresh')
-   target.setAttribute('aria-label',t('New ','ใหม่ ')+moving)
-   setTimeout(()=>{
-    target.classList.remove('fresh')
-    target.setAttribute('aria-label',moving)
-   },3000)
+   target.dataset.originalLabel=target.getAttribute('aria-label')
+   target.setAttribute('aria-label',t('New ','ใหม่ ')+target.dataset.originalLabel)
+   setTimeout(()=>clearDrawGlow(target),3000)
   }
   if(a.type==='discard')el('cards').scrollLeft=el('cards').scrollWidth
   flyCard(moving,start,target)

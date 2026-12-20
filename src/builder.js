@@ -86,8 +86,5 @@ function openBuilder(drawnCard){
 el('organize').onclick=()=>{
  const fresh=el('hand').querySelector('.fresh')
  openBuilder(fresh?.dataset.card)
- if(fresh){
-  fresh.classList.remove('fresh')
-  fresh.setAttribute('aria-label',fresh.dataset.card)
- }
+ clearDrawGlow(fresh)
 }
