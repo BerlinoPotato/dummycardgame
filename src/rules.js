@@ -39,8 +39,9 @@ const Rules=(()=>{
   if(v.phase==='pick'){
    if(v.remaining)out.push({type:'draw'})
    v.discard.forEach((card,index)=>{
-    for(const cards of groups([...h,card]))
-     if(cards.includes(card)&&h.length+v.discard.length-index>cards.length)out.push({type:'take',index,cards})
+    const pool=[...h,...v.discard.slice(index)]
+    for(const cards of groups(pool))
+     if(cards.includes(card)&&cards.some(c=>h.includes(c))&&pool.length>cards.length)out.push({type:'take',index,cards})
    })
   }else if(v.phase==='play'){
    if(h.length===1)return [{type:'knock'}]

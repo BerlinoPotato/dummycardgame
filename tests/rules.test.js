@@ -9,8 +9,12 @@ test('deal and private hands',()=>{
  a.equal(new Set([...s.stock,...s.discard,...s.hands.flat()]).size,52)
  a.equal(view(s,0).hands,undefined);a.throws(()=>apply(s,{type:'knock'}))
 })
-test('claim only with old cards, choose among groups',()=>{
- a.equal(moves(state(['5♥','8♥','K♣'],['6♥','7♥'])).length,1)
+test('claim with at least one held card and newer discards, choose among groups',()=>{
+ const hand=go(state(['A♠','8♦'],['Q♠','J♥','K♦','K♠']),'take')
+ a.deepEqual(hand.groups[0].cards,['Q♠','K♠','A♠'])
+ a.deepEqual(hand.hands[0],['8♦','J♥','K♦'])
+ a.equal(moves(state(['3♣'],['Q♠','K♠','A♠'])).length,1)
+ a.equal(moves(state(['A♠'],['Q♠','K♠'])).length,1)
  let s=state(['5♥','7♥','6♣','6♦','K♣'],['6♥','9♥'])
  a.equal(moves(s).filter(x=>x.type==='take').length,2)
  s=go(s,'take');a.ok(s.hands[0].includes('9♥'));a.equal(s.discard.length,0)
