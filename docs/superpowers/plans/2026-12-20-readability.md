@@ -6,4 +6,4 @@
 - [x] Reproduce missing reveal and small text in tests/readability.cjs.
 - [x] Integrate the approved layout and localize the reveal in src/table.html, src/table.css, src/app.js and src/builder.js. Rebuild index.html and sw.js.
 - [x] Review, check tap, timeout, reduced motion, privacy, saved hand and offline upgrade. Exercise touch and tablet/phone sizes in both languages.
-- [ ] Publish only runtime assets to gh-pages and compare the public files to the build.
+- [x] Published 3cb89c3 to Pages as 829ae0c on 2026-12-20. All nine public files matched. Live draw, tray, rename and offline restore passed in headless Edge.
