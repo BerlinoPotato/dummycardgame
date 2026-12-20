@@ -1,0 +1,87 @@
+function tableScoring({groups,rank,sum,played}){
+ const defaults=Object.freeze({win:50,head:50,full:50,link:50,assist:50,speto:50,fool:100,hold:100,dark:2,both:4,suit:2,darkSuit:4,stack:true})
+ const seats=[0,1,2,3],special=c=>c==='2♣'||c==='Q♠'
+ const valid=p=>p&&typeof p.stack==='boolean'&&Object.keys(p).length===Object.keys(defaults).length&&
+  Object.keys(defaults).every(k=>k==='stack'||Number.isInteger(p[k])&&
+   (['dark','both','suit','darkSuit'].includes(k)?p[k]>=1&&p[k]<=16:p[k]>=0&&p[k]<=9999))
+ const opened=(s,i)=>s.groups.some(g=>g.owners.includes(i))
+ // Called on the legal move's private copy before any pile changes.
+ function record(s,a){
+  const i=s.seat
+  function event(kind,from,to,cards,turn=s.turn){
+   s.events.push({kind,from,to,cards:[...cards],turn})
+  }
+  if(a.type==='draw'||a.type==='take'){
+   s.turn++
+   s.wasDark=!opened(s,i)
+  }
+  if(a.type==='take'){
+   const prev=s.lastDiscard
+   if(a.cards.includes(s.head))event('head',null,i,a.cards)
+   if(prev&&prev.card===s.discard.at(-1)&&a.cards.includes(prev.card)&&i===(prev.i+1)%4){
+    const cards=[prev.card,...a.cards.filter(c=>c!==prev.card)]
+    if(cards.includes(s.head)&&prev.card!==s.head)event('assist',prev.i,i,cards,s.turn-1)
+    if(cards.some(special))event('speto',prev.i,i,cards,s.turn-1)
+   }
+  }
+  if(a.type==='discard'){
+   const c=a.card,full=groups([...s.discard,c]).find(g=>g.length===3&&g.includes(c))
+   if(full)event('full',i,null,[c,...full.filter(x=>x!==c)])
+   const link=s.groups.find(g=>groups([...g.cards,c]).some(x=>x.length===g.cards.length+1))
+   if(link)event('link',i,null,[c,...link.cards])
+  }
+  if(a.type==='knock'&&s.pickup){
+   const g=s.groups.find(g=>g.cards.includes(s.pickup.card))
+   event('fool',s.pickup.i,i,[s.pickup.card,...g.cards.filter(c=>c!==s.pickup.card)],s.turn-1)
+  }
+ }
+ const bonus=(s,i)=>s.events.some(e=>e.kind==='head'&&e.to===i)?s.prices.head:0
+ const score=s=>played(s).map((n,i)=>n-sum(s.hands[i])+bonus(s,i))
+ function receipt(s){
+  const p=s.prices,scores=score(s),w=s.winner,net=[0,0,0,0],transfers=[]
+  const winners=s.phase!=='end'?[]:w!==null?[w]:seats.filter(i=>scores[i]===Math.max(...scores))
+  const lines=seats.map(i=>{
+   const list=[]
+   for(const g of s.groups){
+    const cards=g.cards.filter((_,j)=>g.owners[j]===i)
+    if(cards.length)list.push({kind:'played',cards,group:g.cards,points:sum(cards)})
+   }
+   const head=s.events.find(e=>e.kind==='head'&&e.to===i)
+   if(head&&p.head)list.push({kind:'head',cards:[s.head],group:head.cards,points:p.head})
+   if(s.hands[i].length)list.push({kind:'held',cards:s.hands[i],points:-sum(s.hands[i])})
+   if(i===w)list.push({kind:'down',cards:[s.down],points:0})
+   return list
+  })
+  function pay(e,amount,factor=1,waived=false){
+   if(!amount)return
+   for(const to of e.to===null?seats:[e.to]){
+    if(to===e.from)continue
+    transfers.push({...e,to,amount,factor,waived})
+    if(!waived){net[e.from]-=amount;net[to]+=amount}
+   }
+  }
+  const fines=s.events.filter(e=>e.kind!=='head')
+  const cost=e=>p[e.kind]*(e.kind==='speto'||e.to===null?3:1)
+  for(const e of fines){
+   const best=fines.filter(x=>x.turn===e.turn).reduce((a,b)=>cost(b)>cost(a)?b:a)
+   pay(e,p[e.kind]*(e.kind==='speto'?3:1),e.kind==='speto'?3:1,!p.stack&&best!==e)
+  }
+  const dark=w!==null&&s.wasDark
+  if(s.phase==='end')for(const i of seats){
+   for(const c of s.hands[i].filter(special))pay({kind:'hold',cards:[c],from:i,to:null},p.hold)
+   if(w===null||i===w)continue
+   const cards=lines[w].filter(l=>l.kind==='played').flatMap(l=>l.cards)
+   const color=new Set(cards.map(c=>c.at(-1))).size===1
+   const options=['win']
+   if(dark)options.push('dark')
+   if(dark&&!opened(s,i))options.push('both')
+   if(color)options.push(dark?'darkSuit':'suit')
+   const factor=k=>k==='win'?1:p[k]
+   const kind=options.reduce((a,b)=>factor(b)>factor(a)?b:a)
+   pay({kind,cards,from:i,to:w},p.win*factor(kind),factor(kind))
+  }
+  return {round:s.round,winners,dark:!!dark,scores,lines,net,transfers}
+ }
+ return {defaults,valid,record,score,receipt,bonus}
+}
+if(typeof module!=='undefined')module.exports=tableScoring

@@ -8,14 +8,15 @@ const Rules=(()=>{
   const draws=cards.map(rank),high=Math.max(...draws)
   return seats.filter((seat,i)=>draws[i]===high)
  }
- function deal(cards,prev,first=0){
-  if(cards.length!==52||!deck.every(c=>cards.includes(c))||prev&&(prev.phase!=='end'||prev.round>=4))throw Error('Invalid deal')
+ function deal(cards,prev,first=0,prices=prev?.prices){
+  if(cards.length!==52||!deck.every(c=>cards.includes(c))||prev&&(prev.phase!=='end'||!prev.prices&&prev.round>=4)||prices&&!scoring.valid(prices))throw Error('Invalid deal')
   if(prev)first=prev.first??0
   if(!Number.isInteger(first)||first<0||first>3)throw Error('Invalid starting seat')
   const dealer=prev?(prev.dealer+1)%4:first
   const hands=[[],[],[],[]]
   cards.slice(0,28).forEach((c,i)=>hands[(dealer+i)%4].push(c))
   return {hands,stock:cards.slice(29),discard:[cards[28]],groups:[],seat:dealer,dealer,first,
+   ...(prices?{prices:{...prices},events:[],turn:0,head:cards[28],wasDark:false}:{}),
    phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:[0,0,0,0],down:null,winner:null}
  }
  function view(s,i){
@@ -97,12 +98,14 @@ const Rules=(()=>{
   for(const g of s.groups)g.cards.forEach((c,j)=>result[g.owners[j]]+=points(c))
   return result
  }
- const score=s=>played(s).map((n,i)=>n-sum(s.hands[i])+(s.winner===i?50:0))
+ const scoring=(typeof module==='undefined'?tableScoring:require('./scoring'))({groups,rank,sum,played})
+ const score=s=>s.prices?scoring.score(s):played(s).map((n,i)=>n-sum(s.hands[i])+(s.winner===i?50:0))
  const players=s=>s.totals.flatMap((n,i)=>n===Math.max(...s.totals)?[i]:[])
  function apply(input,action){
   const a=legal(view(input,input.seat)).find(x=>JSON.stringify(x)===JSON.stringify(action))
   if(!a)throw Error('Illegal move')
   const s=structuredClone(input),i=s.seat,h=s.hands[i]
+  if(s.prices)scoring.record(s,a)
   const remove=c=>h.splice(h.indexOf(c),1)
   if(a.type==='take'||a.type==='draw'){
    const prev=s.lastDiscard
@@ -136,6 +139,6 @@ const Rules=(()=>{
   }
   return s
  }
- return {deck,deal,rank,leaders,groups,view,legal,privateLinks,apply,score,played,players,points,sum}
+ return {deck,deal,rank,leaders,groups,view,legal,privateLinks,apply,score,played,players,points,sum,scoring}
 })()
 if(typeof module!=='undefined')module.exports=Rules

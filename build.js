@@ -1,6 +1,6 @@
 const fs=require('node:fs')
 const read=name=>fs.readFileSync('src/'+name,'utf8').replaceAll('\r\n','\n')
-const js=['rules','session','bots','deck','features','app','builder'].map(name=>read(name+'.js')).join('\n;\n')
+const js=['scoring','rules','session','bots','deck','features','app','builder'].map(name=>read(name+'.js')).join('\n;\n')
 const favicon=fs.readFileSync('icons/icon-32.png','base64')
 const html=read('table.html').replace('FAVICON_HERE',favicon).replace('CSS_HERE',()=>read('table.css')).replace('JS_HERE',()=>js)
 const assets=['manifest.webmanifest',...[16,32,48,180,192,512].map(n=>'icons/icon-'+n+'.png')]
