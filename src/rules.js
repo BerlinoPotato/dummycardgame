@@ -1,0 +1,96 @@
+const Rules=(()=>{
+ const suits=['♠','♥','♦','♣'],ranks='2 3 4 5 6 7 8 9 10 J Q K A'.split(' ')
+ const deck=suits.flatMap(s=>ranks.map(r=>r+s))
+ const rank=c=>ranks.indexOf(c.slice(0,-1))
+ const points=c=>['2♣','Q♠'].includes(c)?50:rank(c)===12?15:rank(c)>=8?10:5
+ const sum=h=>h.reduce((n,c)=>n+points(c),0)
+ function deal(cards,prev){
+  if(cards.length!==52||!deck.every(c=>cards.includes(c))||prev&&(prev.phase!=='end'||prev.round>=4))throw Error('Invalid deal')
+  const dealer=prev?(prev.dealer+1)%4:0
+  const hands=[[],[],[],[]]
+  cards.slice(0,28).forEach((c,i)=>hands[(dealer+i)%4].push(c))
+  return {hands,stock:cards.slice(29),discard:[cards[28]],groups:[],seat:dealer,dealer,
+   phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:[0,0,0,0],down:null,winner:null}
+ }
+ function view(s,i){
+  return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
+    discard:s.discard,remaining:s.stock.length,phase:i===s.seat?s.phase:'wait'})
+ }
+ function groups(hand){
+  const out=[]
+  for(const r of ranks){
+   const set=suits.map(s=>r+s).filter(c=>hand.includes(c))
+   if(set.length>=3)out.push(set)
+   if(set.length===4)set.forEach(c=>out.push(set.filter(k=>c!==k)))
+  }
+  for(const suit of suits){
+   let run=[]
+   for(const r of ranks){
+    const c=r+suit
+    if(!hand.includes(c)){run=[];continue}
+    run.push(c)
+    for(let i=0;i<=run.length-3;i++)out.push(run.slice(i))
+   }
+  }
+  return out
+ }
+ function legal(v){
+  const h=v.hand,out=[]
+  if(v.phase==='pick'){
+   if(v.remaining)out.push({type:'draw'})
+   v.discard.forEach((card,index)=>{
+    for(const cards of groups([...h,card]))
+     if(cards.includes(card)&&h.length+v.discard.length-index>cards.length)out.push({type:'take',index,cards})
+   })
+  }else if(v.phase==='play'){
+   if(h.length===1)return [{type:'knock'}]
+   for(const cards of groups(h))if(cards.length<h.length)out.push({type:'meld',cards})
+   if(v.groups.some(g=>g.owners.includes(v.seat))){
+    v.groups.forEach(({cards},index)=>{
+     const first=cards[0],last=cards.at(-1)
+     for(const card of h){
+      const ok=rank(first)===rank(last)?rank(card)===rank(first):
+       card.at(-1)===first.at(-1)&&(rank(card)===rank(first)-1||rank(card)===rank(last)+1)
+      if(ok)out.push({type:'add',card,index})
+     }
+    })
+   }
+   for(const card of h)out.push({type:'discard',card})
+  }
+  return out
+ }
+ function played(s){
+  const result=[0,0,0,0]
+  for(const g of s.groups)g.cards.forEach((c,j)=>result[g.owners[j]]+=points(c))
+  return result
+ }
+ const score=s=>played(s).map((n,i)=>n-sum(s.hands[i])+(s.winner===i?50:0))
+ const players=s=>s.totals.flatMap((n,i)=>n===Math.max(...s.totals)?[i]:[])
+ function apply(input,action){
+  const a=legal(view(input,input.seat)).find(x=>JSON.stringify(x)===JSON.stringify(action))
+  if(!a)throw Error('Illegal move')
+  const s=structuredClone(input),i=s.seat,h=s.hands[i]
+  const remove=c=>h.splice(h.indexOf(c),1)
+  if(a.type==='draw'){h.push(s.stock.pop());s.phase='play'}
+  if(a.cards){
+   if(a.type==='take')h.push(...s.discard.splice(a.index))
+   a.cards.forEach(remove)
+   s.groups.push({cards:a.cards,owners:a.cards.map(()=>i)})
+   s.phase='play'
+  }
+  if(a.type==='add'){
+   const g=s.groups[a.index],side=rank(a.card)<rank(g.cards[0])?'unshift':'push'
+   remove(a.card);g.cards[side](a.card);g.owners[side](i)
+  }
+  if(a.type==='knock'||a.type==='discard'){
+   if(a.type==='knock'){s.down=h.pop();s.winner=i}
+   else {remove(a.card);s.discard.push(a.card)}
+   if(s.down||!s.stock.length){
+    s.phase='end';s.totals=score(s).map((n,j)=>s.totals[j]+n)
+   }else{s.phase='pick';s.seat=(i+1)%4}
+  }
+  return s
+ }
+ return {deck,deal,rank,groups,view,legal,apply,score,played,players,points,sum}
+})()
+if(typeof module!=='undefined')module.exports=Rules
