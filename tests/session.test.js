@@ -56,3 +56,26 @@ test('restore old hands and reject invalid private references',()=>{
   S.save(store,{...data,side});a.equal(S.restore(store),null)
  }
 })
+test('ongoing table resumes every move, settles once and archives',()=>{
+ const data={locale:'th'}
+ S.start(data,R.deck,0,R.scoring.defaults,['A','B','C','D'])
+ for(let hand=1;hand<=5;hand++){
+  if(hand>1)data.state=R.deal(S.shuffle(),data.state)
+  do{
+   const s=data.state
+   S.save(store,data)
+   a.deepEqual(S.restore(store),data)
+   data.state=R.apply(s,choose(R.view(s,s.seat)))
+  }while(data.state.phase!=='end')
+  S.save(store,data);S.save(store,data)
+  a.equal(data.history.length,hand)
+  a.deepEqual(S.restore(store),data)
+ }
+ S.start(data,R.deck,1,R.scoring.defaults,['A','B','C','D'])
+ a.equal(data.archives[0].history.length,5)
+ S.save(store,data);a.deepEqual(S.restore(store),data)
+ for(const corrupt of [d=>d.state.prices.dark=0,d=>d.archives[0].history[0].net[0]++,d=>d.state.events.push({}),d=>d.state.round=5]){
+  const copy=structuredClone(data);corrupt(copy);store.v=JSON.stringify(copy)
+  a.equal(S.restore(store),null)
+ }
+})
