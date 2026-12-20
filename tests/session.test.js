@@ -79,3 +79,26 @@ test('ongoing table resumes every move, settles once and archives',()=>{
   a.equal(S.restore(store),null)
  }
 })
+
+test('reject unprovable pickup and incomplete or wrong saved winner',()=>{
+ const data={locale:'en'}
+ S.start(data,R.deck,0,R.scoring.defaults,['A','B','C','D'])
+ const h=['2♣','4♣','6♠','7♠','8♠','9♠','6♦'],discard=['3♣']
+ const stock=R.deck.filter(c=>!h.includes(c)&&!discard.includes(c))
+ Object.assign(data.state,{hands:[h,stock.splice(0,7),stock.splice(0,7),stock.splice(0,7)],stock,discard,head:'3♣'})
+ function apply(type){
+  const s=data.state
+  data.state=R.apply(s,R.legal(R.view(s,0)).find(x=>x.type===type&&(type!=='meld'||x.cards.length===4)))
+  S.save(store,data)
+ }
+ function broken(change){
+  const copy=structuredClone(data);change(copy);store.v=JSON.stringify(copy)
+  return S.restore(store)===null
+ }
+ apply('take');apply('meld')
+ const pickup=broken(d=>d.state.pickup={i:3,card:'6♦'})
+ apply('knock')
+ const head=broken(d=>delete d.history[0].lines[0].find(l=>l.kind==='head').group)
+ const winner=broken(d=>d.history[0].winners=[1])
+ a.deepEqual({pickup,head,winner},{pickup:true,head:true,winner:true})
+})

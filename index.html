@@ -1233,7 +1233,8 @@ const Session=(R=>{
    if(!e.waived){net[e.from]-=e.amount;net[e.to]+=e.amount}
   }
   return four(r.lines,(list,i)=>net[i]===r.net[i]&&Array.isArray(list)&&list.every(l=>
-   ['played','head','held','down'].includes(l.kind)&&cards(l.cards)&&(!l.group||cards(l.group))&&integer(l.points))&&
+   ['played','head','held','down'].includes(l.kind)&&cards(l.cards)&&
+   (['head','played'].includes(l.kind)?cards(l.group)&&l.cards.every(c=>l.group.includes(c)):l.group===undefined)&&integer(l.points))&&
    list.reduce((n,l)=>n+l.points,0)===r.scores[i])
  }
  function validTable(data,s){
@@ -1276,6 +1277,14 @@ const Session=(R=>{
     if(Object.entries(link).some(([c,i])=>!aside.includes(c)||!Number.isInteger(i)||!s.groups[i]))return null
    }
    // Discard attribution is optional for games saved before 0.12.
+   if(data.version===2){
+    const prev=s.pickup||s.winningPickup
+    if(prev&&((s.pickup&&s.phase!=='play')||(s.winningPickup&&!s.down)||
+     prev.i!==(s.seat+3)%4||!s.groups.some(g=>g.opener===s.seat&&g.cards.includes(prev.card))))return null
+    if(s.lastDiscard&&(s.phase==='play'||s.lastDiscard.card!==s.discard.at(-1)||
+     s.lastDiscard.i!==(s.phase==='end'?s.seat:(s.seat+3)%4)))return null
+    if(s.phase==='end'&&JSON.stringify(data.history.at(-1))!==JSON.stringify(R.scoring.receipt(s)))return null
+   }
    for(const field of ['lastDiscard','pickup','winningPickup']){
     const prev=s[field]
     if(prev&&(!seat(prev.i)||!R.deck.includes(prev.card)))delete s[field]
