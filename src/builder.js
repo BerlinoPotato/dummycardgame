@@ -1,4 +1,21 @@
-function openBuilder(){
+function revealCard(card){
+ const dialog=el('drawReveal')
+ el('revealTitle').textContent=t('You drew ','คุณจั่วได้ ')+card
+ el('newFace').innerHTML=printCard(card)
+ el('showTray').setAttribute('aria-label',t('Continue to My sets','ไปที่จัดชุดไพ่'))
+ const done=()=>{
+  clearTimeout(timeout)
+  if(!dialog.open)return
+  dialog.close()
+  openBuilder(card)
+ }
+ el('showTray').onclick=done
+ dialog.oncancel=e=>{e.preventDefault();done()}
+ dialog.showModal()
+ const timeout=setTimeout(done,2000)
+}
+
+function openBuilder(drawnCard){
  if(!human()||state.phase!=='play')return
  const d=el('builder'),hand=state.hands[0],free=hand.filter(c=>!aside.includes(c))
  if(d.open||!free.length)return
@@ -32,6 +49,13 @@ function openBuilder(){
    <button id="back12">${t('Cancel','ยกเลิก')}</button>
    <button id="keep12" class="primary">${t('Keep private','เก็บส่วนตัว')}</button>
   </div>`
+  if(drawnCard){
+   const marked=d.querySelector('[data-c="'+drawnCard+'"]')
+   if(marked){
+    marked.dataset.new=t('New','ใหม่')
+    marked.setAttribute('aria-label',marked.dataset.new+' '+drawnCard)
+   }
+  }
   el('bins').scrollLeft=left
   el('free12').scrollTop=top
   el('plus12').disabled=bins.length>=Math.max(1,Math.floor(free.length/3))
@@ -74,5 +98,6 @@ function openBuilder(){
  d.oncancel=()=>cue('back')
  d.onclose=()=>{if(!d.open)d.replaceChildren()}
  draw();d.showModal()
+ if(drawnCard)d.querySelector('[data-new]')?.scrollIntoView({block:'nearest'})
 }
-el('organize').onclick=openBuilder
+el('organize').onclick=()=>openBuilder()

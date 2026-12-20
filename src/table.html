@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dummy · 0.12.0</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dummy · 0.13.0</title>
 <script>
 document.head.insertAdjacentHTML('beforeend',location.protocol==='file:'
  ? '<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,FAVICON_HERE">'
@@ -104,7 +104,7 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
  -->
-</head><body class="after next green v12">
+</head><body class="after next green v12 readable">
 <main>
 <header><div><h1>Dummy</h1><small id="meta"></small><small id="offline"></small></div><nav><button id="sound"></button><button id="lang"></button><button id="menu"></button></nav></header>
 <section class="felt"><div id="announce" role="status" hidden></div><div id="seats"></div>
@@ -116,6 +116,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="hand" class="row"></div>
 <aside id="private"><h3 id="privateTitle"></h3><div id="shelf"></div><small id="empty"></small></aside><input id="scroll" type="range" min="0" aria-label="Scroll hand" hidden><div class="moves"><button id="organize" hidden></button><button id="sideButton" hidden></button><button id="hint"></button><button id="action" class="primary"></button></div></footer>
 </main>
+<dialog id="drawReveal" aria-labelledby="revealTitle"><button id="showTray"><span id="revealTitle"></span><span id="newFace"></span></button></dialog>
 <dialog id="builder" aria-labelledby="builderTitle"></dialog>
 <dialog id="rename"></dialog>
 <div id="foot"><small id="storage" role="status"></small></div>
