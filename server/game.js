@@ -79,7 +79,7 @@ function move(room,action,now){
   for(const s of room.seats)s.ready=s.kind==='robot'
   return receipt
  }
- if(next.phase==='pick'){
+ if(next.phase==='pick'&&action.type!=='reveal'){
   room.turnStart=now
   if(!absent(room.seats[next.seat],now))room.covered[next.seat]=false
  }

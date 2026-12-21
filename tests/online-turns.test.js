@@ -111,6 +111,38 @@ test('loopback advances robot without polling',async t=>{
  for(let i=0;i<30&&r.state.phase==='pick'&&r.state.seat===1;i++)await new Promise(resolve=>setTimeout(resolve,100))
  assert.ok(r.state.turn>0)
 })
+for(const count of [3,4])test(count+' seats expose only the pair and preserve exactly one award on restart',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'show-')),file=path.join(dir,'rooms.db')
+ t.after(()=>{fs.unlinkSync(file);fs.rmdirSync(dir)})
+ const r=table(count),deck=[...R.deck]
+ ;[deck[0],deck[count],deck[10],deck[39]]=[deck[10],deck[39],deck[0],deck[count]]
+ r.prices=R.scoring.sharedDefaults
+ r.state=R.deal(deck,null,1,r.prices,count)
+ r.id='show'
+ const cmd={id:'pair',version:r.version,action:{type:'reveal'}}
+ function observer(room){
+  const v=viewFor(room,0,0)
+  delete v.draws
+  assert.equal(v.canReveal,false)
+  for(const c of [...room.state.stock,...room.state.hands.slice(1).flat()])
+   if(!v.revealed?.cards.includes(c))assert.ok(!JSON.stringify(v).includes(c))
+  return v.revealed
+ }
+ assert.equal(observer(r),null)
+ assert.equal(viewFor(r,1,0).canReveal,true)
+ assert.throws(()=>applyCommand(r,0,cmd,0),/forbidden/)
+ const result=applyCommand(r,1,cmd,100)
+ assert.equal(r.turnStart,0)
+ const db=openStore(file)
+ db.save(r);db.close()
+ const reopened=openStore(file),saved=reopened.load(r.id)
+ reopened.close()
+ assert.deepEqual(observer(saved),{seat:1,cards:['2♣','Q♠']})
+ assert.deepEqual(applyCommand(saved,1,cmd,0),result)
+ assert.throws(()=>play(saved,1,'reveal'),/illegal/)
+ play(saved,1,'draw')
+ assert.equal(R.scoring.receipt(saved.state).transfers.filter(e=>e.kind==='reveal').length,count-1)
+})
 test('restart, transfer after draw and retry WIN return one private balanced settlement',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'turns-')),file=path.join(dir,'rooms.db')
  let service=openRooms({key:'fixture',file})

@@ -18,6 +18,42 @@ test('reject invalid opening seats',()=>{
  for(const first of [4,-1,1.5,'2',null])a.throws(()=>deal(deck,null,first))
 })
 const moves=s=>legal(view(s,s.seat))
+for(const n of [3,4])test(n+' seats can show the dealt pair once before their own first pick only',()=>{
+ const {scoring}=require('../src/rules'),cards=[...deck],show={type:'reveal'}
+ for(const [i,c] of [[1,'Q♠'],[1+n,'2♣']]){
+  const j=cards.indexOf(c)
+  ;[cards[i],cards[j]]=[c,cards[i]]
+ }
+ function pass(s){return apply(apply(s,{type:'draw'}),{type:'discard',card:s.stock.at(-1)})}
+ a.throws(()=>apply(pass(deal(cards,null,n-1,n===3?scoring.winOnly():scoring.defaults,n)),show),/Illegal/)
+ const start=deal(cards,null,n-1,scoring.sharedDefaults,n)
+ a.throws(()=>apply(start,show),/Illegal/)
+ const next=pass(start),shown=apply(next,show)
+ a.deepEqual({...shown,events:[]},next)
+ a.deepEqual(score(shown),score(next))
+ a.deepEqual(scoring.receipt(shown).net,n===3?[200,-100,-100]:[300,-100,-100,-100])
+ a.throws(()=>apply(shown,show),/Illegal/)
+ a.throws(()=>apply(apply(next,{type:'draw'}),show),/Illegal/)
+ let late=next
+ for(let i=0;i<n;i++)late=pass(late)
+ a.throws(()=>apply(late,show),/Illegal/)
+})
+test('revealing leaves dark play and later public awards intact and pickup closes eligibility',()=>{
+ const {scoring}=require('../src/rules'),show={type:'reveal'}
+ const s=deal(deck,null,0,scoring.sharedDefaults)
+ s.hands[0]=['2♣','Q♠','4♣','6♦'];s.head='3♣';s.discard=[s.head]
+ const take={type:'take',index:0,cards:['2♣','3♣','4♣']}
+ const picked=apply(s,take)
+ a.throws(()=>apply(picked,show),/Illegal/)
+ const other={...s,hands:[['2♣','Q♠','4♣','5♣','6♦'],...s.hands.slice(1)]}
+ let late=apply(other,{...take,cards:['3♣','4♣','5♣']})
+ late=apply(late,{type:'discard',card:'6♦'})
+ for(let i=1;i<4;i++)late=apply(apply(late,{type:'draw'}),{type:'discard',card:late.stock.at(-1)})
+ a.throws(()=>apply(late,show),/Illegal/)
+ const played=apply(apply(s,show),take)
+ a.equal(played.wasDark,true)
+ a.deepEqual(scoring.receipt(played).net,[600,-200,-200,-200])
+})
 const go=(s,type,check=()=>true)=>apply(s,moves(s).find(x=>x.type===type&&check(x)))
 const state=(cards,discard=[],phase='pick')=>({...deal(deck),hands:[cards,[],[],[]],discard,phase})
 test('deal and private hands',()=>{

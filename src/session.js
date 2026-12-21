@@ -27,7 +27,11 @@ const Session=(R=>{
  const cards=a=>Array.isArray(a)&&a.every(c=>R.deck.includes(c))
  const four=(a,check)=>Array.isArray(a)&&a.length===4&&a.every(check)
  const fine=['full','link','assist','speto','fool']
+ const awardKey=e=>e.kind==='publicSpeto'?e.kind+e.card:e.kind
  function validAward(e,transfer){
+  if(e.kind==='reveal')return seat(e.to)&&integer(e.turn)&&e.turn>=1&&e.turn<=4&&
+   cards(e.cards)&&e.cards.length===2&&e.cards.includes('2♣')&&e.cards.includes('Q♠')&&
+   (transfer?seat(e.from)&&e.from!==e.to&&e.factor===1:e.from===null)
   if(!cards(e.cards)||!e.cards.includes(e.card)||!seat(e.to)||!integer(e.turn)||e.turn<1||
    !['take','add','meld'].includes(e.source)||e.kind==='publicSpeto'&&!R.scoring.special(e.card))return false
   if(e.cover===null)return transfer?seat(e.from)&&e.from!==e.to&&e.factor===1:e.from===null
@@ -36,16 +40,22 @@ const Session=(R=>{
  function validReceipt(r,index,prices){
   if(r.round!==index+1||typeof r.dark!=='boolean'||!Array.isArray(r.winners)||!r.winners.length||
     !r.winners.every(seat)||!four(r.scores,integer)||!four(r.net,integer)||!Array.isArray(r.transfers))return false
-  const net=[0,0,0,0]
+  const net=[0,0,0,0],awards=new Map()
   for(const e of r.transfers){
    if(R.scoring.isAward(e)){
     if(!R.scoring.isShared(prices)||!validAward(e,true)||e.waived||e.amount!==prices[e.kind]*e.factor)return false
+    const key=awardKey(e),details=JSON.stringify([e.to,e.turn,e.source,e.card,e.cards,e.cover,e.factor])
+    if(!awards.has(key))awards.set(key,{details,payers:new Set(),factor:e.factor})
+    const award=awards.get(key)
+    if(award.details!==details||award.payers.has(e.from))return false
+    award.payers.add(e.from)
    }else if(![...fine,'hold','win','dark','both','suit','darkSuit'].includes(e.kind))return false
    if(!cards(e.cards)||
      !seat(e.from)||!seat(e.to)||!integer(e.amount)||e.amount<0||!integer(e.factor)||
      typeof e.waived!=='boolean'||(e.turn!==undefined&&!integer(e.turn)))return false
    if(!e.waived){net[e.from]-=e.amount;net[e.to]+=e.amount}
   }
+  for(const {payers,factor} of awards.values())if(payers.size*factor!==3)return false
   return four(r.lines,(list,i)=>net[i]===r.net[i]&&Array.isArray(list)&&list.every(l=>
    ['played','head','held','down'].includes(l.kind)&&cards(l.cards)&&
    (['head','played'].includes(l.kind)?cards(l.group)&&l.cards.every(c=>l.group.includes(c)):l.group===undefined)&&integer(l.points))&&
@@ -56,15 +66,19 @@ const Session=(R=>{
   for(const e of s.events){
    if(!integer(e.turn)||!cards(e.cards))return false
    if(shared&&R.scoring.isAward(e)){
-    const key=e.kind+e.card
-    if(!validAward(e,false)||e.turn>s.turn||seen.has(key)||e.kind==='publicHead'&&e.card!==s.head||
+    const key=awardKey(e)
+    if(!validAward(e,false)||seen.has(key))return false
+    if(e.kind==='reveal'){
+     if(e.to!==(s.dealer+e.turn-1)%4||e.turn>s.turn+1||
+      e.turn>s.turn&&(s.phase!=='pick'||s.seat!==e.to||!e.cards.every(c=>s.hands[e.to].includes(c))))return false
+    }else if(e.turn>s.turn||e.kind==='publicHead'&&e.card!==s.head||
      !s.groups.some(g=>e.cards.every(c=>g.owners[g.cards.indexOf(c)]===e.to)))return false
     seen.add(key)
    }else if(!(shared?['full','link','fool']:[...fine,'head']).includes(e.kind)||
     !(e.kind==='head'?e.from===null:seat(e.from))||!(['link','full'].includes(e.kind)?e.to===null:seat(e.to)))return false
   }
   return !shared||s.groups.every(g=>g.cards.every(c=>
-   (c!==s.head||seen.has('publicHead'+c))&&(!R.scoring.special(c)||seen.has('publicSpeto'+c))))
+   (c!==s.head||seen.has('publicHead'))&&(!R.scoring.special(c)||seen.has('publicSpeto'+c))))
  }
  function validTable(data,s){
   return R.scoring.valid(s.prices)&&integer(s.round)&&s.round>0&&integer(s.turn)&&s.turn>=0&&

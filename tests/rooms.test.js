@@ -44,7 +44,7 @@ test('only fixture admin creates, only a seated device polls or edits',t=>{
  assert.equal(run({admin:host.admin},'poll').room,null)
  assert.throws(()=>edit(r,'seat',{seat:1,kind:'robot'},{}),/forbidden/)
  assert.throws(()=>edit(r,'seat',{seat:0,kind:'robot'}))
- assert.throws(()=>edit(r,'settings',{prices:{...r.prices,head:50}}))
+ assert.throws(()=>edit(r,'settings',{prices:{...r.prices,head:-1}}))
  assert.throws(()=>edit(r,'settings',{auto:'false'}))
  assert.throws(()=>edit(r,'ready',{ready:true,room:'other'}))
 })
@@ -123,12 +123,19 @@ test('room invite fills open seats once and changes clear consent',t=>{
  r=edit(r,'seat',{seat:1,kind:'open'}).room
  assert.throws(()=>run({},'join',{token,seat:1,name:'Nok'}))
 })
+for(const count of [3,4])test(count+' seats validate shared rates and reject legacy schema switches',t=>{
+ const {create,edit}=fixture(t),r=create(count),{scoring}=require('../src/rules')
+ assert.deepEqual(r.prices,scoring.sharedDefaults)
+ for(const prices of [scoring.winOnly(),scoring.defaults,{...r.prices,reveal:-1},{...r.prices,publicSpeto:1.5}])
+  assert.throws(()=>edit(r,'settings',{prices}),/invalid/)
+ assert.equal(edit(r,'settings',{prices:{...r.prices,reveal:125}}).room.prices.reveal,125)
+})
 for(const count of [3,4])for(let humans=1;humans<=count;humans++){
  test(count+' seats, '+humans+' humans',t=>{
   const {run,create,edit,host}=fixture(t),people=[host]
   let r=create(count,count-humans)
   assert.equal(r.seats.length,count)
-  assert.equal(r.prices.hold,count===3?0:100)
+  assert.equal(r.prices.hold,100)
   for(let seat=1;seat<humans;seat++){
    const {invite}=edit(r,'invite',{seat})
    people.push({})

@@ -25,7 +25,14 @@ const Rules=(()=>{
    phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:Array(count).fill(0),down:null,winner:null}
  }
  function view(s,i){
+  const shared=scoring.isShared(s.prices),shown=shared&&s.events.find(e=>e.kind==='reveal')
+  const revealed=shown?{seat:shown.to,cards:shown.cards}:s.revealed??null
+  const canReveal=shared&&!revealed&&i===s.seat&&s.phase==='pick'&&s.turn<s.hands.length&&
+   s.hands[i].includes('2♣')&&s.hands[i].includes('Q♠')
+  const prev=s.lastDiscard
   return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
+    ...(shared?{head:s.head,prices:s.prices,revealed,canReveal}:{}),
+    ...(shared&&prev&&prev.card===s.discard.at(-1)?{lastDiscard:{i:prev.i,card:prev.card}}:{}),
     discard:s.discard,remaining:s.stock.length,phase:i===s.seat?s.phase:'wait'})
  }
  function groups(hand){
@@ -50,6 +57,7 @@ const Rules=(()=>{
   const h=v.hand,out=[]
   if(v.phase==='pick'){
    if(v.remaining)out.push({type:'draw'})
+   if(v.canReveal)out.push({type:'reveal'})
    v.discard.forEach((card,index)=>{
     const pool=[...h,...v.discard.slice(index)]
     for(const cards of groups(pool))

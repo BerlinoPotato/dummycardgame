@@ -25,7 +25,7 @@ function create(cmd){
  const {count,robots}=cmd
  check([3,4].includes(count)&&Number.isInteger(robots)&&robots>=0&&robots<count)
  return {id:randomUUID(),title:label(cmd.title),version:0,auto:false,locked:false,invites:[],
-  prices:count===3?scoring.winOnly():scoring.defaults,
+  prices:scoring.sharedDefaults,
   seats:Array.from({length:count},(_,i)=>vacancy(i>=count-robots?'robot':'open',i))}
 }
 function claim(room,i,name,now){
@@ -64,7 +64,8 @@ function edit(room,me,cmd,now){
    room.auto=cmd.auto
   }
   if(cmd.prices!==undefined){
-   check(scoring.valid(cmd.prices)&&(room.seats.length===4||scoring.isWinOnly(cmd.prices)))
+   check(scoring.valid(cmd.prices)&&scoring.isShared(cmd.prices)===scoring.isShared(room.prices)&&
+    (scoring.isShared(cmd.prices)||room.seats.length===4||scoring.isWinOnly(cmd.prices)))
    room.prices=cmd.prices
   }
  }else{

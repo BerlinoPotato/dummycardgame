@@ -32,6 +32,29 @@ test('new tables preserve archived legacy receipts and validate committed public
  a.deepEqual(S.restore(store),data)
  a.deepEqual(data.archives[0].history,history)
  a.equal(data.history[0].transfers.filter(e=>e.kind==='publicHead'&&e.amount===75).length,3)
+ S.start(data,deck,0,R.scoring.sharedDefaults,names)
+ S.save(store,data);a.deepEqual(S.restore(store),data)
+ const old=data.archives[1].history[0], [one,two]=old.transfers.filter(e=>e.kind==='publicHead')
+ old.net[two.from]+=75;old.net[one.from]-=75;two.from=one.from
+ S.save(store,data);a.equal(S.restore(store),null)
+})
+test('restore a shown pair before draw, after interruption and at settlement',()=>{
+ const data={locale:'en'},deck=[...R.deck]
+ ;[deck[0],deck[4],deck[10],deck[39]]=[deck[10],deck[39],deck[0],deck[4]]
+ S.start(data,deck,2,R.scoring.sharedDefaults,['A','B','C','D'])
+ data.state=R.apply(data.state,{type:'reveal'})
+ for(const change of [e=>e.turn++,e=>e.to=1,e=>e.cards.pop()]){
+  const copy=structuredClone(data)
+  change(copy.state.events[0]);S.save(store,copy);a.equal(S.restore(store),null)
+ }
+ do{
+  S.save(store,data);a.deepEqual(S.restore(store),data)
+  const s=S.restore(store).state
+  a.throws(()=>R.apply(s,{type:'reveal'}),/Illegal/)
+  data.state=R.apply(s,choose(R.view(s,s.seat)))
+ }while(data.state.phase!=='end')
+ S.save(store,data);a.deepEqual(S.restore(store),data)
+ a.equal(data.history[0].transfers.filter(e=>e.kind==='reveal').length,3)
 })
 test('restore checks rotation from the saved opening winner and accepts legacy games',()=>{
  const state={...R.deal(R.deck),round:2,dealer:0,first:3}

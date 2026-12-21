@@ -12,7 +12,7 @@ function tableScoring({groups,rank,sum,played}){
   keys.every(k=>Object.hasOwn(p,k)&&(k==='stack'||Number.isInteger(p[k])&&
    (['dark','both','suit','darkSuit'].includes(k)?p[k]>=1&&p[k]<=16:p[k]>=0&&p[k]<=9999)))
  }
- const isAward=e=>e.kind==='publicHead'||e.kind==='publicSpeto'
+ const isAward=e=>e.kind==='publicHead'||e.kind==='publicSpeto'||e.kind==='reveal'
  const isHead=e=>e.kind==='head'||e.kind==='publicHead'
  const opened=(s,i)=>s.groups.some(g=>g.owners.includes(i))
  // Called on the legal move's private copy before any pile changes.
@@ -21,6 +21,7 @@ function tableScoring({groups,rank,sum,played}){
   function event(kind,from,to,cards,turn=s.turn){
    s.events.push({kind,from,to,cards:[...cards],turn})
   }
+  if(a.type==='reveal')event('reveal',null,i,['2♣','Q♠'],s.turn+1)
   if(a.type==='draw'||a.type==='take'){
    s.turn++
    s.wasDark=!opened(s,i)
