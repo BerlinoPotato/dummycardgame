@@ -64,6 +64,23 @@ async function test(){
    await p.evaluate(()=>{state.discard.push(...state.stock.splice(0,7));render()})
    assert(await p.evaluate(()=>el('hand').getBoundingClientRect().bottom<=innerHeight+1),width+' crowded post-draw fit')
   }
+  await sample()
+  await p.evaluate(()=>{state.stock.push(...state.hands[1].splice(1));render()})
+  const faceWidth=await p.locator('#cards .card').first().evaluate(c=>c.getBoundingClientRect().width)
+  for(const n of [10,14,15,18,19]){
+   await p.evaluate(n=>{state.discard.push(...state.stock.splice(0,n-state.discard.length));render()},n)
+   assert.equal(await p.locator('#cards .card:visible').count(),n)
+   assert(await p.evaluate(faceWidth=>{
+    const items=[...el('cards').children]
+    return items.every(c=>{
+     const r=c.getBoundingClientRect()
+     return Math.abs(r.width-faceWidth)<1&&c.contains(document.elementFromPoint(r.x+9,r.y+12))
+    })&&el('hand').getBoundingClientRect().bottom<=innerHeight+1
+   },faceWidth),width+' dense pile corners and hand fit at '+n)
+  }
+  await p.locator('#cards [data-card="7♠"]').tap({position:{x:9,y:12}})
+  assert.equal(await p.locator('#confirm .pickup .card').count(),12)
+  await tap('#cancel')
   console.log(width,'portrait passed')
  }
  for(const locale of ['en','th']){
@@ -81,8 +98,14 @@ async function test(){
   assert.equal(await p.evaluate(()=>state.hands[0].length),7)
   assert(!await p.isVisible('#reveal'))
   await p.reload();assert(await p.isVisible('#shownPair'))
-  await p.evaluate(()=>{state.discard.push(...state.stock.splice(-10));render()})
+  await p.evaluate(()=>{state.discard.push(...state.stock.splice(-18));render()})
+  assert(await p.isVisible('#cards .headCard'))
+  assert(!await p.isVisible('#expandPile .headReminder'))
+  await p.evaluate(()=>{state.discard.push(state.stock.pop());render()})
+  assert.equal(await p.locator('#cards .card:visible').count(),19)
   assert(await p.isVisible('#expandPile .headReminder'))
+  await tap('#expandPile');assert.equal(await p.locator('#zoom .card').count(),20);await tap('#zoom .closeSets')
+  await p.evaluate(()=>{state.stock.push(...state.discard.splice(11));render()})
   await p.setViewportSize({width:667,height:375})
   await p.waitForFunction(()=>el('expandPile').hidden)
   await p.evaluate(()=>{state.discard.push(...state.stock.splice(0));render();el('cards').scrollLeft=el('cards').scrollWidth})

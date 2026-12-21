@@ -1,4 +1,4 @@
-# Dummy 0.19.0
+# Dummy 0.19.1
 
 ## Play Together on this computer
 
@@ -11,7 +11,7 @@ Keep test data private. Room records persist in `rooms.sqlite` beside the key. P
 
 ## Solo
 
-On a portrait phone, tap the magnifier above the middle pile to spread all discards, oldest first. The table previews the latest nine. Each opponent’s name shows their remaining cards, including private cards. Amber marks one card left. Tap a name for complete public sets or the eye for all sets. The compact row above your cards includes your score and actions. Your private cards stay under the lock. Tap the score for points and prices. Sound and language are in the game menu.
+On a portrait phone, tap the magnifier above the middle pile to spread all discards, oldest first. The table shows up to 19 recent discards. After nine, the cards overlap in five columns. Tap the visible corner of a discard to select it. Each opponent’s name shows their remaining cards, including private cards. Amber marks one card left. Tap a name for complete public sets or the eye for all sets. The compact row above your cards includes your score and actions. Your private cards stay under the lock. Tap the score for points and prices. Sound and language are in the game menu.
 
 When a legal finish exists, tap WIN to preview the plays and choose a face-down card. Check the win payments before fines, then confirm once. Back leaves the turn unchanged. Hiding an optional play may turn a win into an ordinary discard. For a reversible public play on a phone, choose Review turn in the meld or link dialog, then select a discard. Confirming a meld or link directly makes it public immediately.
 

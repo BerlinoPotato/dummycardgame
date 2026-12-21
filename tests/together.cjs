@@ -143,12 +143,17 @@ async function test(){
    await p.getByRole('button',{name:'Public sets 0'}).click()
    await p.click('.closeSets')
   }
-  // Temporarily extend only the local projection to exercise a full horizontal pile.
-  await g.setViewportSize({width:844,height:390})
+  // Temporarily extend only the local projection and rotate with the full pile.
+  await g.setViewportSize({width:390,height:844})
   await g.evaluate(()=>{
    state.discard.push(...R.deck.filter(c=>c!==state.head&&!state.hands[0].includes(c)).slice(0,23))
-   render();el('cards').scrollLeft=el('cards').scrollWidth
+   render()
   })
+  assert.deepEqual(await g.locator('#cards .card:visible').evaluateAll(cs=>cs.map(c=>c.dataset.card)),await g.evaluate(()=>state.discard.slice(-19)))
+  await g.waitForSelector('#expandPile .headReminder')
+  await g.setViewportSize({width:844,height:390})
+  await g.waitForFunction(()=>!phone.matches&&el('cards').scrollWidth>el('cards').clientWidth)
+  await g.evaluate(()=>{el('cards').scrollLeft=el('cards').scrollWidth})
   await g.waitForFunction(()=>document.querySelector('#cards .headCard').getBoundingClientRect().right<=el('cards').getBoundingClientRect().left)
   await g.waitForSelector('#expandPile .headReminder')
   await g.setViewportSize({width:667,height:375})
