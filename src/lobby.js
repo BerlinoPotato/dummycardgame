@@ -159,11 +159,16 @@ const Lobby=(()=>{
   const card=node('section','',box(),'settlement')
   const who=i=>r.seats[i].name
   node('h3','WIN · '+receipt.winners.map(who).join(', ')+' · '+receipt.round,card)
-  receipt.net.forEach((n,i)=>node('p',who(i)+' · '+receipt.scores[i]+t(' pts · ฿',' แต้ม · ฿')+amount(n),card))
+  const names=r.seats.map(s=>s.name)
+  receipt.net.forEach((n,i)=>{
+   const line=node('p',who(i)+' · '+receipt.scores[i]+t(' pts · ',' แต้ม · '),card)
+   node('b',netLabel(n),line,moneyClass(n))
+  })
+  if(receipt.transfers.length)node('h4',t('Who pays whom','ใครจ่ายให้ใคร'),card)
   for(const x of receipt.transfers){
-   const cover=R.scoring.isAward(x)&&x.factor>1
-   const kind=cover?(x.kind==='publicHead'?'assist':'speto'):x.kind
-   node('p',ruleLabels()[kind]+' · '+who(x.from)+' → '+who(x.to)+' · ฿'+x.amount+(x.waived?t(' waived',' ยกเว้น'):''),card)
+   const {cause,direction}=paymentText(x,[x.from],names)
+   const line=node('p',cause,card,'payment')
+   node('small',direction+' · '+(x.waived?t('Waived','ยกเว้น'):'฿'+x.amount),line)
   }
  }
  function presence(g,i){

@@ -111,12 +111,43 @@ function setupReceiptActions(d,controls){
  for(const row of rows)row.ontoggle=sync
  sync()
 }
+function netLabel(n){
+ return (n<0?t('Pay','ต้องจ่าย'):n>0?t('Receive','ได้รับ'):t('Even','เท่าทุน'))+' ฿'+Math.abs(n)
+}
+function moneyClass(n){return n<0?'debit':n>0?'credit':'even'}
+function paymentGroups(transfers,seat){
+ const rows=[]
+ for(const e of transfers){
+  if(e.from!==seat&&e.to!==seat)continue
+  // Only combine shares of one event. Old room receipts omit cards and turns.
+  const key=JSON.stringify([e.kind,e.turn,e.to,e.cards,e.card,e.cover,e.amount,e.factor,e.waived])
+  const match=e.to===seat&&e.cards&&rows.find(g=>g.key===key&&!g.payers.includes(e.from))
+  if(match)match.payers.push(e.from)
+  else rows.push({key,event:e,payers:[e.from]})
+ }
+ return rows
+}
+function paymentText(e,payers,names){
+ const from=payers.map(i=>names[i]).join(' · '),to=names[e.to]
+ const label=ruleLabels(),award=['publicHead','publicSpeto'].includes(e.kind)
+ const covered=award&&e.factor>1
+ const win=['win','dark','both','suit','darkSuit'].includes(e.kind)
+ const card=covered?e.cover:award?e.card:win||e.kind==='reveal'?null:e.cards?.[0]
+ const action=covered?label[e.kind==='publicHead'?'assist':'speto']:label[e.kind]
+ const actor=win||e.kind==='reveal'||award&&!covered?to:from
+ const cause=e.kind==='fool'?t(from+' discarded to '+to+' for the win',from+' ทิ้งให้'+to+'น็อค'):
+  e.kind==='win'?t(to+' won',to+' ชนะ'):actor+t(' · ',' ')+action
+ const singular=payers.length===1&&from!=='You'
+ const verb=e.waived?t(singular?' owes nothing to ':' owe nothing to ',' ไม่ต้องจ่ายให้'):t(singular?' pays ':' pay ',' จ่ายให้')
+ const each=payers.length>1&&!e.waived?t(' · ฿'+e.amount+' each',' คนละ ฿'+e.amount):''
+ return {cause,card:R.deck.includes(card)&&e.cards?.includes(card)?card:null,direction:from+verb+to+each}
+}
 function receipt(d,r,names,back,seat=r.winners[0]){
  const label=ruleLabels(),won=r.winners.map(i=>names[i]).join(' & ')
  const out=r.lines.some(ls=>ls.some(l=>l.kind==='down'))
  const cards=r.lines[r.winners[0]].filter(l=>l.kind==='played').flatMap(l=>l.cards)
- function row(title,n,why,unit=''){
-  return '<details><summary><span>'+title+'</span><b class="'+(n<0?'loss':'')+'">'+unit+amount(n)+'</b></summary><p>'+why+'</p></details>'
+ function row(title,n,why,value=''){
+  return '<details><summary><span>'+title+'</span><b class="'+(value?moneyClass(n):n<0?'loss':'')+'">'+(value||amount(n))+'</b></summary><p>'+why+'</p></details>'
  }
  const lines=r.lines[seat].map(l=>{
   const values=l.cards.map(c=>receiptCard(c)+' '+amount(l.kind==='held'?-R.points(c):R.points(c))).join(' · ')
@@ -124,22 +155,21 @@ function receipt(d,r,names,back,seat=r.winners[0]){
    (l.group&&l.group.length!==l.cards.length?' → '+receiptCards(l.group):'')
   return row(l.kind==='played'?receiptCards(l.cards):label[l.kind],l.points,why)
  }).join('')
- const payments=r.transfers.filter(e=>e.from===seat||e.to===seat).map(e=>{
-  const paid=e.from===seat
-  const badges=['win','dark','both','suit','darkSuit'].includes(e.kind)?'':receiptCards(e.cards)+' '
-  const covered=(e.kind==='publicHead'||e.kind==='publicSpeto')&&e.source==='take'&&
-   R.deck.includes(e.cover)&&e.cards.includes(e.cover)
-  const reason=covered?label[e.kind==='publicHead'?'assist':'speto']+' '+e.cover:label[e.kind]
-  const title=badges+reason+' · '+names[paid?e.to:e.from]+(e.waived?' · '+t('Waived','ยกเว้น'):'')
+ const payments=paymentGroups(r.transfers,seat).map(({event:e,payers})=>{
+  const {cause,card,direction}=paymentText(e,payers,names)
+  const paid=e.from===seat,n=e.waived?0:e.amount*payers.length*(paid?-1:1)
+  const title='<strong>'+cause+(card?' '+receiptCard(card):'')+'</strong><small>'+direction+'</small>'
+  const factor=e.factor*payers.length
   const why=(e.turn!==undefined?t('Turn ','รอบ ')+e.turn+' · ':'')+receiptCards(e.cards)+
-   (e.factor>1?' · '+e.amount/e.factor+' × '+e.factor:'')+' · '+names[e.from]+' → '+names[e.to]
-  return row(title,e.waived?0:paid?-e.amount:e.amount,why,'฿')
+   (factor>1?' · ฿'+e.amount/e.factor+' × '+factor:'')+(e.waived?' · '+t('Waived','ยกเว้น')+' ฿'+e.amount:'')
+  const value=e.waived?t('Waived','ยกเว้น'):(paid?t('Pay','จ่าย'):t('Get','รับ'))+' ฿'+Math.abs(n)
+  return row(title,n,why,value)
  }).join('')
  d.classList.add('sheet')
  d.innerHTML='<div id="receipt"><h2>'+won+' · '+(r.dark?label.dark:t('WIN','ชนะ'))+'</h2><p class="reason">'+t('Hand ','ตาที่ ')+r.round+' · '+
   (out?t('First out','ไพ่หมดก่อน'):t('Stock exhausted','กองจั่วหมด'))+'</p><div class="winning">'+cards.map(c=>printCard(c)).join('')+
-  '</div><div class="people"></div><div class="balance"><b>'+t('Cards ','ไพ่ ')+amount(r.scores[seat])+'</b><b>'+t('Net ฿','รับจ่าย ฿')+amount(r.net[seat])+'</b></div>'+
-  '<h3>'+t('Card points','คะแนนไพ่')+'</h3>'+lines+'<h3>'+t('Payments · ฿','รับจ่าย · ฿')+'</h3>'+(payments||'—')+'</div><div class="buttons"></div>'
+  '</div><div class="people"></div><div class="balance"><b>'+r.scores[seat]+t(' pts',' แต้ม')+'</b><b class="'+moneyClass(r.net[seat])+'">'+netLabel(r.net[seat])+'</b></div>'+
+  '<h3><span>'+t('Card points','คะแนนไพ่')+'</span></h3>'+lines+'<h3><span>'+t('Who pays whom','ใครจ่ายให้ใคร')+'</span></h3>'+(payments||'—')+'</div><div class="buttons"></div>'
  const tabs=d.querySelector('.people')
  names.forEach((n,i)=>{
   const b=button(n,()=>{receipt(d,r,names,back,i);d.querySelectorAll('.people button')[i].focus()},tabs)

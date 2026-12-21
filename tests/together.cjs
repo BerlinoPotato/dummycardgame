@@ -213,7 +213,11 @@ async function test(){
   for(const p of pages){
    await p.waitForSelector('.settlement')
    assert.equal(await p.locator('.settlement').count(),1)
-   assert.match(await p.innerText('.settlement'),/pts · ฿/)
+   const summary=await p.innerText('.settlement')
+   assert.match(summary,/pts · Pay ฿/)
+   assert.match(summary,/pts · Receive ฿/)
+   assert.match(summary,/Who pays whom/)
+   assert.match(summary,/Bee pays Som/)
   }
   await readyAll(pages)
   if(n===3)await o.goto('about:blank')

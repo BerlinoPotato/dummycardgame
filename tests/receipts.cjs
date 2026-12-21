@@ -41,10 +41,21 @@ async function check(){
  assert.equal(await p.evaluate(()=>data.history[0].scores[0]),130)
  await p.reload();await p.waitForSelector('#receipt')
  assert.equal(await p.evaluate(()=>data.history.length),1)
+ assert.match(await p.innerText('#receipt .balance'),/ได้รับ ฿/)
+ assert.equal(await p.innerText('#receipt h3:last-of-type'),'ใครจ่ายให้ใคร')
+ assert(await p.locator('#receipt h3 span').first().evaluate(e=>parseFloat(getComputedStyle(e).borderRadius)>10))
+ assert.equal(await p.locator('#receipt summary').first().evaluate(e=>getComputedStyle(e,'::before').content),'none')
+ assert.equal(await p.evaluate(()=>netLabel(0)),'เท่าทุน ฿0')
  for(const label of ['เปิดหัว','เปิดสเปโต']){
   const awards=p.locator('#receipt summary').filter({hasText:label})
-  assert.deepEqual(await awards.locator('b').allTextContents(),Array(3).fill('฿+50'))
+  assert.deepEqual(await awards.locator('b').allTextContents(),['รับ ฿150'])
+  assert.match(await awards.locator('small').innerText(),/Pim · Nok · Bank จ่ายให้คุณ คนละ\s฿50/)
  }
+ await p.locator('#receipt .people button').nth(1).tap()
+ assert.match(await p.innerText('#receipt .balance'),/ต้องจ่าย ฿/)
+ assert.equal(await p.locator('.balance b:last-child').evaluate(e=>getComputedStyle(e).color),'rgb(175, 35, 42)')
+ assert.match(await p.innerText('#receipt'),/Pim จ่ายให้คุณ/)
+ await p.locator('#receipt .people button').first().tap()
  const original=await p.evaluate(()=>data.history)
  await p.evaluate(()=>{
   data.history[0].transfers.find(e=>!R.scoring.isAward(e)&&e.to===0).cover='<span id="unexpected-cover"></span>'
@@ -81,6 +92,17 @@ async function check(){
  assert(sawTen,'two-digit rank')
  for(const locale of ['en','th']){
   await p.evaluate(lang=>{data.locale=lang;tableResults()},locale)
+  if(locale==='en'){
+   assert.match(await p.innerText('#receipt .balance'),/Receive ฿/)
+   assert.deepEqual(await p.evaluate(()=>{
+    const names=['You','Nok','Pim','Bank']
+    const cover={kind:'publicHead',to:2,from:0,amount:150,factor:3,turn:5,cover:'8♠',cards:['8♠','9♠','10♠']}
+    const report=e=>paymentText(e,[e.from],names)
+    const award={...cover,cover:null,factor:1,amount:50}
+    return [report(cover),report({...cover,waived:true}).direction,
+     paymentGroups([award,{...award,from:1},{...award,turn:7,from:3}],2).map(g=>g.payers)]
+   }),[{cause:'You · Head assist',card:'8♠',direction:'You pay Pim'},'You owe nothing to Pim',[[0,1],[3]]])
+  }
   assert.equal(await p.locator('#receiptDetails').count(),1,'missing Details action')
   for(const [width,height] of [[320,568],[390,844],[667,375],[844,390],[744,1133],[1133,744],[834,1194],[1194,834],[1032,1376],[1376,1032]]){
    await p.setViewportSize({width,height})

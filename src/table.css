@@ -843,9 +843,21 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
 #results:has(#receiptDetails) #receipt :is(p,summary,button){font-size:var(--copy);line-height:1.4}
 #results:has(#receiptDetails) #receipt summary{min-height:48px;padding-block:3px}
 #results:has(#receiptDetails) #receipt summary b{font-size:var(--number);white-space:nowrap}
-#results:has(#receiptDetails) #receipt h3{font-size:var(--number);margin-top:16px}
+#results:has(#receiptDetails) #receipt h3{font-size:calc(var(--number) + 2px);margin-top:14px}
+#receipt h3 span,#room .settlement h4{display:inline-block;padding:2px 14px;border-radius:30px;background:#dcebe1;color:#123f31}
+#room .settlement h4{font-size:1.12em;margin:8px 0 0;background:#fff}
+#receipt summary::before,#receipt details[open] summary::before{content:none}
+#receipt summary:hover,#receipt details[open]{background:#f1f6f2}
+#receipt summary span,#room .settlement{min-width:0;overflow-wrap:anywhere}
+#receipt summary small,#room .payment small{display:block;font-size:16px;color:#41584e;margin-top:2px;text-wrap:balance}
+#results:has(#receiptDetails) #receipt h3:last-of-type~details summary{padding:8px 0;gap:5px}
+#results:has(#receiptDetails) #receipt h3:last-of-type~details summary b{font-size:18px}
+#receipt .debit,#room .debit{color:#af232a}
+#receipt .credit,#room .credit{color:#136440}
+#receipt .even,#room .even{color:#384943}
+@media(forced-colors:active){#receipt h3 span,#room .settlement h4{border:1px solid CanvasText}}
 #results:has(#receiptDetails) #receipt .balance{font-size:var(--number);padding:8px;align-items:start}
-#results:has(#receiptDetails) #receipt .balance b:last-child{text-align:right;color:#145437}
+#results:has(#receiptDetails) #receipt .balance b:last-child{text-align:right}
 #results:has(#receiptDetails) #receipt .people button{min-height:44px;padding:3px}
 @media(max-width:360px){#results:has(#receiptDetails)>.buttons button{padding:3px 2px;font-size:17px}}
 .sheet details p{margin:0 0 10px 23px;color:#3d6054;text-align:left}
