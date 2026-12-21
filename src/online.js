@@ -59,6 +59,7 @@ const Room=(()=>{
   // Sparse arrays carry only the public counts for review simulations.
   state={...v,prices:r.prices,seat:relative(v.seat),dealer:relative(v.dealer),first:relative(v.first),totals:rotate(v.totals),winner:null,down:null,
    revealed:v.revealed&&{...v.revealed,seat:relative(v.revealed.seat)},
+   spetoPickups:v.spetoPickups&&Object.fromEntries(Object.entries(v.spetoPickups).map(([c,i])=>[c,relative(i)])),
    lastDiscard:v.lastDiscard&&{...v.lastDiscard,i:relative(v.lastDiscard.i)},
    hands:rotate(v.counts).map((count,i)=>i?Array(count):order.concat(v.hand.filter(c=>!order.includes(c)))),
    stock:Array(v.remaining),groups:v.groups.map(g=>({...g,owners:g.owners.map(relative),opener:relative(g.opener)})),

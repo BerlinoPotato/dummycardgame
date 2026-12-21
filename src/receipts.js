@@ -127,7 +127,9 @@ function receipt(d,r,names,back,seat=r.winners[0]){
  const payments=r.transfers.filter(e=>e.from===seat||e.to===seat).map(e=>{
   const paid=e.from===seat
   const badges=['win','dark','both','suit','darkSuit'].includes(e.kind)?'':receiptCards(e.cards)+' '
-  const reason=e.cover?label[e.kind==='publicHead'?'assist':'speto']+' '+e.cover:label[e.kind]
+  const covered=(e.kind==='publicHead'||e.kind==='publicSpeto')&&e.source==='take'&&
+   R.deck.includes(e.cover)&&e.cards.includes(e.cover)
+  const reason=covered?label[e.kind==='publicHead'?'assist':'speto']+' '+e.cover:label[e.kind]
   const title=badges+reason+' · '+names[paid?e.to:e.from]+(e.waived?' · '+t('Waived','ยกเว้น'):'')
   const why=(e.turn!==undefined?t('Turn ','รอบ ')+e.turn+' · ':'')+receiptCards(e.cards)+
    (e.factor>1?' · '+e.amount/e.factor+' × '+e.factor:'')+' · '+names[e.from]+' → '+names[e.to]

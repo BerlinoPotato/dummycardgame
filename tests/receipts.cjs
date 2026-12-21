@@ -46,6 +46,12 @@ async function check(){
   assert.deepEqual(await awards.locator('b').allTextContents(),Array(3).fill('฿+50'))
  }
  const original=await p.evaluate(()=>data.history)
+ await p.evaluate(()=>{
+  data.history[0].transfers.find(e=>!R.scoring.isAward(e)&&e.to===0).cover='<span id="unexpected-cover"></span>'
+ })
+ await p.locator('#receipt .people button').first().click()
+ assert.equal(await p.locator('#unexpected-cover').count(),0)
+ await p.evaluate(()=>{delete data.history[0].transfers.find(e=>!R.scoring.isAward(e)&&e.to===0).cover})
  await p.click('#receipt summary')
  assert(await p.isVisible('#receipt details[open] p'))
  const suits=new Set()

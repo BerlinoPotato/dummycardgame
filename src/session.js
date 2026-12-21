@@ -63,13 +63,15 @@ const Session=(R=>{
  }
  function validEvents(s){
   const shared=R.scoring.isShared(s.prices),seen=new Set()
+  if(s.spetoPickups!==undefined&&(!shared||!s.spetoPickups||typeof s.spetoPickups!=='object'||
+   Array.isArray(s.spetoPickups)||Object.entries(s.spetoPickups).some(([c,i])=>!R.scoring.special(c)||!seat(i))))return false
   for(const e of s.events){
    if(!integer(e.turn)||!cards(e.cards))return false
    if(shared&&R.scoring.isAward(e)){
     const key=awardKey(e)
     if(!validAward(e,false)||seen.has(key))return false
     if(e.kind==='reveal'){
-     if(e.to!==(s.dealer+e.turn-1)%4||e.turn>s.turn+1||
+     if(e.cards.some(c=>s.stock.includes(c)||s.head===c)||e.to!==(s.dealer+e.turn-1)%4||e.turn>s.turn+1||
       e.turn>s.turn&&(s.phase!=='pick'||s.seat!==e.to||!e.cards.every(c=>s.hands[e.to].includes(c))))return false
     }else if(e.turn>s.turn||e.kind==='publicHead'&&e.card!==s.head||
      !s.groups.some(g=>e.cards.every(c=>g.owners[g.cards.indexOf(c)]===e.to)))return false

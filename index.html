@@ -1304,6 +1304,7 @@ const Rules=(()=>{
   const prev=s.lastDiscard
   return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
     ...(shared?{head:s.head,prices:s.prices,revealed,canReveal}:{}),
+    ...(shared&&s.spetoPickups?{spetoPickups:s.spetoPickups}:{}),
     ...(shared&&prev&&prev.card===s.discard.at(-1)?{lastDiscard:{i:prev.i,card:prev.card}}:{}),
     discard:s.discard,remaining:s.stock.length,phase:i===s.seat?s.phase:'wait'})
  }
@@ -1395,7 +1396,14 @@ const Rules=(()=>{
   }
   if(a.type==='draw'){h.push(s.stock.pop());s.phase='play'}
   if(a.cards){
-   if(a.type==='take')h.push(...s.discard.splice(a.index))
+   if(a.type==='take'){
+    const picked=s.discard.splice(a.index)
+    // Only the public pile and pickup meld identify carried specials.
+    if(scoring.isShared(s.prices))for(const c of picked){
+     if(scoring.special(c)&&!a.cards.includes(c))(s.spetoPickups??={})[c]=i
+    }
+    h.push(...picked)
+   }
    a.cards.forEach(remove)
    s.groups.push({cards:a.cards,owners:a.cards.map(()=>i),opener:i})
    s.phase='play'
@@ -1489,13 +1497,15 @@ const Session=(R=>{
  }
  function validEvents(s){
   const shared=R.scoring.isShared(s.prices),seen=new Set()
+  if(s.spetoPickups!==undefined&&(!shared||!s.spetoPickups||typeof s.spetoPickups!=='object'||
+   Array.isArray(s.spetoPickups)||Object.entries(s.spetoPickups).some(([c,i])=>!R.scoring.special(c)||!seat(i))))return false
   for(const e of s.events){
    if(!integer(e.turn)||!cards(e.cards))return false
    if(shared&&R.scoring.isAward(e)){
     const key=awardKey(e)
     if(!validAward(e,false)||seen.has(key))return false
     if(e.kind==='reveal'){
-     if(e.to!==(s.dealer+e.turn-1)%4||e.turn>s.turn+1||
+     if(e.cards.some(c=>s.stock.includes(c)||s.head===c)||e.to!==(s.dealer+e.turn-1)%4||e.turn>s.turn+1||
       e.turn>s.turn&&(s.phase!=='pick'||s.seat!==e.to||!e.cards.every(c=>s.hands[e.to].includes(c))))return false
     }else if(e.turn>s.turn||e.kind==='publicHead'&&e.card!==s.head||
      !s.groups.some(g=>e.cards.every(c=>g.owners[g.cards.indexOf(c)]===e.to)))return false
@@ -1568,13 +1578,20 @@ const choose=((R)=>{
  const triples=R.groups(R.deck).filter(g=>g.length===3)
  const matches=new Map(R.deck.map(c=>[c,triples.filter(g=>g.includes(c))]))
  const next=v=>(v.seat+1)%v.counts.length
- const finish=v=>(typeof module==='undefined'?finishPlans:require('./finish'))(v)[0]
+ function finish(v){
+  const plans=(typeof module==='undefined'?finishPlans:require('./finish'))(v)
+  // Every other card becomes public, so minimize the award left face down.
+  const missed=({card})=>(v.head===card?v.prices.publicHead:0)+(R.scoring.special(card)?v.prices.publicSpeto:0)
+  if(v.prices)plans.sort((a,b)=>missed(a)-missed(b))
+  return plans[0]
+ }
 
  function risks(v,card){
   const unavailable=new Set([...v.hand,...v.groups.flatMap(g=>g.cards)])
   const pile=new Set(v.discard),size=v.counts[next(v)]
-  if(v.revealed&&v.revealed.seat!==next(v)){
-   for(const c of v.revealed.cards)if(!pile.has(c))unavailable.add(c)
+  const holder=c=>v.spetoPickups?.[c]??(v.revealed?.cards.includes(c)?v.revealed.seat:null)
+  for(const c of ['2♣','Q♠']){
+   if(holder(c)!==null&&holder(c)!==next(v)&&!pile.has(c))unavailable.add(c)
   }
   const link=v.groups.some(g=>R.fits(g.cards,card))
   let head=false,speto=false,full=false,feed=0,close=false
@@ -1591,7 +1608,7 @@ const choose=((R)=>{
    if(size+carried===held+1)close=true
    if(visible.includes(v.head))head=true
    if(group.some(c=>R.scoring.special(c)&&(c===card||pile.has(c)||
-    v.revealed?.seat===next(v)&&v.revealed.cards.includes(c))))speto=true
+    holder(c)===next(v))))speto=true
   }
   return {head,speto,full,link,feed,close}
  }
@@ -1954,7 +1971,9 @@ function receipt(d,r,names,back,seat=r.winners[0]){
  const payments=r.transfers.filter(e=>e.from===seat||e.to===seat).map(e=>{
   const paid=e.from===seat
   const badges=['win','dark','both','suit','darkSuit'].includes(e.kind)?'':receiptCards(e.cards)+' '
-  const reason=e.cover?label[e.kind==='publicHead'?'assist':'speto']+' '+e.cover:label[e.kind]
+  const covered=(e.kind==='publicHead'||e.kind==='publicSpeto')&&e.source==='take'&&
+   R.deck.includes(e.cover)&&e.cards.includes(e.cover)
+  const reason=covered?label[e.kind==='publicHead'?'assist':'speto']+' '+e.cover:label[e.kind]
   const title=badges+reason+' · '+names[paid?e.to:e.from]+(e.waived?' · '+t('Waived','ยกเว้น'):'')
   const why=(e.turn!==undefined?t('Turn ','รอบ ')+e.turn+' · ':'')+receiptCards(e.cards)+
    (e.factor>1?' · '+e.amount/e.factor+' × '+e.factor:'')+' · '+names[e.from]+' → '+names[e.to]
@@ -2271,6 +2290,7 @@ const Room=(()=>{
   // Sparse arrays carry only the public counts for review simulations.
   state={...v,prices:r.prices,seat:relative(v.seat),dealer:relative(v.dealer),first:relative(v.first),totals:rotate(v.totals),winner:null,down:null,
    revealed:v.revealed&&{...v.revealed,seat:relative(v.revealed.seat)},
+   spetoPickups:v.spetoPickups&&Object.fromEntries(Object.entries(v.spetoPickups).map(([c,i])=>[c,relative(i)])),
    lastDiscard:v.lastDiscard&&{...v.lastDiscard,i:relative(v.lastDiscard.i)},
    hands:rotate(v.counts).map((count,i)=>i?Array(count):order.concat(v.hand.filter(c=>!order.includes(c)))),
    stock:Array(v.remaining),groups:v.groups.map(g=>({...g,owners:g.owners.map(relative),opener:relative(g.opener)})),

@@ -45,6 +45,22 @@ test('prioritize paid Speto melds and show the pair only for a reward',()=>{
  a.equal(choose({...pick,prices:{...prices,reveal:0}}).type,'draw')
 })
 
+test('winning plans expose the paid Speto and still knock',()=>{
+ const v=play('Q♠ J♠ 10♠ 9♠')
+ a.deepEqual(choose(v),{type:'meld',cards:['10♠','J♠','Q♠']})
+ a.deepEqual(choose(play('Q♠')),{type:'knock'})
+})
+
+test('a carried queen moves the known assist risk without changing who showed it',()=>{
+ const s={...R.deal(R.deck,null,1,prices),hands:[['K♠','5♦'],['4♥','5♥','8♦'],['2♣'],['6♦']],
+  discard:['J♠','6♥','Q♠'],head:'J♠',events:[{kind:'reveal',to:2,cards:['2♣','Q♠']}]}
+ const picked=R.apply(s,{type:'take',index:1,cards:['4♥','5♥','6♥']})
+ const v=R.view(picked,0)
+ a.equal(v.revealed.seat,2)
+ a.equal(choose.risks({...v,seat:0},'K♠').speto,true)
+ a.equal(choose.risks({...v,seat:1},'K♠').speto,false)
+})
+
 test('a winning partition takes precedence over a longer run or an expensive pickup',()=>{
  const v=play('3♥ 4♥ 5♥ 6♥ 6♦ 6♠ K♣','J♣')
  a.equal(choose(v).cards.length,3)

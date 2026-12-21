@@ -43,6 +43,13 @@ test('restore a shown pair before draw, after interruption and at settlement',()
  ;[deck[0],deck[4],deck[10],deck[39]]=[deck[10],deck[39],deck[0],deck[4]]
  S.start(data,deck,2,R.scoring.sharedDefaults,['A','B','C','D'])
  data.state=R.apply(data.state,{type:'reveal'})
+ for(const pile of ['stock','discard']){
+  const copy=structuredClone(data),s=copy.state=R.apply(copy.state,{type:'draw'})
+  const index=s.hands[s.seat].indexOf('Q♠')
+  ;[s.hands[s.seat][index],s[pile][0]]=[s[pile][0],'Q♠']
+  s.head=s.discard[0]
+  S.save(store,copy);a.ok(!S.restore(store),pile)
+ }
  for(const change of [e=>e.turn++,e=>e.to=1,e=>e.cards.pop()]){
   const copy=structuredClone(data)
   change(copy.state.events[0]);S.save(store,copy);a.equal(S.restore(store),null)

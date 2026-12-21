@@ -2,13 +2,20 @@ const choose=((R)=>{
  const triples=R.groups(R.deck).filter(g=>g.length===3)
  const matches=new Map(R.deck.map(c=>[c,triples.filter(g=>g.includes(c))]))
  const next=v=>(v.seat+1)%v.counts.length
- const finish=v=>(typeof module==='undefined'?finishPlans:require('./finish'))(v)[0]
+ function finish(v){
+  const plans=(typeof module==='undefined'?finishPlans:require('./finish'))(v)
+  // Every other card becomes public, so minimize the award left face down.
+  const missed=({card})=>(v.head===card?v.prices.publicHead:0)+(R.scoring.special(card)?v.prices.publicSpeto:0)
+  if(v.prices)plans.sort((a,b)=>missed(a)-missed(b))
+  return plans[0]
+ }
 
  function risks(v,card){
   const unavailable=new Set([...v.hand,...v.groups.flatMap(g=>g.cards)])
   const pile=new Set(v.discard),size=v.counts[next(v)]
-  if(v.revealed&&v.revealed.seat!==next(v)){
-   for(const c of v.revealed.cards)if(!pile.has(c))unavailable.add(c)
+  const holder=c=>v.spetoPickups?.[c]??(v.revealed?.cards.includes(c)?v.revealed.seat:null)
+  for(const c of ['2♣','Q♠']){
+   if(holder(c)!==null&&holder(c)!==next(v)&&!pile.has(c))unavailable.add(c)
   }
   const link=v.groups.some(g=>R.fits(g.cards,card))
   let head=false,speto=false,full=false,feed=0,close=false
@@ -25,7 +32,7 @@ const choose=((R)=>{
    if(size+carried===held+1)close=true
    if(visible.includes(v.head))head=true
    if(group.some(c=>R.scoring.special(c)&&(c===card||pile.has(c)||
-    v.revealed?.seat===next(v)&&v.revealed.cards.includes(c))))speto=true
+    holder(c)===next(v))))speto=true
   }
   return {head,speto,full,link,feed,close}
  }

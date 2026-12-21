@@ -32,6 +32,7 @@ const Rules=(()=>{
   const prev=s.lastDiscard
   return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
     ...(shared?{head:s.head,prices:s.prices,revealed,canReveal}:{}),
+    ...(shared&&s.spetoPickups?{spetoPickups:s.spetoPickups}:{}),
     ...(shared&&prev&&prev.card===s.discard.at(-1)?{lastDiscard:{i:prev.i,card:prev.card}}:{}),
     discard:s.discard,remaining:s.stock.length,phase:i===s.seat?s.phase:'wait'})
  }
@@ -123,7 +124,14 @@ const Rules=(()=>{
   }
   if(a.type==='draw'){h.push(s.stock.pop());s.phase='play'}
   if(a.cards){
-   if(a.type==='take')h.push(...s.discard.splice(a.index))
+   if(a.type==='take'){
+    const picked=s.discard.splice(a.index)
+    // Only the public pile and pickup meld identify carried specials.
+    if(scoring.isShared(s.prices))for(const c of picked){
+     if(scoring.special(c)&&!a.cards.includes(c))(s.spetoPickups??={})[c]=i
+    }
+    h.push(...picked)
+   }
    a.cards.forEach(remove)
    s.groups.push({cards:a.cards,owners:a.cards.map(()=>i),opener:i})
    s.phase='play'
