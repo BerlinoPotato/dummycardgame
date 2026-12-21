@@ -42,6 +42,11 @@ const choose=((R)=>{
  function discard(v){
   const late=v.remaining<6,pressure=v.counts[next(v)]<=3?5:1.4
   const grouped=new Set(R.groups(v.hand).flat())
+  // An extension behind a held bridge is already usable, like a meld.
+  if(v.prices&&v.groups.some(g=>g.owners.includes(v.seat))){
+   const {link}=R.privateLinks({hands:[v.hand],groups:v.groups},v.hand)
+   for(const card of Object.keys(link))grouped.add(card)
+  }
   let best={score:-Infinity}
   for(const card of v.hand){
    const r=risks(v,card)
@@ -52,7 +57,9 @@ const choose=((R)=>{
     if(grouped.has(card))score-=45
     if(r.link||r.full)score-=300
     if(v.remaining){
-     if(r.close)score-=130
+     // Two cards can finish off a pile match directly. For one card,
+     // a speculative deeper pickup still competes with a certain fine.
+     if(r.close)score-=v.counts[next(v)]===2||r.speto||r.head?900:130
      if(r.head||r.speto)score-=180
     }
    }
@@ -76,14 +83,25 @@ const choose=((R)=>{
  function contribution(v,m,result){
   const cards=m.cards||[m.card],p=v.prices
   const award=cards.some(c=>c===v.head&&p.publicHead||R.scoring.special(c)&&p.publicSpeto)
-  const publicCards=result.groups.flatMap(g=>g.cards)
-  const open=m.cards&&R.deck.some(c=>!publicCards.includes(c)&&R.fits(cards,c))
   const carried=m.type==='take'?v.discard.slice(m.index).filter(c=>!cards.includes(c)):[]
-  // A pickup also gets a discard this turn. An optional private meld
-  // can wait while its ends offer opponents links, especially short hands.
   let score=R.sum(cards)+cards.length*5-2*R.sum(carried)
   if(award)score+=110
-  if(open&&v.remaining>=6)score-=m.type==='take'?20:v.counts[next(v)]<=3?100:75
+  if(!v.remaining)return score
+
+  // Compare only newly playable cards. The opposite end was already open.
+  const add=m.type==='add',target=add?result.groups[m.index].cards:cards
+  const publicCards=result.groups.flatMap(g=>g.cards)
+  const ends=R.deck.filter(c=>!publicCards.includes(c)&&R.fits(target,c)&&
+   !(add&&R.fits(v.groups[m.index].cards,c)))
+  const live=ends.filter(c=>!result.hand.includes(c)&&!result.discard.includes(c))
+  const short=v.counts.some((n,i)=>i!==v.seat&&n<=2)
+  if(live.length&&short)score-=600
+  else if(live.some(R.scoring.special))score-=400
+  else if(v.remaining>=6){
+   // Keep a private chain flexible while the next link is still ours.
+   if(add&&ends.some(c=>result.hand.includes(c))&&!award)score-=60
+   if(live.length)score-=m.type==='take'?20:v.counts[next(v)]<=3?100:75
+  }
   return score
  }
 

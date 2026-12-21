@@ -114,6 +114,53 @@ test('avoid giving a one-card player a pickup with one spare pile card',()=>{
  a.notEqual(choose(v).card,'A♠')
 })
 
+const own=cards=>({...group(cards),owners:cards.split(' ').map(()=>0),opener:0})
+for(const [run,bridge,end,extended,blocked] of [
+ ['7♠ 8♠ 9♠','10♠','J♠','7♠ 8♠ 9♠ 10♠','Q♠ Q♥ Q♦'],
+ ['5♣ 6♣ 7♣','4♣','3♣','4♣ 5♣ 6♣ 7♣','2♣ 2♥ 2♦']
+]){
+ const v=play(bridge+' '+end+' A♦ 5♥','9♦',{groups:[own(run)]})
+ test(run+' keeps both optional cards while there is time',()=>{
+  a.deepEqual(choose(v),{type:'discard',card:'A♦'})
+ })
+ test(run+' retains a ready extension chain over an unmade pair',()=>{
+  const move=choose({...v,hand:[bridge,end,'5♦','6♦']})
+  a.equal(move.type,'discard')
+  a.ok(['5♦','6♦'].includes(move.card))
+ })
+ test(run+' sheds only the safe bridge under stock pressure',()=>{
+  a.deepEqual(choose({...v,remaining:2}),{type:'add',card:bridge,index:0})
+ })
+ const linked=play(end+' A♦ 5♥','9♦',{groups:[own(extended)],remaining:2})
+ test(run+' protects the live Speto even late',()=>{
+  a.deepEqual(choose(linked),{type:'discard',card:'A♦'})
+ })
+ test(run+' allows blocked Spetos and the last play before scoring',()=>{
+  for(const turn of [{...linked,groups:[...linked.groups,group(blocked)]},{...linked,remaining:0}]){
+   a.deepEqual(choose(turn),{type:'add',card:end,index:0})
+  }
+ })
+ test(run+' uses both extensions for an immediate finish',()=>{
+  a.deepEqual(choose({...v,hand:[bridge,end,'A♦'],counts:[3,7,7,7]}),{type:'add',card:bridge,index:0})
+  a.deepEqual(choose({...linked,hand:[end,'A♦'],counts:[2,7,7,7]}),{type:'add',card:end,index:0})
+ })
+}
+test('a later short seat deters ordinary extensions, paid melds and pickups',()=>{
+ const danger={counts:[5,7,2],remaining:2}
+ const v=play('8♥ A♦ 5♠ K♣ 3♠','9♦',{...danger,groups:[own('5♥ 6♥ 7♥')]})
+ a.equal(choose(v).type,'discard')
+ a.equal(choose(play('Q♠ Q♥ Q♦ A♦ 5♠','9♦',danger)).type,'discard')
+ a.equal(choose(play('Q♠ Q♥ K♦ A♦ 5♠','Q♦',{...danger,phase:'pick'})).type,'draw')
+})
+test('accept a link fine over feeding a likely winning pickup',()=>{
+ const v=play('A♠ J♥','7♥ K♠ 9♣',{counts:[2,1,7],groups:[group('8♥ 9♥ 10♥')],spetoPickups:{'Q♠':1}})
+ a.deepEqual(choose(v),{type:'discard',card:'J♥'})
+})
+test('avoid feeding a two-card finish even at the cost of a fine',()=>{
+ const v=play('A♠ J♥','7♥ K♠',{counts:[2,2,7],groups:[group('8♥ 9♥ 10♥')]})
+ a.deepEqual(choose(v),{type:'discard',card:'J♥'})
+})
+
 test('room robots and Suggest agree through all seven seat mixes',()=>{
  const {applyCommand,tick,viewFor}=require('../server/game')
  for(const n of [3,4])for(let humans=1;humans<=n;humans++){
