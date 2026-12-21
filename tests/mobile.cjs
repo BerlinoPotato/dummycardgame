@@ -66,7 +66,7 @@ async function test(){
   }
   await sample()
   await p.evaluate(()=>{state.stock.push(...state.hands[1].splice(1));render()})
-  const faceWidth=await p.locator('#cards .card').first().evaluate(c=>c.getBoundingClientRect().width)
+  const faceWidth=await p.locator('#cards .card').first().evaluate(c=>c.offsetWidth)
   for(const n of [10,14,15,18,19]){
    await p.evaluate(n=>{state.discard.push(...state.stock.splice(0,n-state.discard.length));render()},n)
    assert.equal(await p.locator('#cards .card:visible').count(),n)
@@ -74,7 +74,7 @@ async function test(){
     const items=[...el('cards').children]
     return items.every(c=>{
      const r=c.getBoundingClientRect()
-     return Math.abs(r.width-faceWidth)<1&&c.contains(document.elementFromPoint(r.x+9,r.y+12))
+     return c.offsetWidth===faceWidth&&c.contains(document.elementFromPoint(r.x+9,r.y+12))
     })&&el('hand').getBoundingClientRect().bottom<=innerHeight+1
    },faceWidth),width+' dense pile corners and hand fit at '+n)
   }
@@ -154,6 +154,13 @@ async function test(){
   assert(!await p.isVisible('#reveal'))
   await p.reload();assert(await p.isVisible('#shownPair'))
   assert.deepEqual(await p.locator('#shownPair .card').evaluateAll(cs=>cs.map(c=>c.ariaLabel)),['Q♠','2♣'])
+  await p.setViewportSize({width:667,height:375})
+  await p.waitForFunction(()=>!phone.matches&&el('expandPile').closest('nav')!==null)
+  assert(await p.evaluate(()=>{
+   const pair=el('shownPair').getBoundingClientRect(),title=document.querySelector('h1').getBoundingClientRect()
+   return pair.top>=title.bottom&&pair.bottom<=el('cards').getBoundingClientRect().top+1
+  }),'landscape pair sits below title and above pile')
+  await p.setViewportSize({width:390,height:844})
   await p.evaluate(()=>{state.discard.push(...state.stock.splice(-18));render()})
   assert(await p.isVisible('#cards .headCard'))
   assert(!await p.isVisible('#expandPile .headReminder'))

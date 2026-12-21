@@ -1056,6 +1056,11 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
 #table16 #shownPair{display:flex;width:fit-content;gap:5px;align-items:center;justify-content:center;background:#102f28eb;color:#ffedb3;padding:4px 7px 4px 12px;border-radius:12px;font-size:15px;font-weight:600;max-width:100%;margin:3px auto}
 #shownPair>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #shownPair .card{width:clamp(30px,min(9.5vw,5dvh),42px);margin:0}
+@media (orientation:landscape),(min-width:601px){
+ .middle16:has(#shownPair){display:flex;grid-area:2/2;flex-direction:column;min-width:0;gap:3px}
+ #table16 #shownPair{padding:1px 6px;margin:0 auto;font-size:13px}
+ #shownPair .card{width:clamp(20px,5dvh,34px)}
+}
 body.readable #confirm.askPair{padding:17px;width:min(340px,93vw);border:none}
 #confirm.askPair .card{width:clamp(65px,23vw,90px)}
 #confirm.askPair .pairPay{font-size:23px;font-weight:700;color:#235939}
@@ -1100,6 +1105,21 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
 #room #seeTable{margin:0}
 @media(max-height:450px){
  body.readable #confirm.discardOnly button{min-height:48px}
+}
+#table16 footer #hand.grouped{position:relative;display:block;isolation:isolate;overflow:visible;padding:0}
+#table16 footer #hand.grouped .card{position:absolute;transition:none;translate:none}
+#table16 footer #hand:not(.grouped) .card[aria-pressed=true]{z-index:auto}
+#table16 :is(#cards,#hand,.strip) .card,#table16 .indexMark{transform-origin:50% 90%}
+#table16 footer #hand.grouped .card[aria-pressed=true]{background:#fff0bc;box-shadow:0 1px 8px #07181233;outline:none}
+#table16 footer #hand.grouped .card:focus-visible{outline:2px solid Highlight}
+#table16.pushing #publicArea{background:#e3ffdb38;border-radius:12px}
+.fanGhost.ghost{z-index:100;transform:none!important}
+.fanGhost *{pointer-events:none}
+#table16 footer .moves #groupHand{border-radius:22px;background:#dff0e5;color:#173f30;padding:3px 6px}
+@media(orientation:portrait) and (max-width:600px){
+ #table16 .moves:has(#groupHand) :is(#hint,#organize){display:none}
+ #table16 footer .moves:has(#groupHand):has(#win16) button{min-width:clamp(36px,10.8vw,44px);padding-inline:2px}
+ #table16 footer:has(#groupHand):has(#win16) #private #privateTitle{left:-22px}
 }
 </style>
 <!-- Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)
@@ -2456,7 +2476,7 @@ const Room=(()=>{
  const key=()=>[current.id,current.me,current.game.round].join('.')
  function save(){
   write('locale',data.locale);write('sound',sound)
-  if(current?.game)saved=write(key(),{order:state.hands[0],aside,bundles,link,pairPassed})
+  if(current?.game)saved=write(key(),{order:state.hands[0],aside,bundles,link,pairPassed,fans})
  }
  function project(r){
   const v=r.game,n=r.seats.length
@@ -2466,6 +2486,7 @@ const Room=(()=>{
   aliases=rotate(r.seats).map(s=>s.name.replace(/[<>&"']/g,c=>String.fromCharCode(c.charCodeAt(0)+65248)))
   const local=read(key())||{}
   pairPassed=local.pairPassed===true
+  fans=local.fans||[]
   const retained=xs=>Array.isArray(xs)?[...new Set(xs.filter(c=>v.hand.includes(c)))]:[]
   const order=retained(local.order)
   aside=retained(local.aside)
@@ -2479,7 +2500,7 @@ const Room=(()=>{
    hands:rotate(v.counts).map((count,i)=>i?Array(count):order.concat(v.hand.filter(c=>!order.includes(c)))),
    stock:Array(v.remaining),groups:v.groups.map(g=>({...g,owners:g.owners.map(relative),opener:relative(g.opener)})),
    events:v.headBonus?[{kind:'head',to:0,cards:[v.head]}]:[]}
-  save()
+  normalizeFans();save()
  }
  function canPlay(){
   const v=current?.game
@@ -2527,7 +2548,7 @@ const Room=(()=>{
  function resetInput(){
   closeDiscard()
   for(const id of ['confirm','builder','zoom'])el(id).close()
-  drag?.ghost?.remove();drag=null;unmark();clear()
+  drag?.ghost?.remove();drag=null;main.classList.remove('pushing');unmark();clear()
  }
  function disconnect(){
   if(offline)return
@@ -2856,6 +2877,120 @@ const Lobby=(()=>{
 })()
 
 ;
+// Private hand arrangement. Only confirmed moves leave this client.
+function fanOf(c){return fans.find(group=>group.includes(c))}
+function fanMove(cards){return moves().find(m=>m.type==='meld'&&same(m.cards,cards))}
+function normalizeFans(){
+ const hand=state.hands[0].filter(c=>!aside.includes(c)),used=new Set()
+ fans=(Array.isArray(fans)?fans:[]).filter(Array.isArray).map(group=>{
+  const cards=hand.filter(c=>group.includes(c)&&!used.has(c))
+  if(cards.length<2||hand.indexOf(cards.at(-1))-hand.indexOf(cards[0])!==cards.length-1)return []
+  cards.forEach(c=>used.add(c))
+  return cards
+ }).filter(g=>g.length)
+}
+function handControls(){
+ if(state.phase==='end'||pick>=0||choice)return
+ const bar=document.querySelector('.moves')
+ function refresh(){clear();persist();render()}
+ if(!selected.length){
+  if(fans.length){
+   const b=button('↔',()=>{fans=[];refresh()},bar)
+   b.id='splitAll';b.setAttribute('aria-label',t('Split all','แยกกลุ่มทั้งหมด'))
+  }
+  return
+ }
+ const hand=state.hands[0],cards=hand.filter(c=>selected.includes(c)&&!aside.includes(c))
+ if(cards.length!==selected.length)return
+ const group=fanOf(cards[0]),split=group&&(cards.length===1||same(cards,group))
+ if(!split&&cards.length<2)return
+ button(split?t('Split','แยก'):t('Group','จัดกลุ่ม'),()=>{
+  if(split)fans=fans.filter(g=>g!==group)
+  else{
+   fans=fans.map(g=>g.filter(c=>!cards.includes(c)))
+   const i=hand.indexOf(cards[0]),rest=hand.filter(c=>!cards.includes(c))
+   rest.splice(i,0,...cards);state.hands[0]=rest
+   fans.push(cards)
+  }
+  refresh()
+ },bar).id='groupHand'
+ const move=split&&human()&&fanMove(group)
+ if(move){
+  const b=el('action')
+  b.hidden=b.disabled=false;b.textContent=t('Meld','เกิด');b.removeAttribute('aria-label')
+  b.onclick=()=>perform(move)
+ }
+}
+function fanGhost(a){
+ const box=document.createElement('div')
+ box.className='fanGhost'
+ for(const b of el('hand').children){
+  if(!a.group.includes(b.dataset.card))continue
+  const c=b.cloneNode(true),r=b.getBoundingClientRect()
+  c.style.cssText='position:absolute;width:'+b.offsetWidth+'px;left:'+(r.left-a.rect.left)+'px;top:'+(r.top-a.rect.top)+'px;rotate:'+b.style.rotate
+  box.append(c)
+ }
+ return box
+}
+function layoutFans(h){
+ h.classList.toggle('grouped',!!fans.length&&state.phase!=='end')
+ if(!h.classList.contains('grouped')){h.style.height='';return false}
+ const blocks=[]
+ let loose
+ for(const b of h.children){
+  const group=fanOf(b.dataset.card)
+  if(group){
+   loose=null
+   if(group[0]===b.dataset.card)blocks.push(group)
+  }else{
+   if(!loose||loose.length===4){loose=[];blocks.push(loose)}
+   loose.push(b.dataset.card)
+  }
+ }
+ if(!blocks.length)return false
+ const count=innerWidth>innerHeight?1:blocks.length>5?3:blocks.length>3||h.children.length>9?2:1
+ const rows=[]
+ while(blocks.length)rows.push(blocks.splice(0,Math.ceil(blocks.length/(count-rows.length))))
+ const units=row=>row.reduce((sum,g)=>sum+1+.48*(g.length-1),0)+.38*(row.length-1)
+ const w=h.clientWidth,size=Math.min(110,(w-26)/Math.max(...rows.map(units)),innerHeight*[0,.15,.106,.084][count])
+ const step=size*(count===3?.98:1.24)
+ h.style.height=Math.ceil(size*1.5+29+step*(rows.length-1))+'px'
+ let i=0
+ for(const [k,row] of rows.entries()){
+  let x=(w-units(row)*size)/2
+  for(const group of row){
+   for(const [j,c] of group.entries()){
+    const b=h.children[i++],offset=j-(group.length-1)/2
+    b.dataset.row=k
+    const angle=offset*Math.min(9,19/group.length,370/(size*Math.max(1,(group.length-1)/2)))
+    Object.assign(b.style,{width:size+'px',left:x+'px',top:(16+step*k+Math.min(6,offset*offset*3)-(selected.includes(c)?12:0))+'px',rotate:angle+'deg',zIndex:i})
+    x+=size*.48
+   }
+   x+=size*.90
+  }
+ }
+ return true
+}
+function fanTable(){
+ const rows=new Map()
+ for(const c of el('cards').querySelectorAll('.card')){
+  if(!c.offsetWidth)continue
+  const y=c.offsetTop
+  if(!rows.has(y))rows.set(y,[])
+  rows.get(y).push(c)
+ }
+ for(const row of rows.values())row.forEach((c,i)=>{
+  const angle=(i-(row.length-1)/2)*Math.min(2.5,10/row.length)
+  c.style.rotate=angle+'deg'
+  c.style.translate=phone.matches?(-angle*2.35)+'% 0':''
+ })
+ for(const pack of document.querySelectorAll('.station:not(.side) .pack,#mine .pack .strip')){
+  const list=[...pack.children]
+  list.forEach((c,j)=>{c.style.rotate=(j-(list.length-1)/2)*Math.min(7,20/list.length)+'deg'})
+ }
+}
+
+;
 const el=id=>document.getElementById(id),main=document.querySelector('main')
 const R=Rules
 let store,invalid=false
@@ -2882,11 +3017,12 @@ const human=()=>Room.canPlay()&&state.seat===0&&!botLine&&state.phase!=='end'
 const moves=()=>R.legal(R.view(state,0))
 const same=(x,y)=>x.length===y.length&&x.every(c=>y.includes(c))
 function persist(){
+ normalizeFans()
  link=R.privateLinks(state,aside,link).link
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
  if(Room.active)return Room.save()
  if(aliases.some(Boolean)||data.aliases)data.aliases=aliases
- data.state=state;data.side={aside,bundles,link,pairPassed};data.sound=sound
+ data.state=state;data.side={aside,bundles,link,pairPassed,fans};data.sound=sound
  saved=Session.save(store,data)
 }
 function clear(){
@@ -2911,7 +3047,7 @@ function fit(){
   for(const b of kids)b.style.marginLeft=''
   if(phone.matches)continue
   const space=box.clientWidth-10, gap=parseFloat(getComputedStyle(box).columnGap)
-  const width=kids.at(-1).getBoundingClientRect().width
+  const width=kids.at(-1).offsetWidth
   const fixed=id==='cards'?kids[0].offsetWidth+gap+14:0
   const count=kids.length-(id==='cards'?1:0)
   if(count<=1)continue
@@ -2919,6 +3055,7 @@ function fit(){
   kids.slice(id==='cards'?2:1).forEach(b=>b.style.marginLeft=(step-width-gap)+'px')
   if(box.scrollWidth>box.clientWidth)box.classList.add('long')
  }
+ fanTable()
  if(el('cards').childElementCount)pileControl()
 }
 el('cards').addEventListener('scroll',pileControl)
@@ -2968,6 +3105,8 @@ function returnToSummary(){
  if(previous.body!==undefined)d.querySelector('#receipt').scrollTop=previous.body
 }
 function render(){
+ normalizeFans()
+ el('groupHand')?.remove();el('splitAll')?.remove()
  const s=state,live=human(),draw=s.phase==='pick',end=s.phase==='end',a=selectedMove()
  if(finalView&&(!end||finalView.state!==s))leaveFinalView()
  if(finalView)el('seeResult').textContent=t('Summary','สรุปผล')
@@ -3035,12 +3174,13 @@ function render(){
   }
   document.querySelector('[data-card="'+c+'"]')?.focus({preventScroll:true})
  })
+ showPair()
  decorate();privateUI();layoutTable();enhance();phoneControls();fit();resizeBar();status()
  offerFinish()
  if(phone.matches)sizeHand()
  if(Room.active)Room.controls()
  else if(end&&!finalView&&!el('results').open)results()
- showPair()
+ handControls()
  if(!reveal.hidden)queueMicrotask(offerPair)
  else if(!R.view(s,0).canReveal)pairPassed=false
 }
@@ -3232,6 +3372,7 @@ main.addEventListener('pointerdown',e=>{
  b.setPointerCapture(e.pointerId)
  const rect=b.getBoundingClientRect()
  drag={id:e.pointerId,b,c:b.dataset.card,side:b.parentNode.id==='shelf',hand:['hand','shelf'].includes(b.parentNode.id),x:e.clientX,y:e.clientY,rect}
+ if(b.parentNode.id==='hand')drag.group=selected.length>1&&selected.includes(drag.c)?selected:fanOf(drag.c)
 })
 function unmark(){document.querySelectorAll('.push,.shift').forEach(b=>b.classList.remove('push','shift'));main.querySelectorAll('.over,.target').forEach(b=>b.classList.remove('over','target'))}
 main.addEventListener('pointermove',e=>{
@@ -3239,12 +3380,13 @@ main.addEventListener('pointermove',e=>{
  const a=drag
  if(!a.ghost){
   if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<6)return
-  suppress=true;a.ghost=a.b.cloneNode(true);cue('lift');a.ghost.classList.add('ghost')
+  suppress=true;a.ghost=a.group?fanGhost(a):a.b.cloneNode(true);cue('lift');a.ghost.classList.add('ghost')
   Object.assign(a.ghost.style,{width:a.rect.width+'px',margin:'0'})
   document.body.append(a.ghost);a.b.classList.add('source')
  }
  Object.assign(a.ghost.style,{left:a.rect.left+e.clientX-a.x+'px',top:a.rect.top+e.clientY-a.y+'px'})
  unmark()
+ if(a.group&&a.y-e.clientY>42){main.classList.add('pushing');return}
  const dst=document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand .card,#hand,.pack,#groups,#cards,#private')
  if(a.hand&&dst?.closest('#hand')){
   const j=slot(e.clientX,a.c,e.clientY)
@@ -3259,8 +3401,14 @@ function drop(e){
  if(!drag||drag.id!==e.pointerId)return
  const a=drag;drag=null
  if(!a.ghost)return
- a.ghost.remove();a.b.classList.remove('source');unmark()
+ a.ghost.remove();a.b.classList.remove('source');unmark();main.classList.remove('pushing')
  if(e.type!=='pointerup'||!a.b.isConnected)return
+ if(a.group&&a.y-e.clientY>42){
+  const meld=human()&&fanMove(a.group)
+  if(meld)perform(meld)
+  else {notice=t('Select a legal set after drawing. Keep a discard.','หลังจั่ว เลือกชุดที่เกิดได้และเหลือไพ่ทิ้ง');render()}
+  return
+ }
  const dst=document.elementFromPoint(e.clientX,e.clientY)
  if(!dst)return
  const hand=dst.closest('#hand'),target=dst.closest('#hand .card'),pack=dst.closest('.pack')
@@ -3274,7 +3422,7 @@ function drop(e){
   h.splice(before?h.indexOf(before):h.length,0,a.c);cue('insert');persist();render()
  }else if(!a.hand&&hand){
   if(a.c)claim(a.c);else perform({type:'draw'})
- }else if(a.hand&&human()&&state.phase==='play'){
+ }else if(a.hand&&!a.group&&human()&&state.phase==='play'){
   if(dst.closest('#cards'))perform(state.hands[0].length===1?{type:'knock'}:{type:'discard',card:a.c})
   else if(pack)addCard(a.c,+pack.dataset.group)
   else if(dst.closest('#groups')){
@@ -3412,6 +3560,7 @@ function slot(x,c,y){
 
 let aside=data.side?.aside||[],bundles=data.side?.bundles||[],link=data.side?.link||{},botLine=null
 let pairPassed=data.side?.pairPassed===true
+let fans=data.side?.fans||[]
 function forget(c){
  aside=aside.filter(x=>x!==c);delete link[c]
  for(const bundle of bundles.filter(b=>b.includes(c))){
@@ -3749,6 +3898,7 @@ function layoutTable(){
  sizeHand()
 }
 function sizeHand(){
+ if(layoutFans(el('hand')))return
  const h=el('hand'),n=h.children.length||1,port=matchMedia('(orientation:portrait)').matches,rows=port&&n>4?2:1,
  cols=Math.ceil(n/rows),w=h.clientWidth,ht=main.clientHeight,
  width=Math.floor(Math.min((w-4*(Math.min(cols,port?4:7)-1))/Math.min(cols,port?4:7),ht*(port?(rows===2 ? .126 : .2):(ht<520 ? .213 : .236)),w*.4))
@@ -3757,9 +3907,10 @@ function sizeHand(){
  const fitWidth=Math.min(width,Math.max(44,room))
  h.style.setProperty('--face',fitWidth+'px')
  h.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))'
- const step=Math.min(fitWidth*1.85,(w-fitWidth)/Math.max(1,cols-1))
+ const step=Math.min(fitWidth*1.85,(w-fitWidth*1.12)/Math.max(1,cols-1))
  Array.from(h.children).forEach((b,i)=>{
  const j=i%cols,m=Math.min(cols,n-i+j)
+ b.style.rotate=((j-(m-1)/2)*Math.min(2,5/m))+'deg'
  b.style.left=((j-(m-1)/2)*step+w/2-(j+.5)*w/cols)+'px'
  })
 }
@@ -3776,6 +3927,7 @@ function finishDeal(){
 }
 el('skipDeal').onclick=finishDeal
 async function beginDeal(){
+ fans=[]
  pairPassed=false
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches
  lastSeat=instant?-1:state.seat

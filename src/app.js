@@ -24,11 +24,12 @@ const human=()=>Room.canPlay()&&state.seat===0&&!botLine&&state.phase!=='end'
 const moves=()=>R.legal(R.view(state,0))
 const same=(x,y)=>x.length===y.length&&x.every(c=>y.includes(c))
 function persist(){
+ normalizeFans()
  link=R.privateLinks(state,aside,link).link
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
  if(Room.active)return Room.save()
  if(aliases.some(Boolean)||data.aliases)data.aliases=aliases
- data.state=state;data.side={aside,bundles,link,pairPassed};data.sound=sound
+ data.state=state;data.side={aside,bundles,link,pairPassed,fans};data.sound=sound
  saved=Session.save(store,data)
 }
 function clear(){
@@ -53,7 +54,7 @@ function fit(){
   for(const b of kids)b.style.marginLeft=''
   if(phone.matches)continue
   const space=box.clientWidth-10, gap=parseFloat(getComputedStyle(box).columnGap)
-  const width=kids.at(-1).getBoundingClientRect().width
+  const width=kids.at(-1).offsetWidth
   const fixed=id==='cards'?kids[0].offsetWidth+gap+14:0
   const count=kids.length-(id==='cards'?1:0)
   if(count<=1)continue
@@ -61,6 +62,7 @@ function fit(){
   kids.slice(id==='cards'?2:1).forEach(b=>b.style.marginLeft=(step-width-gap)+'px')
   if(box.scrollWidth>box.clientWidth)box.classList.add('long')
  }
+ fanTable()
  if(el('cards').childElementCount)pileControl()
 }
 el('cards').addEventListener('scroll',pileControl)
@@ -110,6 +112,8 @@ function returnToSummary(){
  if(previous.body!==undefined)d.querySelector('#receipt').scrollTop=previous.body
 }
 function render(){
+ normalizeFans()
+ el('groupHand')?.remove();el('splitAll')?.remove()
  const s=state,live=human(),draw=s.phase==='pick',end=s.phase==='end',a=selectedMove()
  if(finalView&&(!end||finalView.state!==s))leaveFinalView()
  if(finalView)el('seeResult').textContent=t('Summary','สรุปผล')
@@ -177,12 +181,13 @@ function render(){
   }
   document.querySelector('[data-card="'+c+'"]')?.focus({preventScroll:true})
  })
+ showPair()
  decorate();privateUI();layoutTable();enhance();phoneControls();fit();resizeBar();status()
  offerFinish()
  if(phone.matches)sizeHand()
  if(Room.active)Room.controls()
  else if(end&&!finalView&&!el('results').open)results()
- showPair()
+ handControls()
  if(!reveal.hidden)queueMicrotask(offerPair)
  else if(!R.view(s,0).canReveal)pairPassed=false
 }
@@ -374,6 +379,7 @@ main.addEventListener('pointerdown',e=>{
  b.setPointerCapture(e.pointerId)
  const rect=b.getBoundingClientRect()
  drag={id:e.pointerId,b,c:b.dataset.card,side:b.parentNode.id==='shelf',hand:['hand','shelf'].includes(b.parentNode.id),x:e.clientX,y:e.clientY,rect}
+ if(b.parentNode.id==='hand')drag.group=selected.length>1&&selected.includes(drag.c)?selected:fanOf(drag.c)
 })
 function unmark(){document.querySelectorAll('.push,.shift').forEach(b=>b.classList.remove('push','shift'));main.querySelectorAll('.over,.target').forEach(b=>b.classList.remove('over','target'))}
 main.addEventListener('pointermove',e=>{
@@ -381,12 +387,13 @@ main.addEventListener('pointermove',e=>{
  const a=drag
  if(!a.ghost){
   if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<6)return
-  suppress=true;a.ghost=a.b.cloneNode(true);cue('lift');a.ghost.classList.add('ghost')
+  suppress=true;a.ghost=a.group?fanGhost(a):a.b.cloneNode(true);cue('lift');a.ghost.classList.add('ghost')
   Object.assign(a.ghost.style,{width:a.rect.width+'px',margin:'0'})
   document.body.append(a.ghost);a.b.classList.add('source')
  }
  Object.assign(a.ghost.style,{left:a.rect.left+e.clientX-a.x+'px',top:a.rect.top+e.clientY-a.y+'px'})
  unmark()
+ if(a.group&&a.y-e.clientY>42){main.classList.add('pushing');return}
  const dst=document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand .card,#hand,.pack,#groups,#cards,#private')
  if(a.hand&&dst?.closest('#hand')){
   const j=slot(e.clientX,a.c,e.clientY)
@@ -401,8 +408,14 @@ function drop(e){
  if(!drag||drag.id!==e.pointerId)return
  const a=drag;drag=null
  if(!a.ghost)return
- a.ghost.remove();a.b.classList.remove('source');unmark()
+ a.ghost.remove();a.b.classList.remove('source');unmark();main.classList.remove('pushing')
  if(e.type!=='pointerup'||!a.b.isConnected)return
+ if(a.group&&a.y-e.clientY>42){
+  const meld=human()&&fanMove(a.group)
+  if(meld)perform(meld)
+  else {notice=t('Select a legal set after drawing. Keep a discard.','หลังจั่ว เลือกชุดที่เกิดได้และเหลือไพ่ทิ้ง');render()}
+  return
+ }
  const dst=document.elementFromPoint(e.clientX,e.clientY)
  if(!dst)return
  const hand=dst.closest('#hand'),target=dst.closest('#hand .card'),pack=dst.closest('.pack')
@@ -416,7 +429,7 @@ function drop(e){
   h.splice(before?h.indexOf(before):h.length,0,a.c);cue('insert');persist();render()
  }else if(!a.hand&&hand){
   if(a.c)claim(a.c);else perform({type:'draw'})
- }else if(a.hand&&human()&&state.phase==='play'){
+ }else if(a.hand&&!a.group&&human()&&state.phase==='play'){
   if(dst.closest('#cards'))perform(state.hands[0].length===1?{type:'knock'}:{type:'discard',card:a.c})
   else if(pack)addCard(a.c,+pack.dataset.group)
   else if(dst.closest('#groups')){
@@ -554,6 +567,7 @@ function slot(x,c,y){
 
 let aside=data.side?.aside||[],bundles=data.side?.bundles||[],link=data.side?.link||{},botLine=null
 let pairPassed=data.side?.pairPassed===true
+let fans=data.side?.fans||[]
 function forget(c){
  aside=aside.filter(x=>x!==c);delete link[c]
  for(const bundle of bundles.filter(b=>b.includes(c))){
@@ -891,6 +905,7 @@ function layoutTable(){
  sizeHand()
 }
 function sizeHand(){
+ if(layoutFans(el('hand')))return
  const h=el('hand'),n=h.children.length||1,port=matchMedia('(orientation:portrait)').matches,rows=port&&n>4?2:1,
  cols=Math.ceil(n/rows),w=h.clientWidth,ht=main.clientHeight,
  width=Math.floor(Math.min((w-4*(Math.min(cols,port?4:7)-1))/Math.min(cols,port?4:7),ht*(port?(rows===2 ? .126 : .2):(ht<520 ? .213 : .236)),w*.4))
@@ -899,9 +914,10 @@ function sizeHand(){
  const fitWidth=Math.min(width,Math.max(44,room))
  h.style.setProperty('--face',fitWidth+'px')
  h.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))'
- const step=Math.min(fitWidth*1.85,(w-fitWidth)/Math.max(1,cols-1))
+ const step=Math.min(fitWidth*1.85,(w-fitWidth*1.12)/Math.max(1,cols-1))
  Array.from(h.children).forEach((b,i)=>{
  const j=i%cols,m=Math.min(cols,n-i+j)
+ b.style.rotate=((j-(m-1)/2)*Math.min(2,5/m))+'deg'
  b.style.left=((j-(m-1)/2)*step+w/2-(j+.5)*w/cols)+'px'
  })
 }
@@ -918,6 +934,7 @@ function finishDeal(){
 }
 el('skipDeal').onclick=finishDeal
 async function beginDeal(){
+ fans=[]
  pairPassed=false
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches
  lastSeat=instant?-1:state.seat

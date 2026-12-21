@@ -1,5 +1,7 @@
 # Dummy 0.22.0
 
+Select two or more cards and choose Group to arrange a private fan. Tap a member to split the group, or push the group up and confirm Meld to play it immediately. You can also tap a member and choose Meld. Only a legal set can be exposed. The ↔ button separates all groups. Grouping stays on this device and survives a reload.
+
 ## Play Together on this computer
 
 1. With Node 24, run `node build.js` and then `node server/http.js` from this folder. Keep the process running and open [the local table](http://127.0.0.1:8787/). Stop it with Ctrl+C.
