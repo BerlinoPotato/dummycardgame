@@ -127,6 +127,7 @@ function paymentGroups(transfers,seat){
  }
  return rows
 }
+const spetoName=c=>t('',c==='Q♠'?'แหม่ใหญ่ ':c==='2♣'?'สองใหญ่ ':'')
 function paymentText(e,payers,names){
  const from=payers.map(i=>names[i]).join(' · '),to=names[e.to]
  const label=ruleLabels(),award=['publicHead','publicSpeto'].includes(e.kind)
@@ -134,9 +135,11 @@ function paymentText(e,payers,names){
  const linked=covered&&e.kind==='publicSpeto'&&e.source==='add'&&e.card&&R.scoring.linkTarget(e.cover)===e.card
  const win=['win','dark','both','suit','darkSuit'].includes(e.kind)
  const card=linked?null:covered?e.cover:award?e.card:win||e.kind==='reveal'?null:e.cards?.[0]
- const action=covered?label[e.kind==='publicHead'?'assist':'speto']:label[e.kind]
+ const special=e.kind==='publicSpeto'?e.card:e.kind==='hold'?card:null
+ const extra=R.scoring.special(special)?(spetoName(special)+(e.cards&&card===special?'':special)).trim():''
+ const action=(covered?label[e.kind==='publicHead'?'assist':'speto']:label[e.kind])+(extra?' '+extra:'')
  const actor=win||e.kind==='reveal'||award&&!covered?to:from
- const cause=linked?t(from+' added '+e.cover+' → '+to+' linked '+e.card,from+' ฝาก '+e.cover+' → '+to+' ฝาก '+e.card):
+ const cause=linked?t(from+' added '+e.cover+' → '+to+' linked '+e.card,from+' ฝาก '+e.cover+' → '+to+' ฝาก '+spetoName(e.card)+e.card):
   e.kind==='fool'?t(from+' discarded to '+to+' for the win',from+' ทิ้งให้'+to+'น็อค'):
   e.kind==='win'?t(to+' won',to+' ชนะ'):actor+t(' · ',' ')+action
  const singular=payers.length===1&&from!=='You'

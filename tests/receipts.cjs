@@ -22,6 +22,9 @@ async function check(){
  assert.equal(await p.inputValue('#panel input[name=win]'),'75')
  assert(await p.isDisabled('#panel input[name=win]'))
  await click('returnMenu');await p.getByRole('button',{name:'ไทย',exact:true}).click();await click('close')
+ await click('menu')
+ assert.match(await p.innerText('#panel'),/สองใหญ่ 2♣.*แหม่ใหญ่ Q♠/)
+ await click('close')
  await p.evaluate(()=>{
   const h=['2♣','4♣','6♠','7♠','8♠','9♠','6♦'],discard=['3♣']
   const stock=R.deck.filter(c=>!h.includes(c)&&!discard.includes(c))
@@ -55,6 +58,7 @@ async function check(){
  assert.equal(await p.evaluate(()=>netLabel(0)),'เท่าทุน ฿0')
  for(const label of ['เกิดหัว','เกิดสเปโต']){
   const awards=p.locator('#receipt summary').filter({hasText:label})
+  if(label==='เกิดสเปโต')assert.match(await awards.textContent(),/สองใหญ่.*2♣/)
   assert.deepEqual(await awards.locator('b').allTextContents(),['รับ ฿150'])
   assert.match(await awards.locator('small').innerText(),/Pim · Nok · Bank จ่ายให้คุณ คนละ\s฿50/)
  }
@@ -113,7 +117,7 @@ async function check(){
    receipt(d,report,['Bee','Nok','Pim','Bank'],()=>{},0)
    return [...d.querySelectorAll('summary')].find(x=>x.querySelector('small')).textContent
   },locale)
-  assert.match(summary,locale==='en'?/Bee added J♠.*Nok linked Q♠.*Bee pays Nok.*Pay ฿150/:/Bee ฝาก J♠.*Nok ฝาก Q♠.*Bee จ่ายให้Nok.*จ่าย ฿150/)
+  assert.match(summary,locale==='en'?/Bee added J♠.*Nok linked Q♠.*Bee pays Nok.*Pay ฿150/:/Bee ฝาก J♠.*Nok ฝาก แหม่ใหญ่ Q♠.*Bee จ่ายให้Nok.*จ่าย ฿150/)
   await p.evaluate(lang=>{data.locale=lang;tableResults()},locale)
   if(locale==='en'){
    assert.match(await p.innerText('#receipt .balance'),/Receive ฿/)

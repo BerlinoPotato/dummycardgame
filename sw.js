@@ -1,6 +1,6 @@
 const root=new URL('./',self.registration.scope)
 const files=['index.html',...["manifest.webmanifest","icons/icon-16.png","icons/icon-32.png","icons/icon-48.png","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png"]].map(path=>new URL(path,root))
-const prefix='dummy-solo:'+root.pathname+':',name=prefix+'30d1554e99e1fd'
+const prefix='dummy-solo:'+root.pathname+':',name=prefix+'f87b18fd826ab0'
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
  await cache.addAll(files.map(url=>new Request(url,{cache:'reload'})))

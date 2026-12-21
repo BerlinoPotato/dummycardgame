@@ -225,17 +225,18 @@ async function test(){
     const transfers=Room.current.game.receipts.at(-1).transfers
     const old=data.locale
     const award={kind:'publicSpeto',from:0,to:1,amount:100,factor:2,waived:false}
-    transfers.push({...award,source:'add',cover:'3♣',card:'2♣'},award)
+    transfers.push({...award,source:'add',cover:'3♣',card:'2♣'},award,{...award,card:'Q♠',amount:50,factor:1})
     try{
      data.locale=lang;Lobby.home()
-     return [...document.querySelectorAll('.settlement .payment')].slice(-2).map(x=>x.innerText)
+     return [...document.querySelectorAll('.settlement .payment')].slice(-3).map(x=>x.innerText)
     }finally{
-     transfers.splice(-2);data.locale=old;Lobby.home()
+     transfers.splice(-3);data.locale=old;Lobby.home()
     }
    },locale)
-   assert.match(rows[0],locale==='en'?/Bee added 3♣.*Som linked 2♣\s*Bee pays Som/:/Bee ฝาก 3♣.*Som ฝาก 2♣\s*Bee จ่ายให้Som/)
+   assert.match(rows[0],locale==='en'?/Bee added 3♣.*Som linked 2♣\s*Bee pays Som/:/Bee ฝาก 3♣.*Som ฝาก สองใหญ่ 2♣\s*Bee จ่ายให้Som/)
    assert.match(rows[0],/฿50 × 2 = ฿100/)
    assert.match(rows[1],locale==='en'?/Bee · Speto assist/:/Bee ตีปี้สเปโต/)
+   assert.match(rows[2],locale==='en'?/Som · Public Speto Q♠/:/Som เกิดสเปโต แหม่ใหญ่ Q♠/)
   }
   await readyAll(pages)
   if(n===3)await o.goto('about:blank')

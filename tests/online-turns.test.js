@@ -35,6 +35,17 @@ test('room projects public Speto link evidence and retries a winning turn once',
   {kind:'publicSpeto',from:1,to:2,amount:100,factor:2,waived:false,source:'add',card:'Q♠',cover:'J♠'}])
  assert.ok(!JSON.stringify(ack).includes('A♣'))
 })
+test('room identifies the public Speto and keeps the held Speto private',()=>{
+ const r=table(),s=r.state
+ s.prices=r.prices={...R.scoring.sharedDefaults}
+ s.phase='play';s.turn=1;s.head='A♥';s.discard=[s.head]
+ s.hands=[['Q♠'],['2♣','3♣','4♣','8♦'],['7♥']]
+ const {receipt}=play(r,1,'turn',0,{moves:[{type:'meld',cards:['2♣','3♣','4♣']},{type:'knock'}]})
+ assert.deepEqual(receipt.transfers.filter(t=>t.kind==='publicSpeto'),[0,2].map(from=>
+  ({kind:'publicSpeto',from,to:1,amount:50,factor:1,waived:false,card:'2♣'})))
+ assert.equal(receipt.transfers.filter(t=>t.kind==='hold').length,2)
+ for(const c of ['Q♠','3♣','4♣','8♦'])assert.ok(!JSON.stringify(receipt).includes(c))
+})
 test('ready host starts a separate high-card draw and deals the configured count',()=>{
  for(const n of [3,4]){
   const r=table(n)
