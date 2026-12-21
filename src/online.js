@@ -4,8 +4,8 @@ const Room=(()=>{
  let enabled=false,active=false,current=null,admin=false,busy=false,offline=false,epoch=0
  const read=k=>{try{return JSON.parse(localStorage.getItem('together.'+k))}catch{return null}}
  function write(k,v){try{localStorage.setItem('together.'+k,JSON.stringify(v));return true}catch{return false}}
- async function send(body){
-  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4500)})
+ async function send(body,credentials='same-origin'){
+  const response=await fetch('/api',{credentials,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4500)})
   const value=await response.json()
   if(!response.ok)throw Object.assign(Error(),{reason:value.error})
   return value
@@ -18,7 +18,8 @@ const Room=(()=>{
   const route=()=>/^#(together|invite=)/.test(location.hash)
   addEventListener('hashchange',()=>{if(active||route())location.reload()})
   if(!route()){
-   send({type:'poll'}).then(v=>{
+   // Anonymous capability probe. A signed-in poll records a seat heartbeat.
+   send({type:'poll'},'omit').then(v=>{
     if(typeof v.admin!=='boolean')return
     enabled=true
     entry(document.querySelector('#opening.sheet[open] .buttons,#panel[open] .buttons'))
@@ -156,7 +157,7 @@ const Room=(()=>{
   finally{polling=false}
   if(epoch===version)accept(reply)
  }
- async function command(type,fields={},done){
+ async function command(type,fields={},done,onConflict){
   if(busy||offline)return
   busy=true;epoch++
   const body={type,room:current?.id,version:current?.version,...fields}
@@ -167,10 +168,16 @@ const Room=(()=>{
     reply=await send(body) // identical id if the acknowledgement was lost
    }
   }catch(e){
-   busy=false
-   if(!e.reason)return disconnect()
-   if(current)await poll()
-   Lobby.error(e.reason)
+   try{
+    if(!e.reason)return disconnect()
+    if(current){
+     let latest
+     try{latest=await send({type:'poll'})}catch{return disconnect()}
+     accept(latest)
+     if(e.reason==='stale')onConflict?.()
+    }
+    Lobby.error(e.reason)
+   }finally{busy=false}
    return
   }
   busy=false

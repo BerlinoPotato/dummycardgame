@@ -95,14 +95,19 @@ const Lobby=(()=>{
    show()
   })
  }
+ // A poll may update Room.current while a confirmation remains open.
+ function revision(r){return {room:r.id,version:r.version}}
  function edit(i){
-  const s=Room.current.seats[i]
+  const r=Room.current,s=r.seats[i]
   sheet(t('Seat ','ที่นั่ง ')+(i+1))
   if(s.kind==='human')node('p',t('Saving removes this player.','การบันทึกจะนำผู้เล่นนี้ออก'))
   const x=select('kind',t('Seat type','ประเภท'),[['open',t('Open','ว่าง')],['reserved',t('Reserved','จอง')],['robot',t('Robot','หุ่นยนต์')]],s.kind==='human'?'reserved':s.kind)
   const n=field('reserved',t('Name','ชื่อ'),s.kind==='robot'?'':s.name)
   x.onchange=()=>n.parentNode.hidden=x.value!=='reserved';x.onchange()
-  action('saveSeat',t('Save','บันทึก'),()=>Room.command('seat',{seat:i,kind:x.value,name:n.value},home),box(),true)
+  action('saveSeat',t('Save','บันทึก'),()=>Room.command('seat',{...revision(r),seat:i,kind:x.value,name:n.value},home,()=>{
+   if(Room.current?.id===r.id&&!Room.current.locked&&Room.current.me===0)edit(i)
+   else home()
+  }),box(),true)
  }
  async function badge(a){
   const r=Room.current
@@ -179,7 +184,7 @@ const Lobby=(()=>{
    if(i&&host){
     if(!r.locked)action('edit'+i,t('Edit','แก้ไข'),()=>edit(i),row)
     if(s.kind!=='robot')action('invite'+i,s.kind==='human'?t('Reissue','ออกใหม่'):s.kind==='open'?t('Room invite','เชิญเข้าโต๊ะ'):t('Invite badge','บัตรเชิญ'),()=>{
-     const issue=()=>Room.command('invite',{seat:i},reply=>badge(reply.invite))
+     const issue=()=>Room.command('invite',{...revision(r),seat:i},reply=>badge(reply.invite),home)
      if(s.kind!=='human')return issue()
      sheet(s.name)
      node('p',r.locked?t('Transfer needs the guest’s recovery key.','ต้องใช้รหัสกู้คืนของผู้เล่น'):t('This disconnects the current guest.','ผู้เล่นเดิมจะถูกตัดการเชื่อมต่อ'))

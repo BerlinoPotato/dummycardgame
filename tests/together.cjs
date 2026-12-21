@@ -73,8 +73,21 @@ async function test(){
   for(const id of ['code','pin'])await o.fill('#'+id,await h.inputValue('#'+id))
   await o.click('#preview')
   await o.fill('#guestName','Mint')
+  if(n===4){
+   await h.click('#roomBack')
+   await h.click('#edit2')
+   await h.selectOption('#kind','robot')
+  }
   await o.click('#join')
   await g.waitForSelector('#ready[aria-pressed=false]')
+  if(n===4){
+   await h.waitForFunction(()=>Room.current.seats[2].name==='Mint')
+   await h.click('#saveSeat')
+   await h.waitForFunction(()=>el('roomError').textContent||!el('saveSeat'))
+   assert.equal(await h.inputValue('#reserved'),'Mint')
+   assert.match(await h.textContent('#room'),/Saving removes this player/)
+   assert.equal(await h.evaluate(()=>Room.current.seats[2].kind),'human')
+  }
   await h.click('#roomBack')
   await readyAll(pages)
   await h.click('#dealRoom')
@@ -125,13 +138,20 @@ async function test(){
    assert.equal(await p.locator('.settlement').count(),1)
   }
   await readyAll(pages)
-  if(n===3)await o.context().setOffline(true)
+  if(n===3)await o.goto('about:blank')
   await h.click('#dealRoom')
   await g.waitForFunction(()=>state.round===2)
   if(n===3){
+   await h.waitForSelector('#robot')
+   const deadline=await h.evaluate(()=>Room.current.game.deadline)
+   await o.goto(url)
+   await o.waitForSelector('#together')
+   const after=await h.evaluate(async()=> (await (await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'poll'})})).json()).room.game.deadline)
+   assert.ok(deadline)
+   assert.equal(after,deadline,'Solo must not refresh an absent seat')
    await h.click('#robot')
    await h.waitForFunction(()=>Room.current.game.covered[2])
-   await o.context().setOffline(false)
+   await o.click('#together')
    await o.waitForFunction(()=>Room.current.game.round===2)
    for(const p of [h,g]){
     if(await p.isVisible('#resumeTable'))await p.click('#resumeTable')
