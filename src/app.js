@@ -48,6 +48,7 @@ function fit(){
   box.classList.remove('long')
   if(!kids.length)continue
   for(const b of kids)b.style.marginLeft=''
+  if(phone.matches)continue
   const space=box.clientWidth-10, gap=parseFloat(getComputedStyle(box).columnGap)
   const width=kids.at(-1).getBoundingClientRect().width
   const fixed=id==='cards'?kids[0].offsetWidth+gap+14:0
@@ -116,7 +117,8 @@ function render(){
   }
   document.querySelector('[data-card="'+c+'"]')?.focus({preventScroll:true})
  })
- decorate();privateUI();layoutTable();fit();resizeBar();status();enhance()
+ decorate();privateUI();layoutTable();enhance();phoneControls();fit();resizeBar();status()
+ if(phone.matches)sizeHand()
  if(end&&!el('results').open)results()
 }
 function claim(c){
@@ -195,7 +197,7 @@ function commitMove(a){
  if(i)notice=name(i)+verb[a.type]+card
  persist();render()
  if(a.type!=='knock')cue(a.type,a.cards?.length)
- if(!i&&a.type==='take')openBuilder()
+ if(!i&&a.type==='take'&&!phone.matches)openBuilder()
  if(!i){
   const newGroup=document.querySelector('[data-seat="0"][data-group="'+(a.type==='add'?a.index:state.groups.length-1)+'"]')
   const target=a.type==='draw'?el('hand').lastElementChild:a.type==='discard'?el('cards').lastElementChild:newGroup?.querySelector('.card[aria-label="'+moving+'"]')
@@ -264,6 +266,7 @@ el('menu').onclick=()=>{
   el('restart').textContent=t('New session','เริ่มชุดใหม่')
  }
  el('close').onclick=()=>d.close()
+ if(phone.matches)phoneMenu(d)
  d.onclose=()=>{d.replaceChildren();schedule()}
  button(t('Names','ชื่อผู้เล่น'),()=>{d.close();editNames()},d.querySelector('.buttons')).id='editNames'
  el('restart').onclick=()=>{
@@ -402,7 +405,7 @@ function resizeBar(){
 function seatGroups(){
  const links=moves().filter(a=>a.type==='add'&&selected.length===1&&selected[0]===a.card)
  state.groups.forEach((g,index)=>{
-  const owner=g.opener??g.owners.find(i=>g.owners.filter(j=>j===i).length>=3)??g.owners[0]
+  const owner=publicOwner(g)
   const run=R.rank(g.cards[0])!==R.rank(g.cards[1])
   const kind=run?t('Run','เรียง'):g.cards.length===3?t('Triple','ตอง'):t('Four of a kind','สี่ใบ')
   const totals=new Set([owner,...g.owners])
@@ -418,6 +421,10 @@ function seatGroups(){
    b.setAttribute('aria-label',name(seat)+' '+cards.join(' ')+' '+label+' · '+kind+' '+g.cards.join(' '))
    b.innerHTML='<span class="strip">'+cards.map(c=>face(c,false)).join('')+'</span><small>'+label+'</small>'
    b.onclick=()=>valid?addCard(selected[0],index):zoom(index)
+   if(phone.matches&&seat){
+    b.innerHTML=cards.map(indexMark).join('')
+    if(!valid)b.onclick=()=>browseSets(seat)
+   }
    rack.append(b)
   }
  })
@@ -674,8 +681,11 @@ function sizeHand(){
  cols=Math.ceil(n/rows),w=h.clientWidth,ht=main.clientHeight,
  width=Math.floor(Math.min((w-4*(Math.min(cols,port?4:7)-1))/Math.min(cols,port?4:7),ht*(port?(rows===2 ? .126 : .2):(ht<520 ? .213 : .236)),w*.4))
  h.style.setProperty('--face',width+'px')
+ const room=phone.matches?Math.floor((ht-h.offsetTop-15)/(1.4*rows)):width
+ const fitWidth=Math.min(width,Math.max(44,room))
+ h.style.setProperty('--face',fitWidth+'px')
  h.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))'
- const step=Math.min(width*1.85,(w-width)/Math.max(1,cols-1))
+ const step=Math.min(fitWidth*1.85,(w-fitWidth)/Math.max(1,cols-1))
  Array.from(h.children).forEach((b,i)=>{
  const j=i%cols,m=Math.min(cols,n-i+j)
  b.style.left=((j-(m-1)/2)*step+w/2-(j+.5)*w/cols)+'px'
