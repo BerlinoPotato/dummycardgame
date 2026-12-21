@@ -90,7 +90,7 @@ function openRooms({file,key,game}={}){
   if(me!==null&&game)view.game=game.viewFor(room,me)
   return view
  }
- function redeem(cmd,now){
+ function redeem(cmd,now,owner){
   const manual=cmd.token===undefined
   if(manual)check(!store.limited(now),'limit')
   const field=manual?'manual':'token'
@@ -103,6 +103,7 @@ function openRooms({file,key,game}={}){
    return {error:'invite'} // commit the failed-attempt counter
   }
   if(cmd.type==='preview')return {room:project(room,null),seat:badge.seat}
+  check(!owner||!room.seats.some(s=>s.device===owner),'forbidden')
   const i=cmd.seat??badge.seat
   check(Number.isInteger(i)&&i>0&&i<room.seats.length,'invite')
   const s=room.seats[i]
@@ -128,8 +129,8 @@ function openRooms({file,key,game}={}){
    store.save(room)
    return {admin,...access,room:project(room,0)}
   }
-  if(['preview','join'].includes(cmd.type))return {admin,...redeem(cmd,now)}
   const hash=session.device&&digest(session.device)
+  if(['preview','join'].includes(cmd.type))return {admin,...redeem(cmd,now,hash)}
   const room=hash&&store.device(hash)
   if(!room&&cmd.type==='poll')return {admin,room:null}
   check(room&&session.device,'forbidden')
