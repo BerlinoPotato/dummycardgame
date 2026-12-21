@@ -252,6 +252,10 @@ async function test(){
   const r=await g.locator('#hand [data-card="'+run[1]+'"]').boundingBox()
   await g.mouse.click(r.x+12,r.y+19)
   assert(await g.isVisible('#win16')&&await g.isVisible('#groupHand'),'WIN stays reachable with a group selected')
+  assert(await g.evaluate(()=>['groupHand','action','win16'].every(id=>{
+   const b=el(id),r=b.getBoundingClientRect()
+   return getComputedStyle(b).fontSize==='16px'&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+  })),'large group, meld and WIN actions remain accessible')
   await g.mouse.move(r.x+12,r.y+19);await g.mouse.down()
   await g.mouse.move(r.x+12,r.y-65,{steps:8});await g.mouse.up()
   await g.waitForSelector('#confirm[open]:not(.discardOnly)')

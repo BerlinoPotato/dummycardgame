@@ -57,7 +57,8 @@ async function test(){
    assert(await p.evaluate(()=>{
     const controls=[el('openTitle'),el('score'),el('organize'),el('win16')].map(e=>e.getBoundingClientRect())
     return controls.every(r=>r.width>=44&&r.height>=44&&Math.abs(r.top-controls[0].top)<=1)&&
-     controls[0].bottom<=el('publicArea').getBoundingClientRect().top+1&&el('organize').querySelector('svg').clientWidth<=15
+     controls[0].bottom<=el('publicArea').getBoundingClientRect().top+1&&el('organize').querySelector('svg').clientWidth<=15&&
+     getComputedStyle(el('win16')).fontSize==='16px'
    }),'one compact row')
    assert(await p.evaluate(()=>el('hand').getBoundingClientRect().bottom<=innerHeight+1&&
     [...document.querySelectorAll('.seat b')].every(b=>b.scrollWidth<=b.clientWidth+1)),width+' post-draw fit')

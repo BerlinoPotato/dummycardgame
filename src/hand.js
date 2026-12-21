@@ -105,8 +105,11 @@ function fanTable(){
   c.style.rotate=angle+'deg'
   c.style.translate=phone.matches?(-angle*2.35)+'% 0':''
  })
- for(const pack of document.querySelectorAll('.station:not(.side) .pack,#mine .pack .strip')){
+ // On larger screens the north pack contains a strip and a caption.
+ // Only fan individual card faces or the compact phone indices.
+ for(const pack of document.querySelectorAll('.north .pack:has(>.indexMark),#mine .pack .strip')){
   const list=[...pack.children]
-  list.forEach((c,j)=>{c.style.rotate=(j-(list.length-1)/2)*Math.min(7,20/list.length)+'deg'})
+  const step=Math.min(3.85,11/list.length)
+  list.forEach((c,j)=>{c.style.rotate=(j-(list.length-1)/2)*step+'deg'})
  }
 }

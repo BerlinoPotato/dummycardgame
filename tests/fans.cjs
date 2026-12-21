@@ -59,8 +59,22 @@ async function test(){
    await push(n>3?'J♦':'8♠');await p.tap('#ok')
    await tap('Q♦');await p.tap('#action');await p.tap('#ok')
    assert.equal(await p.locator('#mine .card').count(),6)
+   const clipped=await p.evaluate(()=>{
+    const rack=el('mine'),box=rack.getBoundingClientRect(),missed=[]
+    for(const c of rack.querySelectorAll('.card')){
+     const r=c.getBoundingClientRect(),s=c.parentElement.getBoundingClientRect()
+     if(r.left<s.left-1||r.right>s.right+1||r.top<box.top-1||r.bottom>box.bottom+1)missed.push(c.ariaLabel)
+    }
+    return missed
+   })
+   assert.deepEqual(clipped,[],'exposed card corners must fit inside the strip and rack')
    assert.deepEqual(await p.evaluate(()=>[state.seat,state.phase,state.discard.length]),[0,'play',19])
-   await tap('4♣');await p.tap('#groupHand')
+   await p.setViewportSize({width:320,height:568})
+   await p.evaluate(()=>{data.locale='en';render()})
+   await tap('4♣')
+   assert(await p.evaluate(()=>el('action').clientWidth>=el('action').scrollWidth),'Discard fits beside Split')
+   await p.tap('#groupHand')
+   await p.setViewportSize({width:390,height:844})
    if(await p.isVisible('#splitAll'))await p.tap('#splitAll')
    console.log(n,'groups passed')
   }

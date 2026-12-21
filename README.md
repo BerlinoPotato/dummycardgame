@@ -1,4 +1,4 @@
-# Dummy 0.22.0
+# Dummy 0.22.1
 
 Select two or more cards and choose Group to arrange a private fan. Tap a member to split the group, or push the group up and confirm Meld to play it immediately. You can also tap a member and choose Meld. Only a legal set can be exposed. The ↔ button separates all groups. Grouping stays on this device and survives a reload.
 

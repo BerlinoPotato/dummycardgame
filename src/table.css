@@ -967,7 +967,7 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  #table16 footer #who{background:none;color:white;min-width:26px}
  #table16 footer :is(#openTitle,#privateTitle,#who,#score,.moves) svg{width:13px;height:13px}
  #table16 footer #score svg{display:none}
- #table16 footer .moves button,#table16 footer #win16{color:white;background:transparent;box-shadow:none;border:0;padding:0;min-width:44px;font-size:12px}
+ #table16 footer .moves button,#table16 footer #win16{color:white;background:transparent;box-shadow:none;border:0;padding:0;min-width:44px;font-size:16px;font-weight:600;line-height:1.22}
  #table16 footer #win16,#table16 footer #action.primary{color:#ffdf8b}
  #table16 footer .moves button svg{width:15px;height:15px}
  #table16 footer #hand{grid-area:3/1/4/3;padding:4px 0 0;gap:3px 0}
@@ -1104,9 +1104,19 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
 #table16.pushing #publicArea{background:#e3ffdb38;border-radius:12px}
 .fanGhost.ghost{z-index:100;transform:none!important}
 .fanGhost *{pointer-events:none}
-#table16 footer .moves #groupHand{border-radius:22px;background:#dff0e5;color:#173f30;padding:3px 6px}
+/* Allow for rotated corners. Only the outer rack scrolls between exposed sets. */
+#table16 footer #mine .pack .strip{overflow:visible;padding:4px max(6px,calc(var(--zone)*.1));max-width:none}
+@media(orientation:landscape) and (max-height:450px){
+ #table16 footer #mine .pack .strip{padding:2px 4px}
+}
+#table16 footer #mine .pack .strip .card+.card{margin-left:calc(var(--zone)*-.66)}
+#table16 footer #mine .pack .strip .card{transform-origin:50% 65%}
+#table16 .north .pack .indexMark{transform-origin:center}
+#table16 footer .moves #groupHand{border-radius:22px;background:#dff0e5;color:#173f30;padding:3px 7px;white-space:nowrap}
 @media(orientation:portrait) and (max-width:600px){
- #table16 .moves:has(#groupHand) :is(#hint,#organize){display:none}
- #table16 footer .moves:has(#groupHand):has(#win16) button{min-width:clamp(36px,10.8vw,44px);padding-inline:2px}
- #table16 footer:has(#groupHand):has(#win16) #private #privateTitle{left:-22px}
+ #table16 .moves.grouping :is(#hint,#organize){display:none}
+ #table16 footer .moves.grouping button{min-width:38px}
+ #table16 footer .moves.grouping #action{min-width:max-content;padding-inline:5px}
+ #table16 footer:has(#groupHand) #private #privateTitle{left:-14px}
+ #table16 footer .moves.grouping:has(#win16) button{min-width:32px;padding-inline:2px}
 }
