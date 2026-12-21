@@ -1,0 +1,149 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
+const {randomUUID}=require('node:crypto')
+const {openRooms}=require('../server/rooms')
+const {listen}=require('../server/http')
+
+function fixture(t,file){
+ const key=randomUUID(),service=openRooms({key,file})
+ t.after(()=>service.close())
+ const host={admin:key}
+ function run(session,type,args={},now=1){
+  const {device,...reply}=service.dispatch(session,{type,...args},now)
+  if(device)session.device=device
+  return reply
+ }
+ function create(count=3,robots=0){
+  return run(host,'create',{count,robots,name:'Bee',title:'Friday'}).room
+ }
+ function edit(room,type,args={},session=host){
+  return run(session,type,{room:room.id,version:room.version,...args})
+ }
+ return {run,host,create,edit,service,key}
+}
+test('only fixture admin creates, only a seated device polls or edits',t=>{
+ const {run,create,edit,host}=fixture(t)
+ assert.throws(()=>run({},'create',{count:3,robots:2,name:'Bee',title:'Friday'}),/forbidden/)
+ const r=create()
+ assert.equal(run({admin:host.admin},'poll').room,null)
+ assert.throws(()=>edit(r,'seat',{seat:1,kind:'robot'},{}),/forbidden/)
+ assert.throws(()=>edit(r,'seat',{seat:0,kind:'robot'}))
+ assert.throws(()=>edit(r,'settings',{prices:{...r.prices,head:50}}))
+ assert.throws(()=>edit(r,'settings',{auto:'false'}))
+ assert.throws(()=>edit(r,'ready',{ready:true,room:'other'}))
+})
+test('reserved badge is scoped, expiring, replaceable and revokes previous ownership',t=>{
+ const {run,create,edit}=fixture(t),guest={}
+ const r=edit(create(),'seat',{seat:2,kind:'reserved',name:'Som'}).room
+ const {invite,room}=edit(r,'invite',{seat:2})
+ const {token}=invite
+ const preview=run({},'preview',{token}).room
+ assert.equal(preview.me,null)
+ assert.equal(preview.seats[2].name,'Som')
+ assert.throws(()=>run({},'join',{token},invite.expires),/invite/)
+ assert.throws(()=>run({},'join',{token,seat:1}),/invite/)
+ const joined=run(guest,'join',{code:invite.code,pin:invite.pin}).room
+ assert.equal(joined.me,2)
+ assert.throws(()=>edit(joined,'settings',{auto:true},guest),/forbidden/)
+ assert.throws(()=>run({},'join',{token}),/invite/)
+ const reissue=edit(joined,'invite',{seat:2})
+ assert.equal(run(guest,'poll').room,null)
+ assert.equal(run({},'join',{token:reissue.invite.token}).room.seats[2].name,'Som')
+ assert.throws(()=>edit(room,'ready',{ready:true}),/stale/)
+})
+test('guess limit applies across anonymous clients and expires',t=>{
+ const {run,create,edit}=fixture(t)
+ const {invite}=edit(create(),'invite',{seat:1})
+ const {code,pin}=invite
+ for(let i=0;i<5;i++)assert.throws(()=>run({},'preview',{code,pin:pin==='1234'?'1235':'1234'}),/invite/)
+ assert.throws(()=>run({},'preview',{code,pin}),/limit/)
+ assert.equal(run({},'preview',{code,pin},61000).room.title,'Friday')
+})
+test('room invite fills open seats once and changes clear consent',t=>{
+ const {run,create,edit}=fixture(t)
+ const {invite:{token},room}=edit(create(),'invite',{seat:1})
+ assert.throws(()=>run({},'join',{token,seat:1,name:' bee '}),/name/)
+ let r=edit(room,'ready',{ready:true}).room
+ r=run({},'join',{token,seat:1,name:'Som'}).room
+ assert.equal(r.seats[0].ready,false)
+ assert.throws(()=>run({},'join',{token,seat:1,name:'Mint'}))
+ r=run({},'join',{token,seat:2,name:'Mint'}).room
+ for(const patch of [{auto:true},{prices:{...r.prices,win:60}}]){
+  r=edit(r,'ready',{ready:true}).room
+  r=edit(r,'settings',patch).room
+  assert.equal(r.seats[0].ready,false)
+ }
+ r=edit(r,'seat',{seat:1,kind:'open'}).room
+ assert.throws(()=>run({},'join',{token,seat:1,name:'Nok'}))
+})
+for(const count of [3,4])for(let humans=1;humans<=count;humans++){
+ test(count+' seats, '+humans+' humans',t=>{
+  const {run,create,edit,host}=fixture(t),people=[host]
+  let r=create(count,count-humans)
+  assert.equal(r.seats.length,count)
+  assert.equal(r.prices.hold,count===3?0:100)
+  for(let seat=1;seat<humans;seat++){
+   const {invite}=edit(r,'invite',{seat})
+   people.push({})
+   r=run(people[seat],'join',{token:invite.token,seat,name:'Guest '+seat}).room
+  }
+  for(const person of people)r=edit(r,'ready',{ready:true},person).room
+  assert.ok(r.seats.every(s=>s.ready))
+  assert.equal(r.seats.filter(s=>s.kind==='human').length,humans)
+ })
+}
+test('restart keeps only device owner authorized, secrets absent from database',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rooms-')),file=path.join(dir,'rooms.db')
+ const {create,host,service,edit}=fixture(t,file)
+ const {invite}=edit(create(),'invite',{seat:1})
+ service.close()
+ for(const secret of [host.device,invite.token,host.admin])assert.ok(!fs.readFileSync(file).includes(secret))
+ const next=fixture(t,file)
+ t.after(()=>{fs.unlinkSync(file);fs.rmdirSync(dir)})
+ assert.equal(next.run(host,'poll').room.me,0)
+ assert.equal(next.run({},'join',{token:invite.token,name:'Som',seat:1}).room.me,1)
+})
+test('loopback JSON requires same origin, private cookie and one winner per vacancy',async t=>{
+ const {service,key}=fixture(t),server=await listen(service,0)
+ t.after(()=>server.close())
+ const origin='http://127.0.0.1:'+server.address().port
+ const post=(cmd,cookie='',source=origin)=>fetch(origin+'/api',{method:'POST',
+  headers:{origin:source,'content-type':'application/json',cookie},body:JSON.stringify(cmd)})
+ for(const url of ['/server/http.js','/.superpowers/admin','/src/rules.js'])assert.equal((await fetch(origin+url)).status,404)
+ assert.equal((await fetch(origin+'/')).status,200)
+ assert.equal((await post({type:'admin',key},'','https://invalid.example')).status,403)
+ const login=await post({type:'admin',key})
+ assert.match(login.headers.get('cache-control'),/no-store/)
+ const cookie=login.headers.get('set-cookie')
+ assert.ok(cookie.includes('HttpOnly')&&cookie.includes('SameSite=Strict'))
+ const created=await post({type:'create',name:'Bee',title:'Friday',count:3,robots:1},cookie.split(';')[0])
+ const body=await created.json()
+ assert.ok(!body.device)
+ const badge=await post({type:'invite',room:body.room.id,version:body.room.version,seat:1},created.headers.get('set-cookie').split(';')[0])
+ const {invite}=await badge.json()
+ const race=await Promise.all(['Som','Mint'].map(name=>post({type:'join',seat:1,name,token:invite.token})))
+ assert.equal(race.filter(r=>r.ok).length,1)
+})
+test('locked transfers require owner proof before revocation, previews never see game state',t=>{
+ const service=openRooms({key:'local',game:{
+  applyCommand(room,me,cmd){room.locked=true;room.version++},
+  viewFor(room,me){return {hand:['private-'+me]}}
+ }})
+ t.after(()=>service.close())
+ const host={admin:'local'}
+ const created=service.dispatch(host,{type:'create',name:'Bee',title:'Friday',count:3,robots:1})
+ host.device=created.device
+ const edit=(r,type,seat)=>service.dispatch(host,{type,room:r.id,version:r.version,seat})
+ const guest=service.dispatch({},{type:'join',token:edit(created.room,'invite',1).invite.token,name:'Som',seat:1})
+ const locked=edit(guest.room,'game').room
+ assert.deepEqual(locked.game.hand,['private-0'])
+ assert.throws(()=>edit(locked,'seat',1),/locked/)
+ const {token}=edit(locked,'invite',1).invite
+ assert.equal(service.dispatch({},{type:'preview',token}).room.game,undefined)
+ assert.throws(()=>service.dispatch({},{type:'join',token}),/invite/)
+ assert.equal(service.dispatch(guest,{type:'poll'}).room.me,1)
+ const replacement=service.dispatch({},{type:'join',token,recovery:guest.recovery})
+ assert.deepEqual(replacement.room.game.hand,['private-1'])
+ assert.equal(service.dispatch(guest,{type:'poll'}).room,null)
+})
