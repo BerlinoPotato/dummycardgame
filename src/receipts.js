@@ -199,6 +199,7 @@ function receipt(d,r,names,back,seat=r.winners[0]){
  if(back)button(t('Back','กลับ'),back,controls)
  else{
   setupReceiptActions(d,controls)
+  if(d===el('results'))addTableButton(d,d.querySelector('h2'))
   button(t('History','ประวัติ'),()=>tableHistory(d,()=>tableResults()),controls).id='history'
   button(t('Next hand','ตาถัดไป'),()=>{d.close();d.replaceChildren();begin(state)},controls,'primary').id='next'
  }

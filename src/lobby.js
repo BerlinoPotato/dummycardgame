@@ -179,10 +179,13 @@ const Lobby=(()=>{
   g.away.forEach((_,i)=>{el('presence'+i).textContent=presence(g,i)})
  }
  function home(){
+  // Room rules can also return here directly from the score sheet.
+  if(finalView)leaveFinalView()
   const r=Room.current,g=r?.game
   const focus=box().contains(document.activeElement)&&document.activeElement.id
   const bar=sheet(r?.title||t('Play Together','เล่นด้วยกัน'),null)
   language()
+  if(g&&r.awaitingReady)addTableButton(box(),bar)
   if(g&&!r.awaitingReady)action('resumeTable',t('Close','ปิด'),()=>box().close(),bar)
   action('solo',t('Solo','เล่นคนเดียว'),solo)
   if(!r)return entry()

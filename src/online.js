@@ -135,6 +135,11 @@ const Room=(()=>{
    if(v?.away.some((away,i)=>away!==old.away[i]))Lobby.refreshPresence(v)
    status();return
   }
+  // Ready changes update current for the summary, but don't interrupt pile or set inspection.
+  if(finalView&&r?.awaitingReady&&prev?.id===r.id&&prev.me===r.me&&old?.round===v?.round){
+   status();return
+  }
+  leaveFinalView()
   resetInput()
   if(!v){
    main.style.visibility='hidden'

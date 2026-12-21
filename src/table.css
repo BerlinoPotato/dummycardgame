@@ -1064,6 +1064,14 @@ body.readable #confirm.discardOnly button{
  font-size:clamp(20px,5.6vw,24px);font-weight:600;border-radius:999px;background:#e2ebe4;color:#173b32
 }
 body.readable #confirm.discardOnly #ok{min-width:0;background:#296747;color:white}
+#results>h2:has(#seeTable){display:flex;align-items:center;justify-content:space-between;gap:4px;overflow-wrap:anywhere}
+#table16 header:has(#seeResult) h1{display:none}
+body.readable #seeTable,body.readable #seeResult{
+ flex:none;min-height:44px;padding:6px 11px;border-radius:22px;color:#174935;background:#e2efe5;
+ font-size:16px;font-weight:600;white-space:nowrap;pointer-events:auto
+}
+body.readable #seeResult{font-size:15px;padding:5px 9px}
+#room #seeTable{margin:0}
 @media(max-height:450px){
  body.readable #confirm.discardOnly button{min-height:48px}
 }

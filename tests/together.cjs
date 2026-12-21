@@ -248,6 +248,26 @@ async function test(){
    assert.match(summary,/Who pays whom/)
    assert.match(summary,/Bee pays Som/)
   }
+  assert.equal(await g.locator('#room #seeTable').count(),1)
+  await g.click('#seeTable')
+  assert(await g.isVisible('#seeResult'))
+  assert(await h.isVisible('.settlement'))
+  assert(!await g.evaluate(()=>Room.current.seats[1].ready))
+  await g.click('#expandPile')
+  assert.equal(await g.locator('#zoom .largeCards .card').count(),1)
+  await h.click('#ready')
+  await g.waitForFunction(()=>Room.current.seats[0].ready)
+  assert(await g.isVisible('#zoom'))
+  await g.click('#zoom .closeSets')
+  await g.click('#seeResult')
+  assert(await g.isVisible('.settlement'))
+  await g.click('#seeTable')
+  await g.click('#score')
+  await g.click('#zoom > button')
+  assert(await g.isVisible('.settlement'))
+  assert.equal(await g.locator('#seeResult').count(),0)
+  await h.click('#ready')
+  await g.waitForFunction(()=>!Room.current.seats[0].ready)
   // Render the minimal room projection alongside a historical pickup assist.
   if(n===3)for(const locale of ['en','th']){
    const rows=await g.evaluate(lang=>{
@@ -270,9 +290,11 @@ async function test(){
    assert.match(rows[3],locale==='en'?/Bee discarded to Som for the win\s*Bee pays Mint/:/Bee ทิ้งให้Somน็อค\s*Bee จ่ายให้Mint/)
   }
   await readyAll(pages)
+  await g.click('#seeTable')
   if(n===3)await o.goto('about:blank')
   await h.click('#dealRoom')
   await g.waitForFunction(()=>state.round===2)
+  assert(!await g.isVisible('#seeResult'))
   if(n===3){
    await h.waitForSelector('#robot')
    const deadline=await h.evaluate(()=>Room.current.game.deadline)

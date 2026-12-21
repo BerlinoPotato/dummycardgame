@@ -70,8 +70,46 @@ function selectedMove(){
  if(choice)return choice
  return moves().find(a=>a.type==='knock'||a.type==='meld'&&same(a.cards,selected))
 }
+// Reviewing a hand is local to this seat. Never persist it as a game action.
+let finalView=null
+function leaveFinalView(){
+ finalView=null
+ el('seeResult')?.remove()
+}
+function addTableButton(d,header){
+ const open=button(t('Table','ดูโต๊ะ'),()=>{
+  if(state.phase!=='end')return
+  const receipt=d.querySelector('#receipt')
+  finalView={state,locale:data.locale,scroll:d.scrollTop,body:receipt?.scrollTop}
+  d.close()
+  const back=button(t('Summary','สรุปผล'),returnToSummary,main.querySelector('header>div'))
+  back.id='seeResult'
+  back.focus({preventScroll:true})
+ },header)
+ open.id='seeTable'
+}
+function returnToSummary(){
+ const previous=finalView
+ if(!previous||previous.state!==state)return
+ leaveFinalView()
+ const d=el(Room.active?'room':'results')
+ if(Room.active)Lobby.home()
+ else{
+  // Reuse the receipt DOM, including player selection and expanded rows.
+  d.showModal()
+  if(previous.locale!==data.locale&&state.prices){
+   const i=[...d.querySelectorAll('.people button')].findIndex(b=>b.getAttribute('aria-pressed')==='true')
+   receipt(d,data.history[state.round-1]||R.scoring.receipt(state),tableSeats.map(name),null,i<0?0:i)
+  }
+ }
+ d.querySelector('#seeTable')?.focus({preventScroll:true})
+ d.scrollTop=previous.scroll
+ if(previous.body!==undefined)d.querySelector('#receipt').scrollTop=previous.body
+}
 function render(){
  const s=state,live=human(),draw=s.phase==='pick',end=s.phase==='end',a=selectedMove()
+ if(finalView&&(!end||finalView.state!==s))leaveFinalView()
+ if(finalView)el('seeResult').textContent=t('Summary','สรุปผล')
  document.documentElement.lang=data.locale
  el('meta').textContent=t('Hand ','ตาที่ ')+s.round+(s.prices?' · ':' / 4 · ')+t('Solo','เล่นคนเดียว')
  el('lang').textContent=t('ไทย','EN');el('menu').textContent=t('Game','เกม')
@@ -96,7 +134,7 @@ function render(){
  else if(live&&a?.type==='knock')line=t('Discard face down to WIN.','คว่ำไพ่ใบสุดท้ายเพื่อ WIN')
  else if(live&&selected.length>1&&!a)line=t('Select equal ranks or a suited run. Keep a discard.','เลือกตองหรือเรียงดอกเดียวกัน และเหลือไพ่ทิ้ง')
  else if(live&&options.length&&selected.length&&!choice)line=t('Tap a group to add, or discard.','แตะชุดเพื่อฝาก หรือทิ้งไพ่')
- el('status').textContent=line
+ el('status').textContent=end?t('Hand complete','จบตา'):line
  const single=!draw&&selected.length===1
  el('hint').hidden=el('action').hidden=!live
  el('hint').textContent=selected.length||pick>=0||choice?t('Clear','ยกเลิก'):t('Suggest','แนะนำ')
@@ -140,7 +178,7 @@ function render(){
  offerFinish()
  if(phone.matches)sizeHand()
  if(Room.active)Room.controls()
- else if(end&&!el('results').open)results()
+ else if(end&&!finalView&&!el('results').open)results()
  showPair()
 }
 function showPair(){
@@ -278,6 +316,7 @@ function results(){
  d.innerHTML='<h2></h2>'+standings()+
  '<div class="buttons"><button id="next" class="primary">'+(final?t('New match','เกมใหม่'):t('Next hand','ตาถัดไป'))+'</button></div>'
  showResults(d,final)
+ addTableButton(d,d.querySelector('h2'))
  d.oncancel=e=>e.preventDefault()
  el('next').onclick=()=>{
   d.close();begin(final?null:state)
@@ -287,11 +326,12 @@ function results(){
 el('lang').onclick=()=>{data.locale=t('th','en');notice='';persist();render()}
 el('panel').onclose=schedule
 el('menu').onclick=()=>{
+ if(finalView&&Room.active)return returnToSummary()
  if(Room.active)return Lobby.home()
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
- d.innerHTML='<h2>Dummy · 0.20.1</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.21.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','เกิดด้วยไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  (state.prices?t('First out wins. Highest card score wins if the stock runs out.','ไพ่หมดก่อนชนะ ถ้ากองจั่วหมดให้ใช้คะแนนไพ่สูงสุด'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>'+
  ['2♣','Q♠'].map(c=>spetoName(c)+c).join(' ')+' = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
@@ -798,14 +838,14 @@ function privateUI(){
  }
  el('privateTitle').textContent=t('Private','ส่วนตัว')+(aside.length?' · '+aside.length:'')
  el('empty').textContent=aside.length?'':t('Drop cards here','วางไพ่ที่นี่')
- el('empty').hidden=!!aside.length
+ el('empty').hidden=!!aside.length||state.phase==='end'
  const items=selected.filter(c=>state.hands[0].includes(c)&&!aside.includes(c))
  if(state.phase!=='end'&&items.length&&pick===-1&&items.length===selected.length){
   el('sideButton').hidden=false
   el('sideButton').textContent=t('Set aside','แยกไพ่')
   el('sideButton').onclick=()=>setAside(items)
  }
- if(el('hand').childElementCount===0&&aside.length)el('hand').innerHTML='<small>'+t('Drag here to return cards','ลากมาที่นี่เพื่อคืนไพ่')+'</small>'
+ if(state.phase!=='end'&&el('hand').childElementCount===0&&aside.length)el('hand').innerHTML='<small>'+t('Drag here to return cards','ลากมาที่นี่เพื่อคืนไพ่')+'</small>'
 
  if(human()&&state.phase==='pick'&&selected.length&&!choice){el('action').disabled=true}
  showTurn()

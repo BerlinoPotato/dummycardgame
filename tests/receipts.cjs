@@ -85,6 +85,23 @@ async function check(){
  assert.match(await p.innerText('#receipt .balance'),/ต้องจ่าย ฿/)
  assert.equal(await p.locator('.balance b:last-child').evaluate(e=>getComputedStyle(e).color),'rgb(175, 35, 42)')
  assert.match(await p.innerText('#receipt'),/Pim จ่ายให้คุณ/)
+ assert.equal(await p.locator('#seeTable').count(),1)
+ await p.tap('#receiptDetails')
+ const finished=await p.evaluate(()=>{
+  el('receipt').scrollTop=50
+  return {cards:JSON.stringify(state),history:JSON.stringify(data.history),scroll:el('receipt').scrollTop}
+ })
+ await p.tap('#seeTable')
+ assert.equal(await p.innerText('#seeResult'),'สรุปผล')
+ assert(!await p.isVisible('#results'))
+ assert(await p.isDisabled('#cards .back'))
+ await p.tap('#openTitle')
+ assert.equal(await p.locator('#zoom .fullSet').count(),await p.evaluate(()=>state.groups.length))
+ await p.tap('#zoom .closeSets')
+ await p.tap('#seeResult')
+ assert.equal(await p.innerText('#receipt .people [aria-pressed=true]'),'Pim')
+ assert.equal(await p.getAttribute('#receiptDetails','aria-expanded'),'true')
+ assert.deepEqual(await p.evaluate(()=>({cards:JSON.stringify(state),history:JSON.stringify(data.history),scroll:el('receipt').scrollTop})),finished)
  await p.locator('#receipt .people button').first().tap()
  const original=await p.evaluate(()=>data.history)
  await p.evaluate(()=>{
@@ -187,6 +204,7 @@ async function check(){
  await p.setViewportSize({width:390,height:844})
  assert.deepEqual(await p.evaluate(()=>data.history),original)
  await click('history');await click('hand1');await click('next')
+ assert(!await p.isVisible('#seeResult'))
  assert.deepEqual(await p.evaluate(()=>[state.round,data.history.length]),[2,1])
  await click('menu');await click('restart');await click('restart')
  await click('startTable');await click('drawNow')
@@ -195,6 +213,25 @@ async function check(){
  assert.equal(await p.evaluate(()=>data.archives[0].history.length),1)
  await click('menu');await click('history');await click('archive0')
  assert(await p.isVisible('#hand1'));assert.deepEqual(errors,[])
+ const last=await p.evaluate(()=>{
+  el('panel').close();clearTimeout(timer);clear();botLine=null
+  state=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
+  state.discard.push(...state.stock.splice(1))
+  state=R.apply(state,{type:'draw'})
+  state=R.apply(state,{type:'discard',card:state.hands[0][0]})
+  data.history=[R.scoring.receipt(state)]
+  aside=[];bundles=[];link={};render()
+  return state
+ })
+ assert.equal(last.stock.length,0)
+ await click('seeTable')
+ assert.equal(await p.locator('#hand button,#shelf button,#cards [data-card]').count(),0)
+ await click('expandPile')
+ assert.deepEqual(await p.locator('#zoom .largeCards .card').evaluateAll(cs=>cs.map(c=>c.ariaLabel.split(' ')[0])),last.discard)
+ await click('zoom .closeSets')
+ await click('seeResult')
+ assert.deepEqual(await p.evaluate(()=>state),last)
+ assert.deepEqual(errors,[])
  console.log('PASS setup, locked rates, cancel, dark receipt, reload, archive and mobile layout')
  }finally{await browser.close()}
 }

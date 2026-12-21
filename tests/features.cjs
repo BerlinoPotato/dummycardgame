@@ -60,6 +60,10 @@ async function test(){
  assert.deepEqual(await p.locator('#steps12 li strong').allInnerTexts(),['Mali','Bee','Kit','พิม'])
  await p.click('#results .buttons button:first-child')
  assert(await p.isVisible('#results table'))
+ assert.equal(await p.locator('#seeTable').count(),1)
+ await p.click('#seeTable')
+ await p.click('#seeResult')
+ assert(await p.isVisible('#results table'))
  await p.evaluate(()=>{el('results').close();state.totals[0]=260;results()})
  assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#steps12 li')].map(b=>b.dataset.rank)),['1','1','3','4'])
  await p.evaluate(()=>{
