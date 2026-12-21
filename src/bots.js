@@ -113,6 +113,13 @@ const choose=((R)=>{
   return score
  }
 
+ function pairAdvice(v,legal=R.legal(v)){
+  // Only the owner's cards and legal pickups are known. Don't assume a future draw.
+  const usable=new Set(R.groups(v.hand).flat())
+  for(const move of legal)if(move.type==='take')for(const card of move.cards)usable.add(card)
+  const missing=['2♣','Q♠'].filter(c=>!usable.has(c)).length
+  return {missing,show:v.prices.reveal>0&&v.prices.reveal>=missing*v.prices.publicSpeto}
+ }
  function choose(v){
   const legal=R.legal(v)
   if(legal.length<=1)return legal[0]
@@ -120,7 +127,7 @@ const choose=((R)=>{
    const plan=finish(v)
    if(plan)return plan.steps[0]
   }
-  if(v.canReveal&&v.prices.reveal)return legal.find(m=>m.type==='reveal')
+  if(v.canReveal&&pairAdvice(v,legal).show)return legal.find(m=>m.type==='reveal')
   let best=v.phase==='pick'?{score:0,move:legal[0]}:discard(v)
   for(const move of legal){
    if(!move.cards&&move.type!=='add')continue
@@ -133,6 +140,7 @@ const choose=((R)=>{
   return best.move
  }
  choose.risks=risks
+ choose.pairAdvice=pairAdvice
  return choose
 })(typeof module==='undefined'?Rules:require('./rules'))
 if(typeof module!=='undefined')module.exports=choose

@@ -28,7 +28,7 @@ function persist(){
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
  if(Room.active)return Room.save()
  if(aliases.some(Boolean)||data.aliases)data.aliases=aliases
- data.state=state;data.side={aside,bundles,link};data.sound=sound
+ data.state=state;data.side={aside,bundles,link,pairPassed};data.sound=sound
  saved=Session.save(store,data)
 }
 function clear(){
@@ -183,16 +183,22 @@ function render(){
  if(Room.active)Room.controls()
  else if(end&&!finalView&&!el('results').open)results()
  showPair()
+ if(!reveal.hidden)queueMicrotask(offerPair)
+ else if(!R.view(s,0).canReveal)pairPassed=false
 }
+function offerPair(){
+ if(pairPassed||!human()||main.inert||!R.view(state,0).canReveal||document.querySelector('dialog[open]'))return
+ ask({type:'reveal'})
+}
+el('room').addEventListener('close',offerPair)
 function showPair(){
  el('shownPair')?.remove()
  const shown=R.view(state,0).revealed
  if(!shown)return
- const tag=document.createElement('small')
+ const tag=document.createElement('div')
  tag.id='shownPair'
- tag.textContent=name(shown.seat)+t(' showed ',' โชว์ ')+shown.cards.join(' ')
- if(phone.matches)el('cards').before(tag)
- else el('status').prepend(tag)
+ tag.innerHTML='<span>'+name(shown.seat)+t(' showed',' โชว์')+'</span>'+face('Q♠',false)+face('2♣',false)
+ el('cards').parentElement.prepend(tag)
 }
 function claim(c){
  const index=state.discard.indexOf(c)
@@ -334,7 +340,7 @@ el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
- d.innerHTML='<h2>Dummy · 0.21.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.22.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','เกิดด้วยไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  (state.prices?t('First out wins. Highest card score wins if the stock runs out.','ไพ่หมดก่อนชนะ ถ้ากองจั่วหมดให้ใช้คะแนนไพ่สูงสุด'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>'+
  ['2♣','Q♠'].map(c=>spetoName(c)+c).join(' ')+' = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
@@ -547,6 +553,7 @@ function slot(x,c,y){
 }
 
 let aside=data.side?.aside||[],bundles=data.side?.bundles||[],link=data.side?.link||{},botLine=null
+let pairPassed=data.side?.pairPassed===true
 function forget(c){
  aside=aside.filter(x=>x!==c);delete link[c]
  for(const bundle of bundles.filter(b=>b.includes(c))){
@@ -593,6 +600,7 @@ function closeDiscard(){
 function confirmDiscard(action){
  const d=el('confirm'),base=state
  if(d.open)d.close()
+ d.oncancel=null
  d.className='discardOnly'
  d.innerHTML='<span hidden id="prompt">'+t('Discard ','ทิ้ง ')+action.card+'?</span>'
  const cancel=button(t('Keep','ไม่ทิ้ง'),closeDiscard,d)
@@ -619,7 +627,8 @@ document.addEventListener('keydown',e=>{
 })
 function dialog(title,body){
  const d=el('confirm')
- d.classList.remove('review')
+ d.classList.remove('review','askPair')
+ d.oncancel=null
  d.innerHTML='<h2 id="prompt">'+title+'</h2>'+body+'<div class="targetList"></div><div class="buttons"></div>'
  const controls=d.querySelector('.buttons'),list=d.querySelector('.targetList')
  const cancel=button(t('Cancel','ยกเลิก'),()=>d.close(),controls)
@@ -757,9 +766,26 @@ function reviewTurn(action,plan=[],paths=null){
 function ask(a){
  let title='',body='',label='',options=null
  if(a.type==='reveal'){
-  title=t('Show both Spetos?','โชว์สเปโตคู่?')
-  body=mini(['2♣','Q♠'],'single')+'<p>'+t('Everyone sees both cards. Keep them in hand and stay dark.','ทุกคนจะเห็นไพ่ทั้งสองใบ ไพ่ยังอยู่ในมือและยังมืดอยู่')+'</p><p>฿'+state.prices.reveal+t(' each',' ต่อคน')+' × '+(state.hands.length-1)+'</p>'
-  label=t('Show','โชว์')
+  const base=state,v=R.view(state,0)
+  if(!human()||!v.canReveal)return
+  const {missing,show}=choose.pairAdvice(v),rate=v.prices.reveal,n=v.counts.length-1
+  const reason=!rate?t('There is no bonus.','ไม่มีรางวัล เก็บไพ่ไว้เป็นความลับดีกว่า'):
+   !missing?t('Both cards have a group available.','ทั้งสองใบมีชุดรองรับแล้ว'):
+   show?t('The bonus is worth revealing your cards.','รางวัลคุ้ม แม้คู่แข่งจะรู้ไพ่สองใบ'):
+   t('Opponents may hold back cards you need.','ยังรอไพ่เข้าชุด โชว์แล้วคู่แข่งอาจเลี่ยงทิ้งให้')
+  const {d,controls}=dialog(t('Show both Spetos?','โชว์สเปโตคู่ไหม?'),mini(['Q♠','2♣'],'single')+
+   '<div class="pairPay">'+t('Get','รับ')+' ฿'+rate*n+' <small>฿'+rate+' × '+n+t(' players',' คน')+'</small></div>'+
+   '<p class="pairAdvice"><b>'+(show?t('Suggested · Show','แนะนำให้โชว์'):t('Suggested · Keep private','แนะนำให้เก็บไว้'))+'</b><br>'+reason+'</p>'+
+   '<p class="rule">'+t('Everyone sees both cards. Keep them in hand and stay dark.','ทุกคนจะเห็นไพ่ทั้งสองใบ<br>ไพ่ยังอยู่ในมือและยังมืดอยู่')+'</p>')
+  d.classList.add('askPair')
+  el('cancel').textContent=t('Keep private','ไม่โชว์')
+  d.oncancel=el('cancel').onclick=()=>{pairPassed=true;persist();d.close()}
+  const yes=button(t('Show','โชว์'),()=>{
+   if(!d.open||!yes.isConnected||state!==base||!human()||!R.view(state,0).canReveal)return
+   yes.disabled=true;d.close();commitMove(a)
+  },controls,'primary')
+  yes.id='ok'
+  return
  }else if(a.type==='take'){
   title=t('Take these cards?','เก็บไพ่เหล่านี้?')
   body=mini(state.discard.slice(a.index),'pickup')+'<p>'+t('Group to expose','ชุดที่จะเกิด')+'</p>'
@@ -892,6 +918,7 @@ function finishDeal(){
 }
 el('skipDeal').onclick=finishDeal
 async function beginDeal(){
+ pairPassed=false
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches
  lastSeat=instant?-1:state.seat
  persist();render()

@@ -1,4 +1,4 @@
-# Dummy 0.21.0
+# Dummy 0.22.0
 
 ## Play Together on this computer
 
@@ -34,6 +34,8 @@ Bots use visible cards and hand counts to assess discard risk. A winning pickup 
 If dealt both Spetos, you may show them once before your first draw or pickup for ฿100 per opponent by default. Both stay in hand and you stay dark. Public play still earns separate awards. Saved tables and archives keep their original rates.
 
 After a hand, choose Table (ดูโต๊ะ) to inspect your remaining cards, the exposed sets and the discard pile. Summary (สรุปผล) returns to the results. In Play Together each player can review independently until the next deal. Reviewing leaves readiness unchanged.
+
+On your first turn with Q♠ and 2♣, decide privately whether to show them before drawing or taking. The optional bonus is paid once. A reminder stays on the table for the hand. Robots and private advice favor a positive reward that covers the public Speto rate for each card without an available group.
 
 Before the opening draw choose Thai or English, edit prices and decide whether separate fines stack. For ตีโง่, choose Winner (default) or All others (จ่ายรอบวง). The discarder pays the amount to each selected recipient, including the winner. Normal win payments stay separate. Zero disables a price and 1 disables a multiplier. The Game menu shows locked rules and session history. A confirmed new session archives completed hands when the next deal starts. History is local and subject to browser storage limits. Unreadable saves stay intact in their original slot.
 

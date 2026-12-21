@@ -329,9 +329,12 @@ async function test(){
    await o.waitForFunction(()=>human()&&state.phase==='pick'&&!Room.current.game.covered[2])
   }
   if(n===4){
-   await o.click('#reveal');await o.click('#ok')
+   await o.waitForSelector('#confirm .pairAdvice')
+   assert.equal(await h.locator('#shownPair,.pairAdvice').count(),0)
+   await o.click('#ok')
    for(const [i,p] of pages.entries()){
     await p.waitForSelector('#shownPair')
+    assert.equal(await p.locator('#shownPair .card').count(),2)
     assert.equal(await p.evaluate(()=>state.revealed.seat),2-i)
     assert.match(await p.innerText('#shownPair'),/Mint/)
    }

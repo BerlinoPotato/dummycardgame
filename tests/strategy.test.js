@@ -45,6 +45,16 @@ test('prioritize paid Speto melds and show the pair only for a reward',()=>{
  a.equal(choose({...pick,prices:{...prices,reveal:0}}).type,'draw')
 })
 
+test('pair advice weighs the guaranteed reward against unfinished groups',()=>{
+ const pick=(h,d='7♥',reveal=25)=>play(h,d,{phase:'pick',canReveal:true,prices:{...prices,reveal}})
+ const weak='2♣ 3♣ 8♦ 9♥ J♠ Q♠ 6♦'
+ a.notEqual(choose(pick(weak)).type,'reveal')
+ a.equal(choose(pick(weak,'7♥',100)).type,'reveal')
+ const ready='2♣ 3♣ 4♣ Q♠ Q♥ Q♦ 8♦'
+ a.equal(choose(pick(ready)).type,'reveal')
+ a.notEqual(choose(pick(ready,'7♥',0)).type,'reveal')
+ a.equal(choose(pick('2♣ 3♣ 5♦ Q♠ Q♥ Q♦ 8♦','4♣')).type,'reveal')
+})
 test('winning plans expose the paid Speto and still knock',()=>{
  const v=play('Q♠ J♠ 10♠ 9♠')
  a.deepEqual(choose(v),{type:'meld',cards:['10♠','J♠','Q♠']})
