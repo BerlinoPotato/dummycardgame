@@ -109,7 +109,7 @@ function render(){
  }
  el('action').onclick=()=>perform(a||{type:'discard',card:selected[0]})
  document.querySelector('.back').onclick=()=>perform({type:'draw'})
- document.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{
+ main.querySelectorAll('#cards [data-card],#hand [data-card]').forEach(b=>b.onclick=()=>{
   const c=b.dataset.card;cue('select')
   if(b.parentNode.id==='cards')claim(c)
   else{

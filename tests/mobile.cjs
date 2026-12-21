@@ -28,6 +28,7 @@ async function test(){
   for(const locale of ['en','th']){
    await sample(locale)
    assert(await p.isVisible('#expandPile'),'Missing enlarged pile')
+   assert(await p.evaluate(()=>[...document.querySelectorAll('.seat,#shelf .card')].every(e=>e.offsetWidth>=44&&e.offsetHeight>=44)),width+' seat and private targets')
    assert(await p.evaluate(()=>{
     const box=id=>el(id).getBoundingClientRect()
     return box('seat2').right<=box('cards').left+2&&box('seat0').left>=box('cards').right-2&&
@@ -45,13 +46,21 @@ async function test(){
    await tap('.back')
    assert(await p.evaluate(()=>el('hand').getBoundingClientRect().bottom<=innerHeight+1&&
     [...document.querySelectorAll('.seat b')].every(b=>b.scrollWidth<=b.clientWidth+1)),width+' post-draw fit')
+   await p.evaluate(()=>{state.discard.push(...state.stock.splice(0,7));render()})
+   assert(await p.evaluate(()=>el('hand').getBoundingClientRect().bottom<=innerHeight+1),width+' crowded post-draw fit')
   }
   console.log(width,'portrait passed')
  }
  await sample()
  await p.evaluate(()=>{state.discard=state.discard.concat(state.stock.splice(0,7));render()})
  await tap('#expandPile');assert.equal(await p.locator('#zoom .card').count(),16)
- await tap('#zoom .closeSets')
+ await p.setViewportSize({width:844,height:390})
+ await p.waitForFunction(()=>el('expandPile').hidden)
+ await tap('#zoom [data-card="7♠"]')
+ assert(await p.isVisible('#confirm'),'rotation preserves pickup')
+ assert.deepEqual(await p.locator('#confirm .pickup .card').evaluateAll(a=>a.map(c=>c.ariaLabel)),await p.evaluate(()=>state.discard.slice(7)))
+ await tap('#cancel')
+ await p.setViewportSize({width:430,height:932})
  await sample()
  await p.evaluate(()=>{state=R.deal(R.deck);aside=[];clear();render()})
  assert(await p.evaluate(()=>el('hand').firstChild.offsetWidth>=80),'use available height for seven cards')

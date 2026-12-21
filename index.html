@@ -867,7 +867,7 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  #table16 .west{grid-area:2/1}
  #table16 .east{grid-area:2/3}
  #table16 .north{grid-area:1/1/2/4;width:65%;justify-self:center;min-height:45px}
- #table16 .station .seat{display:flex;align-items:center;justify-content:center;background:none;box-shadow:none;min-height:36px;cursor:pointer;width:100%;max-width:100%;border:0}
+ #table16 .station .seat{display:flex;align-items:center;justify-content:center;background:none;box-shadow:none;min-height:44px;cursor:pointer;width:100%;max-width:100%;border:0}
  #table16 .seat>div{min-width:0;max-width:100%}
  #table16 .seat>div b{max-width:100%;padding-inline:4px}
  #table16 #turn:not([hidden]),#table16 #announce:not([hidden]){bottom:auto;height:auto}
@@ -890,7 +890,7 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  #table16 #cards>*{position:relative;width:calc(100% + var(--over));max-width:21vw;min-width:0;min-height:0;padding:0;height:auto;margin:0!important;box-shadow:-1px -1px 4px #15271c42;z-index:auto;align-self:start;aspect-ratio:5/7}
  #table16 #cards>*:nth-child(n+5){margin-top:calc(-1 * min(4vw,2dvh))!important}
  #table16 #cards.crowded>.card:nth-last-child(n+10){display:none}
- #table16 #cards.crowded>.card:nth-last-child(-n+9){margin-top:0!important}
+ #table16 #cards.crowded>.card:nth-last-child(-n+9):nth-last-child(n+7){margin-top:0!important}
  #table16 #cards .back strong{top:35%;bottom:auto;left:2px;font-size:16px}
  #table16 #expandPile,#table16 #openTitle,#table16 #privateTitle,#table16 #score,#table16 #who{display:flex;align-items:center;justify-content:center;gap:4px;font-size:15px;line-height:1.1;min-width:44px;min-height:44px;background:none;box-shadow:none;padding:0;margin:0;color:white;cursor:pointer}
  #table16 :is(#expandPile,#openTitle,#privateTitle,#score,#who,.moves) svg{width:17px;height:17px;flex:none}
@@ -908,6 +908,7 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  #table16 footer #mine .pack{flex:none;padding:0;max-width:none}
  #table16 footer #mine .pack small,#table16 footer #shelf .card span{display:none}
  #table16 footer #shelf .card,#table16 footer #mine .card{width:var(--zone);flex:none}
+ #table16 footer #shelf .card,#table16 footer #mine .pack{min-width:44px;min-height:44px}
  #table16 footer #openEmpty,#table16 footer #empty{font-size:13px}
  #table16 footer .line{grid-area:2/1;flex-direction:row;align-items:center;justify-content:flex-start;gap:3px;padding:0;min-width:0}
  #table16 footer #who{color:#17382f;background:#ffe098;min-height:26px;border-radius:15px;cursor:default}
@@ -932,7 +933,6 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  #table16 .north .pack{gap:1px;padding-inline:4px}
  #table16 .north .indexMark{height:24px}
  #table16 #cards>*:nth-child(n+5){margin-top:-17px!important}
- #table16 #cards.crowded>.card:nth-last-child(-n+9){margin-top:0!important}
 }
 </style>
 <!-- Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)
@@ -2017,7 +2017,7 @@ function render(){
  }
  el('action').onclick=()=>perform(a||{type:'discard',card:selected[0]})
  document.querySelector('.back').onclick=()=>perform({type:'draw'})
- document.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{
+ main.querySelectorAll('#cards [data-card],#hand [data-card]').forEach(b=>b.onclick=()=>{
   const c=b.dataset.card;cue('select')
   if(b.parentNode.id==='cards')claim(c)
   else{
