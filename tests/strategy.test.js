@@ -114,6 +114,32 @@ test('avoid giving a one-card player a pickup with one spare pile card',()=>{
  a.notEqual(choose(v).card,'A♠')
 })
 
+for(const [special,pile,win,safe] of [
+ ['Q♠','K♠ 9♣','A♠','K♥'],['2♣','3♣ 9♦','4♣','3♥']
+])test('only the known last '+special+' can complete a pickup',()=>{
+ const v=play(win+' '+safe,pile,{counts:[2,1,7],spetoPickups:{[special]:1}})
+ a.deepEqual(choose(v),{type:'discard',card:safe})
+ a.equal(choose.risks(v,win).close,true)
+ a.equal(choose.risks(v,safe).feed,0)
+})
+
+test('an old reveal no longer identifies the last card after the queen leaves',()=>{
+ const v=play('A♠ K♥','K♠ 9♣',{counts:[2,1,7],revealed:{seat:1,cards:['Q♠','2♣']},
+  groups:[group('2♣ 2♥ 2♦')]})
+ a.equal(choose.risks(v,'K♥').close,false)
+ for(const change of [{groups:[...v.groups,group('Q♠ Q♥ Q♦')]},
+  {head:'Q♠',discard:['Q♠',...v.discard]},{spetoPickups:{'Q♠':2}},{hand:['Q♠','K♥']}]){
+  a.equal(choose.risks({...v,...change},'K♥').close,true)
+ }
+ a.equal(choose.risks({...v,discard:['K♠','K♦','9♣']},'K♥').full,true)
+})
+
+test('a separate Head pickup does not turn a speculative closing set into a Head finish',()=>{
+ const v=play('7♥ 5♦','5♥ 5♠ 7♣ 9♦',{counts:[2,1,7]})
+ // 7♥ can close with 7♣ or assist the deeper Head. Only 5♦ incurs a full fine.
+ a.deepEqual(choose(v),{type:'discard',card:'7♥'})
+})
+
 const own=cards=>({...group(cards),owners:cards.split(' ').map(()=>0),opener:0})
 for(const [run,bridge,end,extended,blocked] of [
  ['7♠ 8♠ 9♠','10♠','J♠','7♠ 8♠ 9♠ 10♠','Q♠ Q♥ Q♦'],

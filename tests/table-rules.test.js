@@ -71,6 +71,19 @@ for(const [count,shares] of [[3,100],[4,150]]){
   a.equal(r.net.reduce((n,v)=>n+v),0)
  })
 }
+for(const [run,card] of [[['9♠','10♠','J♠'],'Q♠'],[['3♣','4♣','5♣'],'2♣']]){
+ test('an original meld ending beside '+card+' leaves ordinary shares on a later link',()=>{
+  let s=shared(3)
+  s.phase='play';s.turn=1;s.head='A♦';s.discard=[s.head]
+  s.groups=[group(['6♥','7♥','8♥'],1)]
+  s.hands=[[...run,'9♦','10♦'],[card,'K♥'],['J♥']]
+  s.stock=['K♦','K♣']
+  s=play(play(play(s,'meld'),'discard','9♦'),'draw')
+  const r=R.scoring.receipt(play(s,'add',card))
+  a.deepEqual(r.transfers.map(e=>[e.kind,e.from,e.to,e.cover,e.amount]),
+   [['publicSpeto',0,1,null,50],['publicSpeto',2,1,null,50]])
+ })
+}
 test('two pending runs stay independent when one Speto goes to a set',()=>{
  let s=shared()
  s.phase='play';s.turn=1;s.head='A♦';s.discard=[s.head]

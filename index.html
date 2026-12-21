@@ -1624,27 +1624,35 @@ const choose=((R)=>{
   const unavailable=new Set([...v.hand,...v.groups.flatMap(g=>g.cards)])
   const pile=new Set(v.discard),size=v.counts[next(v)]
   const holder=c=>v.spetoPickups?.[c]??(v.revealed?.cards.includes(c)?v.revealed.seat:null)
+  let lastCard
   for(const c of ['2♣','Q♠']){
-   if(holder(c)!==null&&holder(c)!==next(v)&&!pile.has(c))unavailable.add(c)
+   if(unavailable.has(c)||pile.has(c)||holder(c)===null)continue
+   if(holder(c)!==next(v))unavailable.add(c)
+   else if(size===1)lastCard=c
   }
   const link=v.groups.some(g=>R.fits(g.cards,card))
-  let head=false,speto=false,full=false,feed=0,close=false
+  let head=false,speto=false,full=false,feed=0,close=false,closeAward=false
   for(const group of matches.get(card)){
    const others=group.filter(c=>c!==card)
    if(others.some(c=>unavailable.has(c)))continue
    const visible=others.filter(c=>pile.has(c))
    if(visible.length===2){full=true;continue}
+   if(lastCard&&!others.includes(lastCard))continue
    // A pickup must use a held card and leave a face-down card.
    const carried=visible.length?v.discard.length-1-v.discard.indexOf(visible[0]):0
    const held=2-visible.length
    if(v.prices&&(size<held||size+carried<=held))continue
    feed+=visible.length?8:1
-   if(size+carried===held+1)close=true
-   if(visible.includes(v.head))head=true
-   if(group.some(c=>R.scoring.special(c)&&(c===card||pile.has(c)||
-    holder(c)===next(v))))speto=true
+   const usesHead=visible.includes(v.head)
+   const usesSpeto=group.some(c=>R.scoring.special(c)&&(c===card||pile.has(c)||holder(c)===next(v)))
+   head||=usesHead
+   speto||=usesSpeto
+   if(size+carried===held+1){
+    close=true
+    closeAward||=usesHead||usesSpeto
+   }
   }
-  return {head,speto,full,link,feed,close}
+  return {head,speto,full,link,feed,close,closeAward}
  }
 
  // Keep the pair and deadwood tradeoff, but compare it with the cost of
@@ -1669,7 +1677,7 @@ const choose=((R)=>{
     if(v.remaining){
      // Two cards can finish off a pile match directly. For one card,
      // a speculative deeper pickup still competes with a certain fine.
-     if(r.close)score-=v.counts[next(v)]===2||r.speto||r.head?900:130
+     if(r.close)score-=v.counts[next(v)]===2||r.closeAward?900:130
      if(r.head||r.speto)score-=180
     }
    }
