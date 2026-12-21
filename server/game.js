@@ -1,0 +1,142 @@
+﻿const {randomInt}=require('node:crypto')
+const R=require('../src/rules')
+const choose=require('../src/bots')
+const {RoomError}=require('./store')
+
+function check(ok,reason='invalid'){if(!ok)throw new RoomError(reason)}
+function shuffle(){
+ const cards=[...R.deck]
+ for(let i=cards.length-1;i>0;i--){
+  const j=randomInt(i+1)
+  ;[cards[i],cards[j]]=[cards[j],cards[i]]
+ }
+ return cards
+}
+function start(room,now){
+ const n=room.seats.length
+ check((!room.state||room.awaitingReady)&&room.seats.every(s=>s.kind==='robot'||s.kind==='human'&&s.ready),'ready')
+ if(!room.state){
+  let seats=room.seats.map((s,i)=>i)
+  room.draws=[]
+  while(seats.length>1){
+   const cards=shuffle().slice(0,seats.length),leaders=R.leaders(seats,cards)
+   room.draws.push({seats,cards,leaders})
+   seats=leaders
+  }
+  room.receipts=[]
+ }
+ room.state=R.deal(shuffle(),room.state,room.draws.at(-1).leaders[0],room.prices,n)
+ room.covered=room.seats.map(()=>false)
+ room.locked=true
+ room.awaitingReady=false
+ room.paused=false
+ room.turnStart=now
+ room.nextBot=now+700
+}
+function absent(s,now){return s.kind==='human'&&now-s.seen>=5000}
+function status(room,now){
+ const {seat,phase}=room.state,s=room.seats[seat]
+ const away=room.seats.map(s=>absent(s,now))
+ const actingRobot=phase!=='end'&&(s.kind==='robot'||room.covered[seat])
+ const deadline=phase!=='end'&&!actingRobot&&away[seat]?Math.max(s.seen,room.turnStart)+60000:null
+ const decision=!room.auto&&!room.paused&&deadline!==null&&now>=deadline
+ return {away,actingRobot,deadline,decision,paused:room.paused||decision&&away[0]}
+}
+function viewFor(room,me,now=Date.now()){
+ if(!room.state)return null
+ const {phase,round,dealer,first,head,turn,totals}=room.state
+ const {draws,receipts,covered}=room
+ return {...R.view(room.state,me),phase,round,dealer,first,head,turn,
+  ...structuredClone({totals,draws,receipts,covered}),...status(room,now)}
+}
+function receiptFor(state){
+ const {round,winners,dark,scores,net,transfers}=R.scoring.receipt(state)
+ if(net.reduce((a,b)=>a+b,0)!==0)throw Error('Unbalanced receipt')
+ return {round,winners,dark,scores,net,transfers:transfers.map(({kind,from,to,amount,factor,waived})=>
+  ({kind,from,to,amount,factor,waived}))}
+}
+const finish=a=>a?.type==='discard'||a?.type==='knock'
+function move(room,action,now){
+ const batch=action.type==='turn'
+ const moves=batch?action.moves:[action]
+ check(Array.isArray(moves)&&moves.length>0&&moves.length<=52,'illegal')
+ let next=room.state
+ for(const [i,a] of moves.entries()){
+  // Drawing reveals a private card, so it must commit before any review.
+  if(batch)check(a?.type!=='draw'&&finish(a)===(i===moves.length-1),'illegal')
+  try{next=R.apply(next,a)}catch(e){
+   if(e.message==='Illegal move')throw new RoomError('illegal')
+   throw e
+  }
+ }
+ room.state=next
+ room.nextBot=now+700
+ if(next.phase==='end'){
+  const receipt=receiptFor(next)
+  room.receipts.push(receipt)
+  room.awaitingReady=true
+  for(const s of room.seats)s.ready=s.kind==='robot'
+  return receipt
+ }
+ if(next.phase==='pick'){
+  room.turnStart=now
+  if(!absent(room.seats[next.seat],now))room.covered[next.seat]=false
+ }
+}
+function cover(room,now){
+ room.covered[room.state.seat]=true
+ room.nextBot=now+700
+}
+function acknowledgement(room,{version,round}){
+ return round?{version,receipt:structuredClone(room.receipts[round-1])}:{version}
+}
+function applyCommand(room,me,{id,version,action},now=Date.now()){
+ check(room.seats[me]?.kind==='human','forbidden')
+ check(typeof id==='string'&&id.length>0&&id.length<=128&&typeof action?.type==='string')
+ const key=me+':'+id
+ const prior=room.accepted?.[key]
+ if(prior)return acknowledgement(room,prior)
+ check(version===room.version,'stale')
+ let receipt
+ if(action.type==='start'){
+  check(me===0,'forbidden')
+  start(room,now)
+ }else{
+  check(room.state&&room.state.phase!=='end','illegal')
+  const {decision,paused,actingRobot}=status(room,now)
+  if(['pause','resume','robot','wait'].includes(action.type)){
+   check(me===0,'forbidden')
+   if(action.type==='resume'){
+    check(room.paused)
+    room.paused=false
+   }else{
+    check(decision)
+    if(action.type==='pause')room.paused=true
+    if(action.type==='wait')room.turnStart=now
+    if(action.type==='robot')cover(room,now)
+   }
+  }else{
+   check(!paused,'paused')
+   check(me===room.state.seat&&!actingRobot,'forbidden')
+   receipt=move(room,action,now)
+  }
+ }
+ const result={version:++room.version}
+ if(receipt)result.round=receipt.round
+ room.accepted??={}
+ room.accepted[key]=result
+ return acknowledgement(room,result)
+}
+function tick(room,now=Date.now()){
+ if(!room.state||room.state.phase==='end')return false
+ const {actingRobot,deadline,paused}=status(room,now)
+ if(paused)return false
+ if(actingRobot&&now>=room.nextBot){
+  move(room,choose(R.view(room.state,room.state.seat)),now)
+ }else if(room.auto&&deadline!==null&&now>=deadline){
+  cover(room,now)
+ }else return false
+ room.version++
+ return true
+}
+module.exports={applyCommand,viewFor,tick}

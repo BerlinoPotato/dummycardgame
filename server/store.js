@@ -36,4 +36,5 @@ function openStore(file=':memory:'){
   close(){if(!closed)db.close();closed=true}
  }
 }
-module.exports={openStore}
+class RoomError extends Error {}
+module.exports={openStore,RoomError}

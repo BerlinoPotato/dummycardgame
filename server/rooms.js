@@ -1,11 +1,10 @@
 const {randomBytes,randomInt,randomUUID,createHash}=require('node:crypto')
 const {scoring}=require('../src/rules')
-const {openStore}=require('./store')
+const {openStore,RoomError}=require('./store')
 
 const secret=()=>randomBytes(32).toString('base64url')
 const digest=s=>createHash('sha256').update(s).digest('hex')
 const digits=n=>String(randomInt(10**n)).padStart(n,'0')
-class RoomError extends Error {}
 function check(ok,reason='invalid'){if(!ok)throw new RoomError(reason)}
 function label(value){
  check(typeof value==='string'&&value.trim()&&value.length<=32&&!/[\x00-\x1f\x7f]/.test(value),'name')
@@ -34,7 +33,7 @@ function claim(room,i,name,now){
  Object.assign(room.seats[i],{name:label(name),kind:'human',device:digest(device),
   recovery:recovery&&digest(recovery),seen:now})
  unique(room)
- reset(room)
+ if(!room.locked)reset(room)
  return {device,recovery}
 }
 function issue(room,i,now){
@@ -80,14 +79,14 @@ function edit(room,me,cmd,now){
  reset(room)
 }
 
-function openRooms({file,key,game}={}){
+function openRooms({file,key,game=require('./game')}={}){
  check(typeof key==='string'&&key.length)
  const store=openStore(file)
- function project(room,me){
+ function project(room,me,now){
   const {id,title,version,auto,locked,prices}=room
   const seats=room.seats.map(({kind,name,ready})=>({kind,name,ready}))
   const view={id,title,version,auto,locked,prices,seats,me,awaitingReady:!!room.awaitingReady}
-  if(me!==null&&game)view.game=game.viewFor(room,me)
+  if(me!==null&&game)view.game=game.viewFor(room,me,now)
   return view
  }
  function redeem(cmd,now,owner){
@@ -114,7 +113,7 @@ function openRooms({file,key,game}={}){
    room.invites=room.invites.filter(a=>a!==badge)
   room.version++
   store.save(room)
-  return {...access,room:project(room,i)}
+  return {...access,room:project(room,i,now)}
  }
  function execute(session,cmd,now){
   check(cmd&&typeof cmd.type==='string')
@@ -127,7 +126,7 @@ function openRooms({file,key,game}={}){
    check(admin,'forbidden')
    const room=create(cmd),access=claim(room,0,cmd.name,now)
    store.save(room)
-   return {admin,...access,room:project(room,0)}
+   return {admin,...access,room:project(room,0,now)}
   }
   const hash=session.device&&digest(session.device)
   if(['preview','join'].includes(cmd.type))return {admin,...redeem(cmd,now,hash)}
@@ -147,7 +146,7 @@ function openRooms({file,key,game}={}){
    }
   }
   store.save(room)
-  return {...reply,room:project(room,me)}
+  return {...reply,room:project(room,me,now)}
  }
  return {
   dispatch(session,cmd,now=Date.now()){

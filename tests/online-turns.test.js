@@ -1,0 +1,167 @@
+﻿const test=require('node:test')
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
+const R=require('../src/rules')
+const {openRooms}=require('../server/rooms')
+const {openStore}=require('../server/store')
+const {listen}=require('../server/http')
+const {applyCommand,viewFor,tick}=require('../server/game')
+
+function play(r,i,type,now=0,extra={}){
+ return applyCommand(r,i,{version:r.version,id:'id'+r.version,action:{type,...extra}},now)
+}
+function table(count=3){
+ const prices=count===3?R.scoring.winOnly():R.scoring.defaults
+ const seats=Array.from({length:count},()=>({kind:'human',ready:true,seen:0}))
+ const r={seats,prices,version:0}
+ play(r,0,'start')
+ r.state=R.deal(R.deck,null,1,prices,count)
+ return r
+}
+test('ready host starts a separate high-card draw and deals the configured count',()=>{
+ for(const n of [3,4]){
+  const r=table(n)
+  delete r.state
+  r.seats[1].ready=false
+  assert.throws(()=>play(r,0,'start'),/ready/)
+  r.seats[1].ready=true
+  assert.throws(()=>play(r,1,'start'),/forbidden/)
+  play(r,0,'start')
+  const v=viewFor(r,0,0)
+  assert.equal(v.draws.at(-1).leaders.length,1)
+  assert.equal(v.draws.at(-1).leaders[0],v.first)
+  assert.equal(v.seat,v.first)
+  assert.equal(v.remaining,n===3?24:23)
+  assert.equal(v.hand.length,n===3?9:7)
+  assert.throws(()=>play(r,0,'start'))
+ }
+})
+test('private stock draw, no stale or out-of-turn move, atomic review rollback',()=>{
+ const r=table()
+ assert.throws(()=>play(r,0,'draw'),/forbidden/)
+ assert.throws(()=>applyCommand(r,1,{version:0,id:'stale',action:{type:'draw'}}),/stale/)
+ play(r,1,'draw')
+ const v=viewFor(r,0,0)
+ assert.equal(v.phase,'play')
+ assert.equal(v.counts[1],10)
+ assert.deepEqual(v.hand,r.state.hands[0])
+ assert.equal(v.stock,undefined)
+ assert.equal(v.hands,undefined)
+ delete v.draws
+ for(const c of [...r.state.stock,...r.state.hands.slice(1).flat()])assert.ok(!JSON.stringify(v).includes(c))
+ const before=structuredClone(r)
+ const discard={type:'discard',card:r.state.hands[1][0]}
+ for(const moves of [[],[discard,{type:'draw'}],[{type:'discard',card:v.hand[0]}]]){
+  assert.throws(()=>play(r,1,'turn',0,{moves}),/illegal/)
+  assert.deepEqual(r,before)
+ }
+ play(r,1,'turn',0,{moves:[discard]})
+ assert.equal(r.state.seat,2)
+})
+test('absent host pauses decision, host can wait, pause, resume and cover',()=>{
+ const r=table()
+ tick(r,59000)
+ assert.equal(viewFor(r,0,59000).deadline,60000)
+ assert.throws(()=>play(r,0,'robot',59000))
+ tick(r,60000)
+ assert.ok(viewFor(r,0,60000).paused)
+ r.seats[0].seen=60001
+ assert.ok(viewFor(r,0,60001).decision)
+ assert.throws(()=>play(r,2,'robot',60001),/forbidden/)
+ play(r,0,'wait',60001)
+ assert.equal(viewFor(r,0,60001).deadline,120001)
+ r.seats[0].seen=120001
+ tick(r,120001)
+ play(r,0,'pause',120001)
+ assert.throws(()=>play(r,1,'draw',120002),/paused/)
+ play(r,0,'resume',120002)
+ play(r,0,'robot',120002)
+ assert.ok(viewFor(r,0,120002).actingRobot)
+})
+test('auto cover after draw starts at 60 seconds and reclaims only on next own turn',()=>{
+ const r=table()
+ r.auto=true
+ play(r,1,'draw')
+ tick(r,59000)
+ assert.equal(viewFor(r,1,59000).covered[1],false)
+ tick(r,60000)
+ assert.equal(viewFor(r,1,60000).covered[1],true)
+ r.seats[1].seen=60001
+ assert.throws(()=>play(r,1,'discard',60001,{card:r.state.hands[1][0]}),/forbidden/)
+ let time=60001
+ while(r.state.seat===1&&time<80000)tick(r,time+=1000)
+ assert.equal(r.state.seat,2)
+ assert.equal(r.state.stock.length,23)
+ for(const i of [2,0]){
+  r.seats[1].seen=time
+  play(r,i,'draw',time)
+  play(r,i,'discard',time,{card:r.state.hands[i][0]})
+ }
+ assert.equal(viewFor(r,1,time).covered[1],false)
+ play(r,1,'draw',time)
+})
+test('loopback advances robot without polling',async t=>{
+ const r=table()
+ r.seats[1].kind='robot'
+ const server=await listen({tick:()=>tick(r,Date.now())},0)
+ t.after(()=>server.close())
+ for(let i=0;i<30&&r.state.phase==='pick'&&r.state.seat===1;i++)await new Promise(resolve=>setTimeout(resolve,100))
+ assert.ok(r.state.turn>0)
+})
+test('restart, transfer after draw and retry WIN return one private balanced settlement',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'turns-')),file=path.join(dir,'rooms.db')
+ let service=openRooms({key:'fixture',file})
+ t.after(()=>{service.close();fs.unlinkSync(file);fs.rmdirSync(dir)})
+ function restart(){
+  service.close()
+  service=openRooms({key:'fixture',file})
+ }
+ const run=(session,type,args={})=>service.dispatch(session,{type,...args},1)
+ const host=run({admin:'fixture'},'create',{name:'Bee',title:'Friday',count:4,robots:2})
+ const edit=(s,r,type,args)=>run(s,type,{room:r.id,version:r.version,...args})
+ const invite=edit(host,host.room,'invite',{seat:1}).invite
+ const guest=run({},'join',{token:invite.token,name:'Som',seat:1})
+ const ready=edit(host,guest.room,'ready',{ready:true}).room
+ const all=edit(guest,ready,'ready',{ready:true}).room
+ const started=edit(host,all,'game',{id:'begin',action:{type:'start'}}).room
+ assert.throws(()=>edit(host,started,'seat',{seat:1,kind:'robot'}),/locked/)
+ const db=openStore(file)
+ const r=db.load(started.id)
+ r.state=R.deal(R.deck,null,1,r.prices,4)
+ const h=R.deck.slice(0,7)
+ const rest=R.deck.slice(7)
+ r.state.hands=[rest.splice(0,7),h,rest.splice(0,7),rest.splice(0,7)]
+ r.state.stock=rest.slice(1)
+ db.save(r)
+ db.close()
+ const draw={id:'stock',action:{type:'draw'}}
+ const drawn=edit(guest,started,'game',draw).room
+ restart()
+ assert.deepEqual(edit(guest,started,'game',draw).room,drawn)
+ assert.throws(()=>edit(guest,drawn,'game',{...draw,id:'twice'}),/illegal/)
+ const transfer=edit(host,drawn,'invite',{seat:1}).invite
+ const next=run({},'join',{token:transfer.token,recovery:guest.recovery})
+ assert.equal(run(guest,'poll').room,null)
+ assert.deepEqual(next.room.game.hand,drawn.game.hand)
+ const win={id:'win',action:{type:'turn',moves:[{type:'meld',cards:h},{type:'knock'}]}}
+ const accepted=edit(next,next.room,'game',win)
+ restart()
+ assert.deepEqual(edit(next,next.room,'game',win),accepted)
+ const persisted=openStore(file)
+ const saved=persisted.load(started.id)
+ persisted.close()
+ assert.equal(JSON.stringify(saved).match(/"winners":/g).length,1)
+ const end=run(host,'poll').room
+ const {receipts}=end.game
+ assert.equal(receipts.length,1)
+ assert.deepEqual(receipts[0],accepted.result.receipt)
+ assert.equal(receipts[0].net.reduce((a,b)=>a+b,0),0)
+ assert.ok(receipts[0].transfers.some(t=>t.kind==='hold'))
+ assert.ok(!JSON.stringify(receipts).includes('♣'))
+ assert.ok(end.awaitingReady)
+ assert.throws(()=>edit(host,end,'game',{id:'new',action:{type:'start'}}),/ready/)
+ const again=edit(next,edit(host,end,'ready',{ready:true}).room,'ready',{ready:true}).room
+ const second=edit(host,again,'game',{id:'new',action:{type:'start'}}).room
+ assert.equal(second.game.dealer,2)
+ assert.deepEqual(second.game.receipts,receipts)
+})
