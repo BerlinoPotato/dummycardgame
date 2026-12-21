@@ -168,7 +168,8 @@ const Lobby=(()=>{
   for(const x of receipt.transfers){
    const {cause,direction}=paymentText(x,[x.from],names)
    const line=node('p',cause,card,'payment')
-   node('small',direction+' · '+(x.waived?t('Waived','ยกเว้น'):'฿'+x.amount),line)
+   const shares=x.source==='add'&&x.cover&&x.factor>1?'฿'+x.amount/x.factor+' × '+x.factor+' = ':''
+   node('small',direction+' · '+(x.waived?t('Waived','ยกเว้น'):shares+'฿'+x.amount),line)
   }
  }
  function presence(g,i){

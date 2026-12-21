@@ -86,7 +86,7 @@ const Room=(()=>{
    if(!el(id).querySelector('svg'))compactButton(id,symbol)
   }
   for(const [id,symbol,n,label,fn] of [
-   ['openTitle','eye',state.groups.length,t('Public sets','ชุดที่เปิด'),()=>browseSets()],
+   ['openTitle','eye',state.groups.length,t('Public sets','ชุดที่เกิดแล้ว'),()=>browseSets()],
    ['privateTitle','lock',aside.length,t('Private','ส่วนตัว'),()=>{const d=tableSheet(t('Private cards','ไพ่ส่วนตัว'))
     if(!aside.length)d.insertAdjacentHTML('beforeend','<p>'+t('No cards set aside','ยังไม่ได้แยกไพ่')+'</p>')
     for(const c of aside)button(c,()=>{d.close();sideMenu(c)},d)

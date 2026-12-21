@@ -9,6 +9,9 @@ async function check(){
  await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
  const click=id=>p.click('#'+id)
  assert(await p.isVisible('#rates'))
+ await click('setupLang')
+ for(const label of ['แต้มพิเศษหัว','เกิดหัว','เกิดสเปโต','โชว์สเปโตคู่'])assert((await p.innerText('#rates')).includes(label),label)
+ await click('setupLang')
  assert.equal(await p.locator('#rates [name=publicHead]').count(),1)
  assert.equal(await p.inputValue('[name=reveal]'),'100')
  await p.fill('[name=win]','75')
@@ -29,6 +32,10 @@ async function check(){
  await p.click('#cards .card');await click('cancel')
  assert.equal(await p.evaluate(()=>state.events.length),0)
  await p.click('#cards .card');await click('ok')
+ await p.evaluate(()=>perform(moves().find(a=>a.type==='meld')))
+ assert.match(await p.innerText('#confirm'),/เกิดชุดนี้ไหม\?/)
+ assert.equal(await p.innerText('#ok'),'เกิด')
+ await click('cancel')
  await click('win16')
  assert.match(await p.innerText('#confirm'),/75 × 4 = 300/)
  assert.match(await p.innerText('#confirm'),/900/)
@@ -46,7 +53,7 @@ async function check(){
  assert(await p.locator('#receipt h3 span').first().evaluate(e=>parseFloat(getComputedStyle(e).borderRadius)>10))
  assert.equal(await p.locator('#receipt summary').first().evaluate(e=>getComputedStyle(e,'::before').content),'none')
  assert.equal(await p.evaluate(()=>netLabel(0)),'เท่าทุน ฿0')
- for(const label of ['เปิดหัว','เปิดสเปโต']){
+ for(const label of ['เกิดหัว','เกิดสเปโต']){
   const awards=p.locator('#receipt summary').filter({hasText:label})
   assert.deepEqual(await awards.locator('b').allTextContents(),['รับ ฿150'])
   assert.match(await awards.locator('small').innerText(),/Pim · Nok · Bank จ่ายให้คุณ คนละ\s฿50/)
@@ -91,6 +98,22 @@ async function check(){
  assert.equal(suits.size,4)
  assert(sawTen,'two-digit rank')
  for(const locale of ['en','th']){
+  const summary=await p.evaluate(lang=>{
+   data.locale=lang
+   const group=(cards,opener)=>({cards,opener,owners:cards.map(()=>opener)})
+   let s=R.deal(R.deck,null,0,R.scoring.sharedDefaults,4)
+   s.phase='play';s.head='A♦';s.discard=[s.head]
+   s.groups=[group(['8♠','9♠','10♠'],2),group(['3♦','4♦','5♦'],0),group(['3♥','4♥','5♥'],1)]
+   s.hands[0]=['J♠','8♥','9♦'];s.hands[1]=['Q♠','9♥']
+   for(const [type,card] of [['add','J♠'],['discard','8♥'],['draw'],['add','Q♠']])
+    s=R.apply(s,R.legal(R.view(s,s.seat)).find(a=>a.type===type&&a.card===card))
+   s.phase='end'
+   const report=R.scoring.receipt(s)
+   const d=document.createElement('div')
+   receipt(d,report,['Bee','Nok','Pim','Bank'],()=>{},0)
+   return [...d.querySelectorAll('summary')].find(x=>x.querySelector('small')).textContent
+  },locale)
+  assert.match(summary,locale==='en'?/Bee added J♠.*Nok linked Q♠.*Bee pays Nok.*Pay ฿150/:/Bee ฝาก J♠.*Nok ฝาก Q♠.*Bee จ่ายให้Nok.*จ่าย ฿150/)
   await p.evaluate(lang=>{data.locale=lang;tableResults()},locale)
   if(locale==='en'){
    assert.match(await p.innerText('#receipt .balance'),/Receive ฿/)

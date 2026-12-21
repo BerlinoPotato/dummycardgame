@@ -90,8 +90,8 @@ function render(){
   b.setAttribute('aria-pressed',JSON.stringify(x)===JSON.stringify(choice))
   b.onclick=()=>{choice=x;render()};el('choices').append(b)
  })
- const labels={draw:t('Draw','จั่ว'),take:t('Take','เก็บ'),discard:t('Discard','ทิ้ง'),add:t('Lay off','ฝาก'),meld:t('Meld','ลงชุด'),knock:'WIN'}
- let line=notice||(!live?name(s.seat)+t(' is playing',' กำลังเล่น'):draw?t('Draw or choose a discard.','จั่วหรือเก็บไพ่'):t('Play a group or discard one card.','ลงชุดหรือทิ้งไพ่หนึ่งใบ'))
+ const labels={draw:t('Draw','จั่ว'),take:t('Take','เก็บ'),discard:t('Discard','ทิ้ง'),add:t('Lay off','ฝาก'),meld:t('Meld','เกิด'),knock:'WIN'}
+ let line=notice||(!live?name(s.seat)+t(' is playing',' กำลังเล่น'):draw?t('Draw or choose a discard.','จั่วหรือเก็บไพ่'):t('Play a group or discard one card.','เกิดหรือทิ้งไพ่หนึ่งใบ'))
  if(live&&pick>=0)line=(choice?t('Take ','เก็บ '):t('Choose a group · ','เลือกชุด · '))+s.discard.slice(pick).join(' ')
  else if(live&&a?.type==='knock')line=t('Discard face down to WIN.','คว่ำไพ่ใบสุดท้ายเพื่อ WIN')
  else if(live&&selected.length>1&&!a)line=t('Select equal ranks or a suited run. Keep a discard.','เลือกตองหรือเรียงดอกเดียวกัน และเหลือไพ่ทิ้ง')
@@ -164,7 +164,7 @@ function describe(i,a){
  reveal:t('shows 2♣ Q♠','โชว์ 2♣ Q♠'),
  draw:t('draws from stock','จั่วจากกอง'),
  take:t('takes '+state.discard[a.index],'เก็บ '+state.discard[a.index]),
- meld:a.cards&&R.rank(a.cards[0])===R.rank(a.cards[1])?t('plays '+(a.cards.length===3?'three ':'four ')+(({K:'king',Q:'queen',A:'ace',J:'jack'})[a.cards[0].slice(0,-1)]||a.cards[0].slice(0,-1))+'s','ลงชุด '+a.cards[0].slice(0,-1)):t('plays a run','ลงเรียง'),
+ meld:a.cards&&R.rank(a.cards[0])===R.rank(a.cards[1])?t('plays '+(a.cards.length===3?'three ':'four ')+(({K:'king',Q:'queen',A:'ace',J:'jack'})[a.cards[0].slice(0,-1)]||a.cards[0].slice(0,-1))+'s','เกิด '+a.cards[0].slice(0,-1)):t('plays a run','เกิดเรียง'),
  add:t('adds to '+name(g?.opener),'ฝากกับ '+name(g?.opener)),
  discard:t('discards','ทิ้งไพ่'),
  knock:'WIN'}
@@ -215,7 +215,7 @@ function commitMove(a){
  const previews=new Map([...el('cards').querySelectorAll('[data-card]')].map(b=>[b.dataset.card,b.getBoundingClientRect()]))
  const moving=a.type==='draw'?state.stock.at(-1):a.type==='take'?state.discard[a.index]:a.card||a.cards?.[0]||state.hands[i][0]
  const start=(a.type==='draw'?document.querySelector('.back'):document.querySelector('[data-card="'+moving+'"]'))?.getBoundingClientRect()
- const verb={reveal:t(' shows 2♣ Q♠',' โชว์ 2♣ Q♠'),draw:t(' draws',' จั่วไพ่'),take:t(' takes ',' เก็บ '),discard:t(' discards ',' ทิ้ง '),meld:t(' plays ',' ลง '),add:t(' adds ',' ฝาก '),knock:t(' · WIN',' WIN')}
+ const verb={reveal:t(' shows 2♣ Q♠',' โชว์ 2♣ Q♠'),draw:t(' draws',' จั่วไพ่'),take:t(' takes ',' เก็บ '),discard:t(' discards ',' ทิ้ง '),meld:t(' plays ',' เกิด '),add:t(' adds ',' ฝาก '),knock:t(' · WIN',' WIN')}
  const card=a.type==='take'?state.discard[a.index]:a.card||a.cards?.join(' ')||''
  const held=selected
  if(i)botLine=describe(i,a)
@@ -284,8 +284,8 @@ el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
- d.innerHTML='<h2>Dummy · 0.18.1</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
- t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','ลงไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.19.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
+ t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','เกิดด้วยไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  (state.prices?t('First out wins. Highest card score wins if the stock runs out.','ไพ่หมดก่อนชนะ ถ้ากองจั่วหมดให้ใช้คะแนนไพ่สูงสุด'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>2♣ Q♠ = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
  (location.protocol==='file:'?'':'<a href="./index.html" download="Dummy.html">'+t('Download offline game','ดาวน์โหลดเกมออฟไลน์')+'</a>')+
  '<div class="buttons"><button id="restart">'+t('New match','เกมใหม่')+'</button><button id="close" class="primary">'+t('Resume','เล่นต่อ')+'</button></div>'
@@ -481,7 +481,7 @@ function decorate(){
  if(human()&&selected.length===1&&state.phase==='pick')el('status').textContent=t('Draw or take before adding a card.','จั่วหรือเก็บก่อนฝาก')
  if(choice?.type==='take'){
   const keep=state.discard.slice(pick+1).filter(c=>!choice.cards.includes(c))
-  el('status').textContent=t('Expose ','ลงชุด ')+choice.cards.join(' ')+(keep.length?t(' · Keep ',' · รับ ')+keep.join(' '):'')
+  el('status').textContent=t('Expose ','เกิด ')+choice.cards.join(' ')+(keep.length?t(' · Keep ',' · รับ ')+keep.join(' '):'')
  }
  resizeBar()
 }
@@ -551,7 +551,7 @@ function sideMenu(c){
  const add=legal.find(a=>a.type==='add'&&a.card===c&&a.index===link[c])
  const meld=legal.find(a=>a.type==='meld'&&together&&same(together,a.cards))
  if(add)button(t('Add to group','ฝากไพ่'),()=>perform(add),list,'primary').id='place'
- if(meld)button(t('Expose group','ลงชุด'),()=>perform(meld),list,'primary')
+ if(meld)button(t('Expose group','เกิด'),()=>perform(meld),list,'primary')
  if(!el('unlink16'))button(t('Return','กลับเข้ามือ'),()=>{d.close();pull(c)},controls).id='pull'
  const away=legal.find(a=>a.type==='discard'&&a.card===c||a.type==='knock')
  if(away)button(away.type==='knock'?'WIN':t('Discard','ทิ้ง'),()=>perform(away),controls).id='away'
@@ -665,17 +665,17 @@ function ask(a){
   label=t('Show','โชว์')
  }else if(a.type==='take'){
   title=t('Take these cards?','เก็บไพ่เหล่านี้?')
-  body=mini(state.discard.slice(a.index),'pickup')+'<p>'+t('Group to expose','ชุดที่ต้องลง')+'</p>'
+  body=mini(state.discard.slice(a.index),'pickup')+'<p>'+t('Group to expose','ชุดที่จะเกิด')+'</p>'
   options=moves().filter(x=>x.type==='take'&&x.index===a.index)
   label=t('Take','เก็บ')
  }else if(a.type==='discard'||a.type==='knock'){
   return reviewTurn(a)
  }else{
   const add=a.type==='add',g=state.groups[a.index]
-  title=add?t('Add to '+name(g.opener)+'’s group?','ฝากกับ '+name(g.opener)+'?'):t('Expose this group?','ลงชุดนี้?')
+  title=add?t('Add to '+name(g.opener)+'’s group?','ฝากกับ '+name(g.opener)+'?'):t('Expose this group?','เกิดชุดนี้ไหม?')
   if(add&&g.opener===0)title=t('Add to your group?','ฝากกับชุดของคุณ?')
-  body=(add?mini([a.card],'single')+mini(g.cards):mini(a.cards,'single'))+'<p>'+t('Exposed cards cannot return to your hand.','ไพ่ที่ลงแล้วนำกลับเข้ามือไม่ได้')+'</p>'
-  label=add?t('Add','ฝาก'):t('Meld','ลงชุด')
+  body=(add?mini([a.card],'single')+mini(g.cards):mini(a.cards,'single'))+'<p>'+t('Exposed cards cannot return to your hand.','ไพ่ที่เกิดหรือฝากแล้วนำกลับเข้ามือไม่ได้')+'</p>'
+  label=add?t('Add','ฝาก'):t('Meld','เกิด')
  }
  const {d,list,controls}=dialog(title,body)
  let pending=a
@@ -725,7 +725,7 @@ function perform(a){
  cue('open');ask(a)
 }
 function privateUI(){
- el('openTitle').textContent=t('Exposed','เปิดแล้ว')
+ el('openTitle').textContent=t('Exposed','ชุดที่เกิดแล้ว')
  el('openEmpty').textContent=t('No groups','ยังไม่มีชุด')
  el('openEmpty').hidden=!!el('mine').children.length
  el('sideButton').hidden=true;el('shelf').replaceChildren()

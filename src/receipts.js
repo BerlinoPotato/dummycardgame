@@ -2,8 +2,8 @@ const tableSeats=[0,1,2,3]
 const amount=n=>n>0?'+'+n:String(n)
 function ruleLabels(){
  return {
-  win:t('Win','ชนะ'),head:t('Head','เกิดหัว'),full:t('Full meld','ตีเต็ม'),link:t('Public link','ตีดัมมี่'),
-  publicHead:t('Public Head','เปิดหัว'),publicSpeto:t('Public Speto','เปิดสเปโต'),reveal:t('Show both Spetos','โชว์สเปโตคู่'),
+  win:t('Win','ชนะ'),head:t('Head','แต้มพิเศษหัว'),full:t('Full meld','ตีเต็ม'),link:t('Public link','ตีดัมมี่'),
+  publicHead:t('Public Head','เกิดหัว'),publicSpeto:t('Public Speto','เกิดสเปโต'),reveal:t('Show both Spetos','โชว์สเปโตคู่'),
   assist:t('Head assist','ตีปี้หัว'),speto:t('Speto assist','ตีปี้สเปโต'),fool:t('Winning discard','ตีโง่'),
   hold:t('Held Speto','อมสเปโต'),dark:t('Dark win','ชนะมืด'),both:t('Both dark','มืดชนมืด'),
   suit:t('One suit','น็อคสี'),darkSuit:t('Dark suit','น็อคมืดสี'),stack:t('Stack fines','รวมค่าปรับ'),
@@ -131,11 +131,13 @@ function paymentText(e,payers,names){
  const from=payers.map(i=>names[i]).join(' · '),to=names[e.to]
  const label=ruleLabels(),award=['publicHead','publicSpeto'].includes(e.kind)
  const covered=award&&e.factor>1
+ const linked=covered&&e.kind==='publicSpeto'&&e.source==='add'&&e.card&&R.scoring.linkTarget(e.cover)===e.card
  const win=['win','dark','both','suit','darkSuit'].includes(e.kind)
- const card=covered?e.cover:award?e.card:win||e.kind==='reveal'?null:e.cards?.[0]
+ const card=linked?null:covered?e.cover:award?e.card:win||e.kind==='reveal'?null:e.cards?.[0]
  const action=covered?label[e.kind==='publicHead'?'assist':'speto']:label[e.kind]
  const actor=win||e.kind==='reveal'||award&&!covered?to:from
- const cause=e.kind==='fool'?t(from+' discarded to '+to+' for the win',from+' ทิ้งให้'+to+'น็อค'):
+ const cause=linked?t(from+' added '+e.cover+' → '+to+' linked '+e.card,from+' ฝาก '+e.cover+' → '+to+' ฝาก '+e.card):
+  e.kind==='fool'?t(from+' discarded to '+to+' for the win',from+' ทิ้งให้'+to+'น็อค'):
   e.kind==='win'?t(to+' won',to+' ชนะ'):actor+t(' · ',' ')+action
  const singular=payers.length===1&&from!=='You'
  const verb=e.waived?t(singular?' owes nothing to ':' owe nothing to ',' ไม่ต้องจ่ายให้'):t(singular?' pays ':' pay ',' จ่ายให้')

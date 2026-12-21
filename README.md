@@ -1,4 +1,4 @@
-# Dummy 0.18.1
+# Dummy 0.19.0
 
 ## Play Together on this computer
 
@@ -36,6 +36,8 @@ If dealt both Spetos, you may show them once before your first draw or pickup fo
 Before the opening draw choose Thai or English, edit prices and decide whether separate fines stack. Zero disables a price and 1 disables a multiplier. The Game menu shows locked rules and session history. A confirmed new session archives completed hands when the next deal starts. History is local and subject to browser storage limits. Unreadable saves stay intact in their original slot.
 
 Card scores count contributions to public groups minus cards in hand. The face-down card scores zero. Taking the original upcard into a meld adds the Head bonus once. Each opponent pays the winner separately. A dark winner had no public cards before the winning turn. Both dark applies to each still-dark opponent individually. One suit counts only cards contributed by the winner. Use the largest applicable multiplier, never multiply unrelated fines.
+
+If you extend a public run with J♠ or 3♣ and another player later links Q♠ or 2♣ respectively to that same end, you pay their full Speto award for the table. This lasts until the hand ends. An original meld, an unused opening, a self-link or a play elsewhere leaves the usual payment rules in place. Bots and Suggest try to hold back risky extensions, especially near a win, and still take an available win.
 
 A discard completing a triple in the pile or extending an exposed group costs one share per opponent for each rule. The gold crown marks the original Head, with a gold rank in compact sets. New Solo and room tables pay the contributor ฿50 per opponent by default for the public Head and each public Speto (2♣ or Q♠), including links. One card can earn both. If the next player uses the latest discard and a special card together in the pickup group, the discarder covers that award for all opponents. Carrying a card earns no cover. Awards are independent of fine stacking. A winning pickup that turn also earns the winning-discard payment. Without stacking only the most expensive fine for that discard applies. Unplayed Spetos cost one holding fee per opponent per card.
 

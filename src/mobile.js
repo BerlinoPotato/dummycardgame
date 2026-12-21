@@ -36,7 +36,7 @@ function tableSheet(title){
  return d
 }
 function browseSets(owner){
- const title=owner===undefined?t('Public sets','ชุดที่เปิด'):name(owner)+' · '+state.hands[owner].length+t(' in hand',' ใบในมือ')
+ const title=owner===undefined?t('Public sets','ชุดที่เกิดแล้ว'):name(owner)+' · '+state.hands[owner].length+t(' in hand',' ใบในมือ')
  const d=tableSheet(title)
  if(owner!==undefined)button(t('All sets','ทุกชุด'),()=>browseSets(),d)
  state.groups.forEach((g,i)=>{
@@ -75,8 +75,8 @@ function scoreDetails(){
  const d=tableSheet(t('Points & prices','คะแนนและราคา'))
  const played=R.played(state)[0],held=R.sum(state.hands[0])
  const row=(label,n)=>'<p class="priceRow"><span>'+label+'</span><b>'+n+'</b></p>'
- d.insertAdjacentHTML('beforeend',row(t('Public','ไพ่ที่เปิด'),'+'+played)+row(t('Hand & private','ไพ่ในมือและส่วนตัว'),'−'+held)+
-  (state.prices&&R.scoring.bonus(state,0)?row(t('Head','หัว'),'+'+state.prices.head):'')+row(t('Points','คะแนน'),R.score(state)[0]))
+ d.insertAdjacentHTML('beforeend',row(t('Public','ไพ่ที่เกิดหรือฝาก'),'+'+played)+row(t('Hand & private','ไพ่ในมือและส่วนตัว'),'−'+held)+
+  (state.prices&&R.scoring.bonus(state,0)?row(t('Head','แต้มพิเศษหัว'),'+'+state.prices.head):'')+row(t('Points','คะแนน'),R.score(state)[0]))
  if(!state.prices)return
  const price=state.prices.win
  d.insertAdjacentHTML('beforeend','<h3>'+t('Base win · ฿','ชนะปกติ · ฿')+'</h3>'+row(t('Each opponent','ต่อคน'),price)+row(t('Before multipliers & fines','ก่อนตัวคูณและค่าปรับ'),price+' × '+(state.hands.length-1)+' = '+price*(state.hands.length-1)))
@@ -140,7 +140,7 @@ function phoneControls(){
  compactButton('who','cards',state.hands[0].length)
  compactButton('score','score',R.score(state)[0]+t(' pts',' แต้ม'),t('Points and prices ','คะแนนและราคา ')+R.score(state)[0])
  enable(el('score'),scoreDetails)
- compactButton('openTitle','eye',state.groups.length,t('Public sets ','ชุดที่เปิด ')+state.groups.length)
+ compactButton('openTitle','eye',state.groups.length,t('Public sets ','ชุดที่เกิดแล้ว ')+state.groups.length)
  enable(el('openTitle'),()=>browseSets())
  compactButton('privateTitle','lock',aside.length)
  for(let i=1;i<state.hands.length;i++){
