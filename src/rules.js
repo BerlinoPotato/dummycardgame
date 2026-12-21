@@ -53,6 +53,11 @@ const Rules=(()=>{
   }
   return out
  }
+ function fits(cards,card){
+  const first=cards[0],last=cards.at(-1)
+  if(rank(first)===rank(last))return rank(card)===rank(first)
+  return card.at(-1)===first.at(-1)&&(rank(card)===rank(first)-1||rank(card)===rank(last)+1)
+ }
  function legal(v){
   const h=v.hand,out=[]
   if(v.phase==='pick'){
@@ -68,12 +73,7 @@ const Rules=(()=>{
    for(const cards of groups(h))if(cards.length<h.length)out.push({type:'meld',cards})
    if(v.groups.some(g=>g.owners.includes(v.seat))){
     v.groups.forEach(({cards},index)=>{
-     const first=cards[0],last=cards.at(-1)
-     for(const card of h){
-      const ok=rank(first)===rank(last)?rank(card)===rank(first):
-       card.at(-1)===first.at(-1)&&(rank(card)===rank(first)-1||rank(card)===rank(last)+1)
-      if(ok)out.push({type:'add',card,index})
-     }
+     for(const card of h)if(fits(cards,card))out.push({type:'add',card,index})
     })
    }
    for(const card of h)out.push({type:'discard',card})
@@ -84,11 +84,6 @@ const Rules=(()=>{
  function privateLinks(s,aside,preferred={}){
   const hand=s.hands[0],targets=s.groups.map(g=>[...g.cards]),link={},choices=[]
   const pending=aside.filter(c=>hand.includes(c))
-  function fits(cards,card){
-   const first=cards[0],last=cards.at(-1)
-   if(rank(first)===rank(last))return rank(card)===rank(first)
-   return card.at(-1)===first.at(-1)&&(rank(card)===rank(first)-1||rank(card)===rank(last)+1)
-  }
   // Recheck preferences after each extension, even when a bridge came later in aside.
   while(pending.length){
    let i=pending.findIndex(c=>targets[preferred[c]]&&fits(targets[preferred[c]],c))
@@ -152,6 +147,6 @@ const Rules=(()=>{
   }
   return s
  }
- return {deck,deal,rank,leaders,groups,view,legal,privateLinks,apply,score,played,players,points,sum,scoring}
+ return {deck,deal,rank,leaders,groups,view,legal,fits,privateLinks,apply,score,played,players,points,sum,scoring}
 })()
 if(typeof module!=='undefined')module.exports=Rules
