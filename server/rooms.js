@@ -155,10 +155,17 @@ function openRooms({file,key,game=require('./game')}={}){
    return reply
   },
   tick(now=Date.now()){
-   if(game)for(const id of store.ids())store.transaction(()=>{
-    const room=store.load(id)
-    if(game.tick(room,now))store.save(room)
-   })
+   if(game)for(const id of store.ids()){
+    try{
+     store.transaction(()=>{
+      const room=store.load(id)
+      if(game.tick(room,now))store.save(room)
+     })
+    }catch{
+     // The transaction has unwound. Retry next tick without exposing game data.
+     console.error('Room tick failed')
+    }
+   }
   },
   close:store.close
  }

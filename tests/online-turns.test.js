@@ -128,9 +128,12 @@ test('restart, transfer after draw and retry WIN return one private balanced set
  const db=openStore(file)
  const r=db.load(started.id)
  r.state=R.deal(R.deck,null,1,r.prices,4)
+ // The independent first-player contest might otherwise show a public Q♠.
+ r.draws=[{seats:[0,1,2,3],cards:['2♦','A♦','5♦','4♦'],leaders:[1]}]
  const h=R.deck.slice(0,7)
  const rest=R.deck.slice(7)
  r.state.hands=[rest.splice(0,7),h,rest.splice(0,7),rest.splice(0,7)]
+ assert.ok(r.state.hands[0].includes('Q♠'))
  r.state.stock=rest.slice(1)
  db.save(r)
  db.close()
@@ -146,7 +149,9 @@ test('restart, transfer after draw and retry WIN return one private balanced set
  const win={id:'win',action:{type:'turn',moves:[{type:'meld',cards:h},{type:'knock'}]}}
  const accepted=edit(next,next.room,'game',win)
  restart()
- assert.deepEqual(edit(next,next.room,'game',win),accepted)
+ const retry=edit(next,next.room,'game',win)
+ assert.deepEqual(retry,accepted)
+ for(const response of [accepted,retry])assert.ok(!JSON.stringify(response).includes('Q♠'))
  const persisted=openStore(file)
  const saved=persisted.load(started.id)
  persisted.close()
@@ -156,8 +161,10 @@ test('restart, transfer after draw and retry WIN return one private balanced set
  assert.equal(receipts.length,1)
  assert.deepEqual(receipts[0],accepted.result.receipt)
  assert.equal(receipts[0].net.reduce((a,b)=>a+b,0),0)
- assert.ok(receipts[0].transfers.some(t=>t.kind==='hold'))
- assert.ok(!JSON.stringify(receipts).includes('♣'))
+ assert.deepEqual(receipts[0].transfers.filter(t=>t.kind==='hold'),[1,2,3].map(to=>
+  ({kind:'hold',from:0,to,amount:100,factor:1,waived:false})))
+ for(const transfer of receipts[0].transfers)
+  assert.deepEqual(Object.keys(transfer).sort(),['amount','factor','from','kind','to','waived'])
  assert.ok(end.awaitingReady)
  assert.throws(()=>edit(host,end,'game',{id:'new',action:{type:'start'}}),/ready/)
  const again=edit(next,edit(host,end,'ready',{ready:true}).room,'ready',{ready:true}).room

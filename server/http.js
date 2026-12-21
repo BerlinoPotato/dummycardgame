@@ -51,7 +51,9 @@ function listen(service,port=8787){
  return new Promise((resolve,reject)=>{
   server.once('error',reject)
   server.listen(port,'127.0.0.1',()=>{
-   const timer=setInterval(()=>service.tick(),500)
+   const timer=setInterval(()=>{
+    try{service.tick()}catch{console.error('Service tick failed')}
+   },500)
    server.once('close',()=>clearInterval(timer))
    resolve(server)
   })

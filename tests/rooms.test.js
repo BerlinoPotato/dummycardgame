@@ -106,7 +106,7 @@ test('restart keeps only device owner authorized, secrets absent from database',
 })
 test('loopback JSON requires same origin, private cookie and one winner per vacancy',async t=>{
  const {service,key}=fixture(t),server=await listen(service,0)
- t.after(()=>server.close())
+ t.after(()=>new Promise(resolve=>server.close(resolve)))
  const origin='http://127.0.0.1:'+server.address().port
  const post=(cmd,cookie='',source=origin)=>fetch(origin+'/api',{method:'POST',
   headers:{origin:source,'content-type':'application/json',cookie},body:JSON.stringify(cmd)})
@@ -152,4 +152,34 @@ test('locked transfers require owner proof before revocation, previews never see
  const replacement=service.dispatch({},{type:'join',token,recovery:guest.recovery})
  assert.deepEqual(replacement.room.game.hand,['private-1'])
  assert.equal(service.dispatch(guest,{type:'poll'}).room,null)
+})
+
+test('rollback isolates a failed room tick and logs no private state',t=>{
+ const errors=t.mock.method(console,'error',()=>{})
+ const game={
+  viewFor(){return null},
+  tick(room){
+   room.version++
+   if(room.title==='Failure')throw Error('Private fixture')
+   return true
+  }
+ }
+ const service=openRooms({key:'local',game})
+ t.after(()=>service.close())
+ const create=title=>service.dispatch({admin:'local'},{type:'create',name:'Bee',title,count:3,robots:2})
+ const bad=create('Failure'),good=create('Success')
+ service.tick()
+ assert.equal(service.dispatch(bad,{type:'poll'}).room.version,0)
+ assert.equal(service.dispatch(good,{type:'poll'}).room.version,1)
+ assert.deepEqual(errors.mock.calls.map(c=>c.arguments),[['Room tick failed']])
+})
+test('loopback timer retries after service error without logging database details',async t=>{
+ const errors=t.mock.method(console,'error',()=>{})
+ t.mock.timers.enable({apis:['setInterval']})
+ let calls=0
+ const server=await listen({tick(){if(++calls===1)throw Error('Private database path')}},0)
+ t.after(()=>new Promise(resolve=>server.close(resolve)))
+ t.mock.timers.tick(1000)
+ assert.equal(calls,2)
+ assert.deepEqual(errors.mock.calls.map(c=>c.arguments),[['Service tick failed']])
 })
