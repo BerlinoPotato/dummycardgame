@@ -16,7 +16,7 @@ async function check(){
  await click('menu');await click('lockedRules')
  assert.equal(await p.inputValue('#panel input[name=win]'),'75')
  assert(await p.isDisabled('#panel input[name=win]'))
- await click('returnMenu');await click('close');await click('lang')
+ await click('returnMenu');await p.getByRole('button',{name:'ไทย',exact:true}).click();await click('close')
  await p.evaluate(()=>{
   const h=['2♣','4♣','6♠','7♠','8♠','9♠','6♦'],discard=['3♣']
   const stock=R.deck.filter(c=>!h.includes(c)&&!discard.includes(c))
@@ -26,7 +26,12 @@ async function check(){
  await p.click('#cards .card');await click('cancel')
  assert.equal(await p.evaluate(()=>state.events.length),0)
  await p.click('#cards .card');await click('ok')
- await p.evaluate(()=>reviewTurn({card:'6♦'},[{type:'meld',cards:['6♠','7♠','8♠','9♠']}]))
+ await click('win16')
+ assert.match(await p.innerText('#confirm'),/75 × 4 = 300/)
+ assert.match(await p.innerText('#confirm'),/900/)
+ await click('cancel')
+ assert.equal(await p.evaluate(()=>data.history.length),0)
+ await click('win16')
  await click('ok')
  await p.waitForSelector('#receipt')
  assert.match(await p.innerText('#results h2'),/ชนะมืด/)

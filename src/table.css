@@ -832,6 +832,10 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
 .sheet .hands{display:grid;gap:6px}.sheet :is(button,summary,p){overflow-wrap:anywhere}
 @media(forced-colors:active){.sheet button[aria-pressed=true]{text-decoration:underline}}
 .middle16{display:contents}
+.finishChoices{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.finishChoice{min-height:44px}
+#confirm .finishChoice[aria-pressed=true]{background:#15573f;color:white}
+@media(forced-colors:active){.finishChoice[aria-pressed=true]{text-decoration:underline}}
 #zoom.tableSheet{width:min(96vw,510px);max-height:92dvh;overflow:auto;font-size:17px;padding:12px}
 .tableSheet .sheetHead,.priceRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tableSheet .sheetHead{position:sticky;top:-12px;background:inherit;z-index:2;padding:6px 0}
@@ -900,6 +904,8 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  #table16 footer .moves{grid-area:2/2/3/4;display:flex;justify-content:flex-end;gap:2px;flex-wrap:nowrap;min-width:0}
  #table16 footer .moves button{flex:0 1 auto;min-width:44px;min-height:44px;padding:2px 4px;font-size:14px;white-space:normal}
  #table16 footer .moves #action:disabled{display:none}
+ #table16 footer .moves:has(#win16) #hint,#table16 footer .moves:has(#sideButton:not([hidden])) #organize{display:none}
+ #table16 footer #win16{background:#ffe098;color:#103e32}
  #table16 footer #hand{grid-area:3/1/4/4;padding:4px 0 0;gap:3px 0}
  #table16 footer #scroll{display:none}
  #table16 [role=button]:focus-visible{outline:2px solid #ffd569;outline-offset:1px}
