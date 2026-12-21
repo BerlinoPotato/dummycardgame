@@ -80,7 +80,7 @@ function addTableButton(d,header){
  const open=button(t('Table','ดูโต๊ะ'),()=>{
   if(state.phase!=='end')return
   const receipt=d.querySelector('#receipt')
-  finalView={state,locale:data.locale,scroll:d.scrollTop,body:receipt?.scrollTop}
+  finalView={state,locale:data.locale,names:tableSeats.map(name),scroll:d.scrollTop,body:receipt?.scrollTop}
   d.close()
   const back=button(t('Summary','สรุปผล'),returnToSummary,main.querySelector('header>div'))
   back.id='seeResult'
@@ -95,12 +95,15 @@ function returnToSummary(){
  const d=el(Room.active?'room':'results')
  if(Room.active)Lobby.home()
  else{
-  // Reuse the receipt DOM, including player selection and expanded rows.
-  d.showModal()
-  if(previous.locale!==data.locale&&state.prices){
+  const relabel=previous.locale!==data.locale||previous.names.some((n,i)=>n!==name(i))
+  if(relabel&&state.prices){
    const i=[...d.querySelectorAll('.people button')].findIndex(b=>b.getAttribute('aria-pressed')==='true')
+   const expanded=[...d.querySelectorAll('#receipt details')].map(row=>row.open)
    receipt(d,data.history[state.round-1]||R.scoring.receipt(state),tableSeats.map(name),null,i<0?0:i)
+   d.querySelectorAll('#receipt details').forEach((row,j)=>row.open=expanded[j])
   }
+  if(relabel&&!state.prices)results({scorecard:!d.querySelector('table').hidden})
+  else d.showModal()
  }
  d.querySelector('#seeTable')?.focus({preventScroll:true})
  d.scrollTop=previous.scroll
@@ -309,13 +312,13 @@ function begin(previous){
  if(!previous)return setupTable()
  state=R.deal(Session.shuffle(),previous);beginDeal()
 }
-function results(){
+function results(review){
  botLine=null;el('turn').hidden=true
  if(state.prices)return tableResults()
  const d=el('results'),final=state.round===4
  d.innerHTML='<h2></h2>'+standings()+
  '<div class="buttons"><button id="next" class="primary">'+(final?t('New match','เกมใหม่'):t('Next hand','ตาถัดไป'))+'</button></div>'
- showResults(d,final)
+ showResults(d,final,review)
  addTableButton(d,d.querySelector('h2'))
  d.oncancel=e=>e.preventDefault()
  el('next').onclick=()=>{

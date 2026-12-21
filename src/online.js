@@ -127,7 +127,8 @@ const Room=(()=>{
  function accept(reply){
   const prev=current,r=reply.room,v=r?.game,old=prev?.game
   admin=reply.admin
-  const changed=offline||!prev||prev.id!==r?.id||prev.me!==r.me||r.version!==prev.version||
+  const reconnecting=offline
+  const changed=reconnecting||!prev||prev.id!==r?.id||prev.me!==r.me||r.version!==prev.version||
    ['paused','decision','actingRobot','deadline'].some(k=>v?.[k]!==old?.[k])
   offline=false
   current=r
@@ -137,7 +138,9 @@ const Room=(()=>{
   }
   // Ready changes update current for the summary, but don't interrupt pile or set inspection.
   if(finalView&&r?.awaitingReady&&prev?.id===r.id&&prev.me===r.me&&old?.round===v?.round){
-   status();return
+   if(reconnecting)render()
+   else status()
+   return
   }
   leaveFinalView()
   resetInput()

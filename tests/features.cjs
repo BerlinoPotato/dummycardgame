@@ -62,8 +62,11 @@ async function test(){
  assert(await p.isVisible('#results table'))
  assert.equal(await p.locator('#seeTable').count(),1)
  await p.click('#seeTable')
+ await p.evaluate(()=>el('lang').click())
  await p.click('#seeResult')
+ assert.equal(await p.innerText('#seeTable'),'ดูโต๊ะ')
  assert(await p.isVisible('#results table'))
+ await p.click('#seeTable');await p.evaluate(()=>el('lang').click());await p.click('#seeResult')
  await p.evaluate(()=>{el('results').close();state.totals[0]=260;results()})
  assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#steps12 li')].map(b=>b.dataset.rank)),['1','1','3','4'])
  await p.evaluate(()=>{

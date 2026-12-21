@@ -69,7 +69,7 @@ function editNames(){
  }
  d.onclose=schedule;d.showModal()
 }
-function showResults(d,final){
+function showResults(d,final,review){
  const blunder=state.winningPickup
  const points=final?state.totals:R.score(state)
  const order=[0,1,2,3].sort((a,b)=>points[b]-points[a])
@@ -82,7 +82,13 @@ function showResults(d,final){
  d.querySelector('h2').innerHTML=heading+'<small>'+text+'</small>'
  const table=d.querySelector('table');table.hidden=true
  table.insertAdjacentHTML('beforebegin',(blunder&&state.down?'<p class="oops">ทิ้งโง่ · '+name(blunder.i)+' '+blunder.card+' → '+name(state.winner)+'</p>':'')+'<div id="steps12"><ol>'+order.slice(0,3).map(item).join('')+'</ol><ul>'+item(order[3])+'</ul></div>')
- const b=button(t('Scorecard','คะแนน'),()=>{table.hidden=!table.hidden;el('steps12').hidden=!table.hidden;b.textContent=table.hidden?t('Scorecard','คะแนน'):t('Podium','อันดับ');cue('open')},d.querySelector('.buttons'))
+ const b=button('',()=>{toggle(table.hidden);cue('open')},d.querySelector('.buttons'))
+ function toggle(scorecard){
+  table.hidden=!scorecard
+  el('steps12').hidden=scorecard
+  b.textContent=scorecard?t('Podium','อันดับ'):t('Scorecard','คะแนน')
+ }
+ toggle(!!review?.scorecard)
  el('next').before(b)
- cue(blunder&&state.down?'oops':'victory')
+ if(!review)cue(blunder&&state.down?'oops':'victory')
 }

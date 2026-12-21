@@ -251,6 +251,14 @@ async function test(){
   assert.equal(await g.locator('#room #seeTable').count(),1)
   await g.click('#seeTable')
   assert(await g.isVisible('#seeResult'))
+  if(n===3){
+   await g.context().setOffline(true)
+   await g.waitForFunction(()=>el('status').textContent.includes('Reconnecting'))
+   await g.context().setOffline(false)
+   await g.waitForFunction(()=>Room.canPlay())
+   assert.doesNotMatch(await g.textContent('#status'),/Reconnecting/)
+   assert(await g.isVisible('#seeResult'))
+  }
   assert(await h.isVisible('.settlement'))
   assert(!await g.evaluate(()=>Room.current.seats[1].ready))
   await g.click('#expandPile')
