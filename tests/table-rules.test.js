@@ -9,6 +9,31 @@ function shared(count=4){
  return R.deal(R.deck,null,0,R.scoring.sharedDefaults,count)
 }
 for(const [count,shares] of [[3,100],[4,150]]){
+ test(count+' seats agree who receives a winning discard fine',()=>{
+  let s=shared(count)
+  s.phase='play';s.head='A♦';s.discard=[s.head]
+  s.hands[0]=['8♥','4♣'];s.hands[1]=['6♥','7♥','3♦']
+  s=play(play(play(s,'discard','8♥'),'take'),'knock')
+  const receipt=()=>R.scoring.receipt(s)
+  const fines=()=>receipt().transfers.filter(e=>e.kind==='fool')
+  const original=receipt()
+  a.deepEqual(fines().map(e=>e.to),[1])
+  s.prices.foolAll=false
+  a.deepEqual(receipt(),original)
+  s.prices.foolAll=true
+  a.deepEqual(fines().map(e=>[e.from,e.to,e.amount]),Array.from({length:count-1},(_,i)=>[0,i+1,100]))
+  a.deepEqual(receipt().scores,original.scores)
+  a.deepEqual(receipt().net,original.net.map((v,i)=>v+(i===0?-(count-2)*100:i===1?0:100)))
+  s.events.unshift({...s.events.find(e=>e.kind==='fool'),kind:'full',to:null})
+  s.prices.stack=false
+  a.ok(fines().every(e=>!e.waived))
+  s.prices.full=101
+  a.ok(fines().every(e=>e.waived))
+  s.prices.stack=true
+  a.ok(fines().every(e=>!e.waived))
+  s.prices.fool=0
+  a.deepEqual(fines(),[])
+ })
  for(const [run,bridge,other,card] of [
   [['8♠','9♠','10♠'],'J♠','7♠','Q♠'],[['4♣','5♣','6♣'],'3♣','7♣','2♣']
  ])test(count+' seats charge only the player who enabled a delayed '+card+' link',()=>{
@@ -107,6 +132,14 @@ test('carried Speto earns ordinary shares only on later meld, discarded Speto ge
  a.deepEqual(R.scoring.receipt(s).net,[150,-50,-50,-50])
  s=play(s,'meld')
  a.deepEqual(R.scoring.receipt(s).net,[300,-100,-100,-100])
+})
+test('only shared tables accept an optional boolean foolAll',()=>{
+ const {valid,sharedDefaults,defaults}=R.scoring
+ a.ok(valid(sharedDefaults))
+ for(const foolAll of [true,false])a.ok(valid({...sharedDefaults,foolAll}))
+ for(const foolAll of [1,'false',null])a.ok(!valid({...sharedDefaults,foolAll}))
+ a.ok(!valid({...defaults,foolAll:true}))
+ a.ok(!valid({...sharedDefaults,foolAll:true,extra:1}))
 })
 test('dark pickup, same turn, Head, speto, fool and no stacking',()=>{
  let s=start()

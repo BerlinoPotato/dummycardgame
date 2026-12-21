@@ -9,7 +9,9 @@ function tableScoring({groups,rank,sum,played}){
  const linkTarget=c=>c==='J♠'?'Q♠':c==='3♣'?'2♣':null
  const valid=(p)=>{
   const keys=Object.keys(isShared(p)?sharedDefaults:defaults)
-  return p&&typeof p.stack==='boolean'&&Object.keys(p).length===keys.length&&
+  const choice=isShared(p)&&Object.hasOwn(p,'foolAll')
+  return p&&typeof p.stack==='boolean'&&(!choice||typeof p.foolAll==='boolean')&&
+   Object.keys(p).length===keys.length+(choice?1:0)&&
   keys.every(k=>Object.hasOwn(p,k)&&(k==='stack'||Number.isInteger(p[k])&&
    (['dark','both','suit','darkSuit'].includes(k)?p[k]>=1&&p[k]<=16:p[k]>=0&&p[k]<=9999)))
  }
@@ -93,7 +95,9 @@ function tableScoring({groups,rank,sum,played}){
    if(e.from!==null)pay(e,p[e.kind]*opponents,opponents)
    else for(const from of seats)pay({...e,from},p[e.kind])
   }
+  // Keep the winner on the original event. Compare the full table cost before waiving fines.
   const fines=s.events.filter(e=>e.kind!=='head'&&!isAward(e))
+   .map(e=>e.kind==='fool'&&p.foolAll?{...e,to:null}:e)
   const cost=e=>p[e.kind]*(e.kind==='speto'||e.to===null?opponents:1)
   for(const e of fines){
    const best=fines.filter(x=>x.turn===e.turn).reduce((a,b)=>cost(b)>cost(a)?b:a)
