@@ -1,6 +1,6 @@
 # Middle pile implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal** — Use the recommended 19-card option from the [review](../specs/2026-12-21-middle-pile.html).
 
@@ -18,7 +18,13 @@ Check the transition at 10 and 20 discards, placement of partial rows, touch sel
 
 ### Task 1: Overlapping middle cards
 
-- [ ] Extend tests/mobile.cjs and tests/together.cjs. Run both with node. Expect failures on the current nine-card limit.
-- [ ] Update src/table.css for five columns and up to four rows, keeping the most recent 19 discards and the stock. Update README.md, src/app.js, src/table.html and tests/table.cjs for 0.19.1. Run node build.js.
-- [ ] Run node tests/mobile.cjs, node tests/together.cjs and node tests/table.cjs. Expect correct pickup order, count and layout in both modes and successful offline reload. Commit scoped source, tests and generated assets. Task check node tests/mobile.cjs.
-- [ ] Verify the live local build with a crowded hand in WebKit. Expect all corners usable, correct Head reminder, full pile access and no horizontal overflow.
+- [x] Extend tests/mobile.cjs and tests/together.cjs. Run both with node. Expect failures on the current nine-card limit.
+- [x] Update src/table.css for five columns and up to four rows, keeping the most recent 19 discards and the stock. Update README.md, src/app.js, src/table.html and tests/table.cjs for 0.19.1. Run node build.js.
+- [x] Run node tests/mobile.cjs, node tests/together.cjs and node tests/table.cjs. Expect correct pickup order, count and layout in both modes and successful offline reload. Commit scoped source, tests and generated assets. Task check node tests/mobile.cjs.
+- [x] Verify the live local build with a crowded hand in WebKit. Expect all corners usable, correct Head reminder, full pile access and no horizontal overflow.
+
+## Local evidence · 21 December 2026
+
+Implemented option A in 3607454 on 2026-12-20-dummy. Before the CSS change, the Solo check reported 9 instead of 10 and the room projection missed ten expected cards. Headless Edge then passed mobile, together and table, including offline reload.
+
+WebKit passed 14 room layout checks across three and four seats. Exposed corners were reachable and the picker retained 24 discards. The local 0.19.1 service matched all ten assets. WebKit checked 11 pile counts on that service, including 9, 10, 19 and 20. Selecting 7♠ by keyboard and touch opened the correct eight-card pickup. Cancellation and drawing passed. Independent review found no issues. No physical device or production deployment was part of this increment.
