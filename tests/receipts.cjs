@@ -3,7 +3,7 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),proc
 async function check(){
  const browser=await chromium.launch({channel:process.env.BROWSER||'msedge',headless:true})
  try{
- const p=await browser.newPage({offline:true,viewport:{width:390,height:844},reducedMotion:'reduce'})
+ const p=await browser.newPage({offline:true,hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(3000)
  await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
@@ -38,13 +38,67 @@ async function check(){
  assert.equal(await p.evaluate(()=>data.history[0].scores[0]),130)
  await p.reload();await p.waitForSelector('#receipt')
  assert.equal(await p.evaluate(()=>data.history.length),1)
+ const original=await p.evaluate(()=>data.history)
  await p.click('#receipt summary')
  assert(await p.isVisible('#receipt details[open] p'))
+ const suits=new Set()
  for(let i=0;i<4;i++){
   await p.locator('#receipt .people button').nth(i).click()
+  const tokens=await p.locator('#receipt details').evaluateAll(rows=>rows.flatMap(row=>{
+   row.open=true
+   const walker=document.createTreeWalker(row,NodeFilter.SHOW_TEXT),out=[]
+   while(walker.nextNode()){
+    const node=walker.currentNode
+    for(const card of node.data.match(/(?:10|[2-9AJQK])[♠♥♦♣]/gu)||[])out.push([card,getComputedStyle(node.parentElement).color])
+   }
+   return out
+  }))
+  for(const [card,color] of tokens){
+   suits.add(card.at(-1))
+   assert.equal(color,/[♦♥]/u.test(card)?'rgb(191, 12, 26)':'rgb(0, 0, 0)',card)
+  }
   assert(await p.evaluate(()=>el('results').scrollWidth<=el('results').clientWidth+1))
  }
+ assert.equal(suits.size,4)
+ for(const locale of ['en','th']){
+  await p.evaluate(lang=>{data.locale=lang;tableResults()},locale)
+  assert.equal(await p.locator('#receiptDetails').count(),1,'missing Details action')
+  for(const [width,height] of [[320,568],[390,844],[667,375],[844,390],[744,1133],[1133,744],[834,1194],[1194,834],[1032,1376],[1376,1032]]){
+   await p.setViewportSize({width,height})
+   await p.tap('#receiptDetails')
+   assert(await p.evaluate(()=>{
+    const size=q=>parseFloat(getComputedStyle(el('receipt').querySelector(q)).fontSize)
+    return size('summary')>=19&&size('details p')>=19&&size('summary b')>=21&&size('.balance b')>=21&&
+     [...el('receipt').querySelectorAll('details')].every(x=>x.open)
+   }),'expanded details and type sizes')
+   for(const end of [true,false]){
+    assert(await p.evaluate(end=>{
+     const body=el('receipt')
+     body.scrollTop=end?body.scrollHeight:0
+     return (!end||innerHeight>600||body.scrollTop>0)&&body.scrollWidth<=body.clientWidth+1&&
+      [...el('results').querySelectorAll('h2,.buttons button')].every(x=>{
+       const b=x.getBoundingClientRect()
+       return b.top>=0&&b.bottom<=innerHeight&&b.left>=0&&b.right<=innerWidth&&
+        x.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))
+      })
+    },end),locale+' '+width+' pinned controls')
+    if(end){
+     await p.tap('#receiptDetails')
+     assert(await p.locator('#receipt').evaluate(e=>e.scrollHeight-e.clientHeight-e.scrollTop<=1),
+      locale+' '+width+' keep final payments visible after collapse')
+     await p.tap('#receiptDetails')
+    }
+   }
+   await p.tap('#receiptDetails')
+   assert.equal(await p.locator('#receipt details[open]').count(),0)
+   await p.locator('#receipt .people button').nth(1).tap()
+   await p.locator('#receipt .people button').first().tap()
+  }
+ }
+ await p.setViewportSize({width:390,height:844})
+ assert.deepEqual(await p.evaluate(()=>data.history),original)
  await click('history');await click('hand1');await click('next')
+ assert.deepEqual(await p.evaluate(()=>[state.round,data.history.length]),[2,1])
  await click('menu');await click('restart');await click('restart')
  await click('startTable');await click('drawNow')
  while(await p.innerText('#drawNow')==='จั่วใหม่')await click('drawNow')

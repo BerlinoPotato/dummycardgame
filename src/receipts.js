@@ -73,6 +73,40 @@ function tableHistory(d,back,archive=null){
  })
  d.scrollTop=0
 }
+function receiptCard(c){
+ return '<span class="receiptCard'+(/[♥♦]$/u.test(c)?' redSuit':'')+'">'+c+'</span>'
+}
+const receiptCards=cards=>cards.map(receiptCard).join(' ')
+function setupReceiptActions(d,controls){
+ const body=d.querySelector('#receipt')
+ d.prepend(body.querySelector('h2'))
+ body.tabIndex=0
+ body.setAttribute('aria-label',t('Hand summary','สรุปผล'))
+ const rows=[...body.querySelectorAll('details')]
+ if(!rows.length)return
+ const more=button('',()=>{
+  // Keep the first visible row in place when earlier rows change height.
+  const prior=body.scrollTop
+  const atEnd=prior>0&&body.scrollHeight-body.clientHeight-prior<=1
+  const top=body.getBoundingClientRect().top
+  const anchor=rows.find(row=>row.getBoundingClientRect().bottom>top)
+  const y=anchor?.offsetTop
+  const open=!rows.every(row=>row.open)
+  for(const row of rows)row.open=open
+  if(atEnd)body.scrollTop=body.scrollHeight
+  else if(anchor)body.scrollTop=prior+anchor.offsetTop-y
+  sync()
+ },controls)
+ function sync(){
+  const expanded=rows.every(row=>row.open)
+  more.textContent=expanded?t('Less','ย่อ'):t('Details','รายละเอียด')
+  more.setAttribute('aria-expanded',String(expanded))
+ }
+ more.id='receiptDetails'
+ more.setAttribute('aria-controls','receipt')
+ for(const row of rows)row.ontoggle=sync
+ sync()
+}
 function receipt(d,r,names,back,seat=r.winners[0]){
  const label=ruleLabels(),won=r.winners.map(i=>names[i]).join(' & ')
  const out=r.lines.some(ls=>ls.some(l=>l.kind==='down'))
@@ -81,15 +115,15 @@ function receipt(d,r,names,back,seat=r.winners[0]){
   return '<details><summary><span>'+title+'</span><b class="'+(n<0?'loss':'')+'">'+amount(n)+'</b></summary><p>'+why+'</p></details>'
  }
  const lines=r.lines[seat].map(l=>{
-  const values=l.cards.map(c=>c+' '+amount(l.kind==='held'?-R.points(c):R.points(c))).join(' · ')
-  const why=l.kind==='head'?l.cards[0]+' → '+l.group.join(' '):l.kind==='down'?l.cards[0]:values+
-   (l.group&&l.group.length!==l.cards.length?' → '+l.group.join(' '):'')
-  return row(l.kind==='played'?l.cards.join(' '):label[l.kind],l.points,why)
+  const values=l.cards.map(c=>receiptCard(c)+' '+amount(l.kind==='held'?-R.points(c):R.points(c))).join(' · ')
+  const why=l.kind==='head'?receiptCard(l.cards[0])+' → '+receiptCards(l.group):l.kind==='down'?receiptCard(l.cards[0]):values+
+   (l.group&&l.group.length!==l.cards.length?' → '+receiptCards(l.group):'')
+  return row(l.kind==='played'?receiptCards(l.cards):label[l.kind],l.points,why)
  }).join('')
  const payments=r.transfers.filter(e=>e.from===seat||e.to===seat).map(e=>{
   const paid=e.from===seat
   const title=label[e.kind]+' · '+names[paid?e.to:e.from]+(e.waived?' · '+t('Waived','ยกเว้น'):'')
-  const why=(e.turn!==undefined?t('Turn ','รอบ ')+e.turn+' · ':'')+e.cards.join(' ')+
+  const why=(e.turn!==undefined?t('Turn ','รอบ ')+e.turn+' · ':'')+receiptCards(e.cards)+
    (e.factor>1?' · '+e.amount/e.factor+' × '+e.factor:'')+' · '+names[e.from]+' → '+names[e.to]
   return row(title,e.waived?0:paid?-e.amount:e.amount,why)
  }).join('')
@@ -106,6 +140,7 @@ function receipt(d,r,names,back,seat=r.winners[0]){
  const controls=d.lastChild
  if(back)button(t('Back','กลับ'),back,controls)
  else{
+  setupReceiptActions(d,controls)
   button(t('History','ประวัติ'),()=>tableHistory(d,()=>tableResults()),controls).id='history'
   button(t('Next hand','ตาถัดไป'),()=>{d.close();d.replaceChildren();begin(state)},controls,'primary').id='next'
  }
