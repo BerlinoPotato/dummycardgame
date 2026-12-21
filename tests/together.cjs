@@ -1,0 +1,152 @@
+const assert=require('node:assert/strict')
+const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),process.cwd()+'/../yahtzee']}))
+const {listen}=require('../server/http')
+const {openRooms}=require('../server/rooms')
+const game=require('../server/game'),R=require('../src/rules')
+// Keep normal commands, projections and settlement. Give seat 2 a reproducible first turn.
+function applyCommand(room,me,cmd,now){
+ const result=game.applyCommand(room,me,cmd,now)
+ if(cmd.action.type==='start'&&room.state.round===1){
+  const n=room.seats.length
+  const hand='2♠ 3♠ 4♠ 5♠ 6♠ 7♠ 8♠ 9♠ 10♠'.split(' ').slice(0,n===3?9:7)
+  const head=n===3?'J♠':'9♠'
+  const rest=R.deck.filter(c=>!hand.includes(c)&&c!==head)
+  const deck=hand.flatMap(c=>[c,...rest.splice(0,n-1)]).concat(head,rest)
+  room.state=R.deal(deck,null,1,room.prices,n)
+ }
+ if(cmd.action.type==='start'&&room.state.round===2&&room.seats.length===3){
+  // Advance only the absence clock. The real server still controls every move.
+  room.turnStart=room.seats[2].seen=now-61000
+  // Round 2 starts at seat 3. Avoid a random immediate WIN by the substitute.
+  room.state=R.deal(R.deck,{...room.state,round:1,dealer:1,phase:'end'},1,room.prices,3)
+ }
+ return result
+}
+async function readyAll(pages){
+ for(const [i,p] of pages.entries()){
+  await p.waitForFunction(i=>Room.current.seats.every((s,j)=>j<i?s.ready:s.kind!=='open'),i)
+  await p.click('#ready')
+  await p.waitForSelector('#ready[aria-pressed=true]')
+ }
+}
+async function test(){
+ const key=require('node:crypto').randomUUID()
+ const rooms=openRooms({key,game:{...game,applyCommand}})
+ const server=await listen(rooms,0)
+ const url='http://127.0.0.1:'+server.address().port+'/'
+ const b=await chromium.launch({channel:'msedge',headless:true})
+ const errors=[]
+ try{
+ for(const n of [3,4]){
+  const pages=await Promise.all([[1200,540],[390,844],[768,1024]].map(async ([width,height])=>{
+   const p=await b.newPage({viewport:{width,height},reducedMotion:'reduce'})
+   p.setDefaultTimeout(4500)
+   p.on('pageerror',e=>{console.log(e.name,e.message.slice(0,75));errors.push(e.message)})
+   await p.goto(url)
+   return p
+  }))
+  const [h,g,o]=pages
+  await h.click('#together')
+  await h.fill('#adminKey',key)
+  await h.click('#authorize')
+  await h.fill('#hostName','Bee')
+  await h.selectOption('#count',String(n))
+  await h.click('#create')
+  if(n===4){
+   await h.click('#edit3')
+   await h.selectOption('#kind','robot')
+   await h.click('#saveSeat')
+  }
+  await h.click('#edit1')
+  await h.selectOption('#kind','reserved')
+  await h.fill('#reserved','Som')
+  await h.click('#saveSeat')
+  await h.click('#invite1')
+  await h.waitForSelector('#qr svg')
+  await g.goto(await h.inputValue('#inviteLink'))
+  await g.click('#join')
+  await g.click('#ready')
+  await h.waitForFunction(()=>Room.current.seats[1].ready)
+  await h.click('#roomBack')
+  await h.click('#invite2')
+  await o.click('#together')
+  for(const id of ['code','pin'])await o.fill('#'+id,await h.inputValue('#'+id))
+  await o.click('#preview')
+  await o.fill('#guestName','Mint')
+  await o.click('#join')
+  await g.waitForSelector('#ready[aria-pressed=false]')
+  await h.click('#roomBack')
+  await readyAll(pages)
+  await h.click('#dealRoom')
+  for(const p of pages){
+   await p.waitForSelector('#hand button')
+   assert.equal(await p.locator('#hand button').count(),n===3?9:7)
+   assert.equal(await p.locator('.station').count(),n-1)
+   assert.equal(await p.textContent('.back strong'),n===3?'24':'23')
+   assert.equal(await p.locator('#private').isVisible(),false)
+   await p.getByRole('button',{name:'Public sets 0'}).click()
+   await p.click('.closeSets')
+  }
+  for(const [width,height] of [[844,390],[768,1024],[1024,768],[1024,1366],[1366,1024],[390,844]]){
+   await g.setViewportSize({width,height})
+   await g.waitForFunction(()=>!el('action').offsetWidth&&el('expandPile').offsetWidth>=44)
+   assert.equal(await g.evaluate(()=>{
+    const a=el('expandPile').getBoundingClientRect(),b=document.querySelector('h1').getBoundingClientRect()
+    return a.left<b.right&&a.top<b.bottom&&a.right>b.left&&a.bottom>b.top
+   }),false)
+  }
+  await g.click('#menu')
+  await g.click('#roomLang')
+  await g.click('#resumeTable')
+  assert.equal(await g.getAttribute('#hint','aria-label'),'แนะนำ')
+  await g.click('#menu')
+  await g.click('#roomLang')
+  await g.click('#resumeTable')
+  await g.click('#hand button')
+  await g.click('#sideButton')
+  const privateCard=await g.getAttribute('#shelf button','data-card')
+  await g.click('#cards [data-card]')
+  await g.click('#cancel')
+  assert.equal(await h.locator('#cards .card').count(),1)
+  await g.click('.back')
+  await g.waitForSelector('#win16')
+  await g.reload()
+  await g.waitForSelector('#shelf button')
+  assert.equal(await g.getAttribute('#shelf button','data-card'),privateCard)
+  await g.context().setOffline(true)
+  await g.waitForFunction(()=>!human()&&el('status').textContent.includes('Reconnecting'))
+  await g.context().setOffline(false)
+  await g.waitForFunction(()=>human())
+  assert.equal(await g.isVisible('#room'),false)
+  await g.click('#win16')
+  await g.click('#ok')
+  for(const p of pages){
+   await p.waitForSelector('.settlement')
+   assert.equal(await p.locator('.settlement').count(),1)
+  }
+  await readyAll(pages)
+  if(n===3)await o.context().setOffline(true)
+  await h.click('#dealRoom')
+  await g.waitForFunction(()=>state.round===2)
+  if(n===3){
+   await h.click('#robot')
+   await h.waitForFunction(()=>Room.current.game.covered[2])
+   await o.context().setOffline(false)
+   await o.waitForFunction(()=>Room.current.game.round===2)
+   for(const p of [h,g]){
+    if(await p.isVisible('#resumeTable'))await p.click('#resumeTable')
+    await p.click('.back',{timeout:12000})
+    await p.waitForFunction(()=>state.phase==='play')
+    await p.click('#hand button')
+    await p.click('#action')
+    await p.click('#ok')
+   }
+   await o.waitForFunction(()=>human()&&state.phase==='pick'&&!Room.current.game.covered[2])
+  }
+  for(const p of pages)await p.close()
+ }
+ assert.deepEqual(errors,[])
+ console.log('Three and four seats, badge and manual joins, readiness, review, resume, WIN and next hand passed')
+ }finally{await b.close();server.close();rooms.close()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1})

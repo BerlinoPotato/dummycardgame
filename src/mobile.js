@@ -79,8 +79,8 @@ function scoreDetails(){
   (state.prices&&R.scoring.bonus(state,0)?row(t('Head','หัว'),'+'+state.prices.head):'')+row(t('Points','คะแนน'),R.score(state)[0]))
  if(!state.prices)return
  const price=state.prices.win
- d.insertAdjacentHTML('beforeend','<h3>'+t('Base win','ชนะปกติ')+'</h3>'+row(t('Each opponent','ต่อคน'),price)+row(t('Before multipliers & fines','ก่อนตัวคูณและค่าปรับ'),price+' × 3 = '+price*3))
- button(t('Table rules','กติกาโต๊ะ'),()=>{d.close();el('menu').click();el('lockedRules').click()},d)
+ d.insertAdjacentHTML('beforeend','<h3>'+t('Base win','ชนะปกติ')+'</h3>'+row(t('Each opponent','ต่อคน'),price)+row(t('Before multipliers & fines','ก่อนตัวคูณและค่าปรับ'),price+' × '+(state.hands.length-1)+' = '+price*(state.hands.length-1)))
+ button(t('Table rules','กติกาโต๊ะ'),()=>{d.close();if(Room.active)return Lobby.home();el('menu').click();el('lockedRules').click()},d)
 }
 const phonePips={}
 function indexMark(c){
@@ -132,7 +132,7 @@ function phoneControls(){
  compactButton('privateTitle','lock',aside.length)
  compactButton('expandPile','zoom',state.discard.length,t('Discards ','ไพ่ทิ้ง ')+state.discard.length)
  el('expandPile').onclick=expandPile
- for(let i=1;i<=3;i++){
+ for(let i=1;i<state.hands.length;i++){
   const seat=el('seat'+(i-1))
   enable(seat,()=>browseSets(i))
   showHandCount(i,state.hands[i].length)

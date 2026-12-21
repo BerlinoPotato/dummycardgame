@@ -41,6 +41,7 @@ function setupTable(prices=state.prices||R.scoring.defaults){
   if(!R.scoring.valid(values))return
   d.close();d.classList.remove('sheet');d.innerHTML=drawHTML;openingDraw(values)
  }
+ Room.entry(d.querySelector('.buttons'))
  d.showModal();d.scrollTop=0
 }
 function showRates(d,prices,back){

@@ -20,12 +20,13 @@ let aliases=[0,1,2,3].map(i=>{
  return typeof n==='string'&&n.length<=16&&!/[<>&"']/u.test(n)?n.trim():''
 })
 const name=i=>aliases[i]||defaultName(i)
-const human=()=>state.seat===0&&!botLine&&state.phase!=='end'
+const human=()=>Room.canPlay()&&state.seat===0&&!botLine&&state.phase!=='end'
 const moves=()=>R.legal(R.view(state,0))
 const same=(x,y)=>x.length===y.length&&x.every(c=>y.includes(c))
 function persist(){
  link=R.privateLinks(state,aside,link).link
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
+ if(Room.active)return Room.save()
  if(aliases.some(Boolean)||data.aliases)data.aliases=aliases
  data.state=state;data.side={aside,bundles,link};data.sound=sound
  saved=Session.save(store,data)
@@ -38,6 +39,7 @@ function face(c,live){
  return '<'+tag+' class="card" aria-label="'+c+'" '+(live?'data-card="'+c+'" aria-pressed="'+(selected.includes(c)||state.discard[pick]===c)+'"':'')+'>'+printCard(c)+'</'+tag+'>'
 }
 function status(){
+ if(Room.active)return Room.status()
  el('offline').textContent=ready?t('Offline ready','พร้อมเล่นออฟไลน์'):t('Offline copy unavailable','ยังเล่นออฟไลน์ไม่ได้')
  el('offline').dataset.offline=ready?'ready':'unavailable'
  el('storage').textContent=saved?(invalid?t('Unreadable save preserved separately','เก็บข้อมูลเดิมที่อ่านไม่ได้ไว้แล้ว'):''):t('Progress cannot be saved','บันทึกเกมไม่ได้')
@@ -71,7 +73,7 @@ function render(){
  el('meta').textContent=t('Hand ','ตาที่ ')+s.round+(s.prices?' · ':' / 4 · ')+t('Solo','เล่นคนเดียว')
  el('lang').textContent=t('ไทย','EN');el('menu').textContent=t('Game','เกม')
  main.classList.toggle('melds',s.groups.length>0)
- el('seats').innerHTML=[1,2,3].map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
+ el('seats').innerHTML=s.hands.slice(1).map((_,j)=>j+1).map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
  el('pile').textContent=t('Stock · Discards from oldest to newest','กองจั่ว · ไพ่ทิ้งจากเก่าไปใหม่')
  el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+s.discard.map(c=>face(c,live&&draw)).join('')
  el('hand').innerHTML=s.hands[0].map(c=>face(c,!end)).join('')||(s.down?'<div class="card">'+printCard('back')+'</div>':'')
@@ -120,7 +122,8 @@ function render(){
  decorate();privateUI();layoutTable();enhance();phoneControls();fit();resizeBar();status()
  offerFinish()
  if(phone.matches)sizeHand()
- if(end&&!el('results').open)results()
+ if(Room.active)Room.controls()
+ else if(end&&!el('results').open)results()
 }
 function claim(c){
  const index=state.discard.indexOf(c)
@@ -156,6 +159,7 @@ function showTurn(){
  el('status').textContent=''
 }
 function schedule(){
+ if(Room.active)return
  clearTimeout(timer)
  if(main.inert||el('rename').open||el('opening').open||el('panel').open||el('zoom').open||state.phase==='end')return
  // Finish showing the last discard before announcing the next player.
@@ -184,6 +188,7 @@ function clearDrawGlow(card){
 }
 
 function commitMove(a){
+ if(Room.active)return Room.game(a)
  const i=state.seat
  const previews=new Map([...el('cards').querySelectorAll('[data-card]')].map(b=>[b.dataset.card,b.getBoundingClientRect()]))
  const moving=a.type==='draw'?state.stock.at(-1):a.type==='take'?state.discard[a.index]:a.card||a.cards?.[0]||state.hands[i][0]
@@ -252,6 +257,7 @@ function results(){
 el('lang').onclick=()=>{data.locale=t('th','en');notice='';persist();render()}
 el('panel').onclose=schedule
 el('menu').onclick=()=>{
+ if(Room.active)return Lobby.home()
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
@@ -269,6 +275,7 @@ el('menu').onclick=()=>{
  el('close').onclick=()=>d.close()
  if(phone.matches)phoneMenu(d)
  d.onclose=()=>{d.replaceChildren();schedule()}
+ Room.entry(d.querySelector('.buttons'))
  button(t('Names','ชื่อผู้เล่น'),()=>{d.close();editNames()},d.querySelector('.buttons')).id='editNames'
  el('restart').onclick=()=>{
   el('restart').textContent=state.prices?t('Archive and restart?','เก็บประวัติแล้วเริ่มใหม่?'):t('Replace saved match?','แทนที่เกมที่บันทึกไว้?')
@@ -319,7 +326,7 @@ function drop(e){
  const dst=document.elementFromPoint(e.clientX,e.clientY)
  if(!dst)return
  const hand=dst.closest('#hand'),target=dst.closest('#hand .card'),pack=dst.closest('.pack')
- if(a.hand&&dst.closest('#private')){
+ if(a.hand&&dst.closest('#private,#privateTitle')){
   if(!a.side)setAside(selected.includes(a.c)?selected:[a.c])
  }else if(a.side&&hand){pull(a.c)}
  else if(a.hand&&hand){
@@ -434,8 +441,10 @@ function decorate(){
  el('sound').textContent=sound?t('Sound on','เปิดเสียง'):t('Muted','ปิดเสียง')
  el('mine').replaceChildren()
  for(const [i,place] of [[0,'side east'],[1,'north'],[2,'side west']]){
-  const seat=el('seat'+i),station=document.createElement('div'),rack=document.createElement('div')
-  station.className='station '+place;rack.className='rack';rack.id='rack'+(i+1)
+  const seat=el('seat'+i)
+  if(!seat)continue
+  const station=document.createElement('div'),rack=document.createElement('div')
+  station.className='station '+(state.hands.length===3&&i===1?'side west':place);rack.className='rack';rack.id='rack'+(i+1)
   seat.querySelector('small').textContent=seat.querySelector('small').textContent.replace(/^1 cards$/,'1 card')
   station.append(seat,rack);el('seats').append(station)
  }
@@ -618,6 +627,7 @@ function reviewTurn(action,plan=[],paths=null){
   // Replay against the unchanged turn, then publish once.
   let verified=base
   for(const {target,...move} of accepted)verified=R.apply(verified,move)
+  if(Room.active)return Room.game({type:'turn',moves:[...accepted.map(({target,...move})=>move),final]})
   state=verified
   if(accepted.length)cue('meld',accepted.reduce((n,a)=>n+(a.cards?.length||1),0))
   commitMove(final)
@@ -721,7 +731,7 @@ function privateUI(){
 
 function layoutTable(){
 
- for(let i=1;i<4;i++){
+ for(let i=1;i<state.hands.length;i++){
  const seat=el('seat'+(i-1))
  seat.querySelector('.fan')?.remove()
  seat.insertAdjacentHTML('beforeend','<span class="fan" aria-hidden="true">'+printCard('back').repeat(state.hands[i].length)+'</span>')
@@ -867,5 +877,6 @@ if(!ready&&'serviceWorker' in navigator){
   ready=true;status()
  }).catch(()=>status())
 }
-if(restored){persist();render();schedule()}
+if(Room.init())main.style.visibility='hidden'
+else if(restored){persist();render();schedule()}
 else{main.style.visibility='hidden';setupTable()}
