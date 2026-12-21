@@ -1,4 +1,15 @@
-# Dummy solo 0.16.3
+# Dummy 0.17.0
+
+## Play Together on this computer
+
+1. With Node 24, run `node build.js` and then `node server/http.js` from this folder. Keep the process running and open [the local table](http://127.0.0.1:8787/). Stop it with Ctrl+C.
+2. Choose **Play Together** on the opening screen or in **Game**. Enter the local host key from `%LOCALAPPDATA%\.dummy-local\host-key.txt` (or `~/.dummy-local/host-key.txt` if LOCALAPPDATA is unset) and select **Host**. The service generates a fresh key at startup. Keep it private. This is a local test identity with no live sign-in.
+3. Enter a name, choose three or four seats and create a table. Set empty seats to robots or invite guests. Open each guest link in a **separate browser profile on this computer**, or enter its code and PIN in Play Together. One active room and seat per profile. Tabs and different ports on 127.0.0.1 share cookies. Use dedicated test profiles and trusted local services only.
+4. Check prices, have all humans mark themselves ready and deal. Three-seat games use sample win-only prices. Return through **Game → Solo**. Room play requires the service. Solo remains available offline after the first successful cache installation.
+
+Keep test data private. Room records persist in `rooms.sqlite` beside the key. Private arrangements use browser storage. Clearing site data or losing the seat cookie can prevent resuming. Invitations and QR codes point to loopback, so another device cannot join. Keep the server local. Public hosting, live identity, retention policy and final three-seat rates remain undecided. The public site and standalone file offer Solo only.
+
+## Solo
 
 On a portrait phone, tap the magnifier above the middle pile to spread all discards, oldest first. The table previews the latest nine. Each opponent’s name shows their remaining cards, including private cards. Amber marks one card left. Tap a name for complete public sets or the eye for all sets. The compact row above your cards includes your score and actions. Your private cards stay under the lock. Tap the score for points and prices. Sound and language are in the game menu.
 
@@ -30,7 +41,7 @@ Select a player on a receipt, then expand a line for the cards, group or transfe
 
 ## Development
 
-Use Node 24. Run `node build.js` to regenerate index.html and sw.js, then `node --test tests/*.test.js`, `node tests/turns.cjs` `node tests/builder.cjs`, `node tests/features.cjs` `node tests/readability.cjs` `node tests/receipts.cjs` and `node tests/table.cjs`. Browser checks use Playwright from this project or the sibling Yahtzee installation, with headless Edge by default (BROWSER=chrome for Chrome). The tests use an isolated browser profile and local HTTP server.
+Use Node 24. Run `node build.js` to regenerate index.html and sw.js, then `node --test tests/*.test.js`. Run each browser check with `node tests/<name>.cjs` for table, mobile, builder, turns, features, readability, receipts and together. Browser checks use Playwright from this project or the sibling Yahtzee installation with headless Edge by default. The tests use isolated browser profiles and local HTTP servers.
 
 Serve index.html, sw.js, manifest.webmanifest and icons/ together over HTTPS or localhost. The worker caches the game page, manifest and six transparent PNG sizes under the game path. The source artwork is dummy_icon.png. No third-party services are called by the game.
 

@@ -22,6 +22,21 @@ function fixture(t,file){
  }
  return {run,host,create,edit,service,key}
 }
+test('Solo capability discovery ignores seated credentials and preserves absence',t=>{
+ let seen
+ const service=openRooms({key:'local',game:{
+  viewFor(){return null},
+  tick(room){seen=room.seats[0].seen;return false}
+ }})
+ t.after(()=>service.close())
+ const {device}=service.dispatch({admin:'local'},{type:'create',name:'Bee',title:'Friday',count:3,robots:2},1)
+ let reads=0
+ const host={admin:'local',get device(){reads++;return device}}
+ assert.deepEqual(service.dispatch(host,{type:'capabilities'},61001),{playTogether:true})
+ assert.equal(reads,0)
+ service.tick(61002)
+ assert.equal(seen,1)
+})
 test('only fixture admin creates, only a seated device polls or edits',t=>{
  const {run,create,edit,host}=fixture(t)
  assert.throws(()=>run({},'create',{count:3,robots:2,name:'Bee',title:'Friday'}),/forbidden/)

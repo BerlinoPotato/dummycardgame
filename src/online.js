@@ -18,9 +18,9 @@ const Room=(()=>{
   const route=()=>/^#(together|invite=)/.test(location.hash)
   addEventListener('hashchange',()=>{if(active||route())location.reload()})
   if(!route()){
-   // Anonymous capability probe. A signed-in poll records a seat heartbeat.
-   send({type:'poll'},'omit').then(v=>{
-    if(typeof v.admin!=='boolean')return
+   // Never poll from Solo. Capability checks ignore even an attached seat cookie.
+   send({type:'capabilities'},'omit').then(v=>{
+    if(v.playTogether!==true)return
     enabled=true
     entry(document.querySelector('#opening.sheet[open] .buttons,#panel[open] .buttons'))
    }).catch(()=>{})

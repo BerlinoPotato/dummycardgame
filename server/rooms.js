@@ -150,6 +150,7 @@ function openRooms({file,key,game=require('./game')}={}){
  }
  return {
   dispatch(session,cmd,now=Date.now()){
+   if(cmd?.type==='capabilities')return {playTogether:true}
    const reply=store.transaction(()=>execute(session,cmd,now))
    check(!reply.error,reply.error)
    return reply

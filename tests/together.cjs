@@ -1,4 +1,6 @@
 const assert=require('node:assert/strict')
+const {readFileSync}=require('node:fs')
+const {createHash}=require('node:crypto')
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),process.cwd()+'/../yahtzee']}))
 const {listen}=require('../server/http')
 const {openRooms}=require('../server/rooms')
@@ -29,6 +31,36 @@ async function readyAll(pages){
   await p.waitForSelector('#ready[aria-pressed=true]')
  }
 }
+const soloRecord=p=>p.evaluate(()=>localStorage.getItem('dummy.solo.v1'))
+async function checkSolo(p,before){
+ assert.equal(await soloRecord(p),before,'Room must preserve the Solo save')
+ await p.click('#menu')
+ await p.click('#solo')
+ await p.waitForFunction(()=>!Room.active&&human())
+ await p.context().setOffline(true)
+ const response=await p.reload()
+ assert.ok(response.fromServiceWorker())
+ assert.equal(await soloRecord(p),before,'Offline Solo must retain the same save')
+ assert.deepEqual(await p.locator('#hand button').evaluateAll(cards=>cards.map(c=>c.dataset.card)),JSON.parse(before).state.hands[0])
+ assert.equal(await p.locator('#together').count(),0)
+}
+async function checkCache(p,url){
+ const entries=await p.evaluate(async()=>{
+  const entries=[]
+  for(const name of await caches.keys()){
+   const cache=await caches.open(name)
+   for(const request of await cache.keys()){
+    const bytes=await (await cache.match(request)).arrayBuffer()
+    entries.push([request.url,Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))])
+   }
+  }
+  return entries
+ })
+ const files=['index.html','manifest.webmanifest',...[16,32,48,180,192,512].map(n=>'icons/icon-'+n+'.png')]
+ assert.deepEqual(entries.map(([uri])=>uri).sort(),files.map(f=>url+f).sort())
+ for(const [uri,hash] of entries)
+  assert.deepEqual(hash,[...createHash('sha256').update(readFileSync(uri.slice(url.length))).digest()])
+}
 async function test(){
  const key=require('node:crypto').randomUUID()
  const rooms=openRooms({key,game:{...game,applyCommand}})
@@ -46,6 +78,12 @@ async function test(){
    return p
   }))
   const [h,g,o]=pages
+  await g.waitForFunction(()=>!!navigator.serviceWorker.controller)
+  await g.evaluate(state=>localStorage.setItem('dummy.solo.v1',JSON.stringify({state,locale:'en',version:1,aliases:['Dao','','','']})),R.deal(R.deck))
+  await g.reload()
+  await g.waitForFunction(()=>human())
+  const before=await soloRecord(g)
+  assert.equal(JSON.parse(before).aliases[0],'Dao')
   await h.click('#together')
   await h.fill('#adminKey',key)
   await h.click('#authorize')
@@ -152,7 +190,7 @@ async function test(){
    await h.click('#robot')
    await h.waitForFunction(()=>Room.current.game.covered[2])
    await o.click('#together')
-   await o.waitForFunction(()=>Room.current.game.round===2)
+   await o.waitForFunction(()=>Room.current?.game?.round===2)
    for(const p of [h,g]){
     if(await p.isVisible('#resumeTable'))await p.click('#resumeTable')
     await p.click('.back',{timeout:12000})
@@ -163,6 +201,9 @@ async function test(){
    }
    await o.waitForFunction(()=>human()&&state.phase==='pick'&&!Room.current.game.covered[2])
   }
+  await checkSolo(g,before)
+  await checkCache(g,url)
+  await checkCache(h,url)
   for(const p of pages)await p.close()
  }
  assert.deepEqual(errors,[])
