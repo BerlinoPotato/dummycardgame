@@ -45,3 +45,11 @@ Use 23 of 30 units for ranks and preserve raised red or black suits. The size sl
 - [ ] Update README.md, src/table.html, src/app.js and tests/table.cjs to 0.16.0. Regenerate index.html and sw.js via node build.js.
 - [ ] Run node --test tests/*.test.js and each tests/*.cjs headlessly because shared rendering, review, persistence and offline loading intersect. Check fresh independent review findings and fix affected paths.
 - [ ] Commit scoped files. Publish only index.html, sw.js, manifest.webmanifest and six icons via a fast-forward of gh-pages. Verify live hashes and offline resume, then record dated evidence and any remaining device limits.
+
+### Task 4 — Approved compact revision 1.10
+
+The user held publication of 0.16.0 for the compact controls and remaining counts. Release the combined build as 0.16.1.
+
+- [ ] Add tests/mobile.cjs cases for visible counts matching each opponent hand, last-card color, score access and one compact row with 44 px targets. Run node tests/mobile.cjs and observe the missing count.
+- [ ] Update src/mobile.js, src/app.js and src/table.css to match the approved sample, keeping the number visible for long names and during dealing. Update the version in README.md, src/app.js, src/table.html and tests/table.cjs.
+- [ ] Rebuild with node build.js, repeat mobile checks, run all unit and browser suites and verify the offline upgrade. Review the revision, commit scoped changes and publish only the nine static assets. Verify live hashes and offline play.

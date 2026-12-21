@@ -27,6 +27,16 @@ async function test(){
   await p.setViewportSize({width,height})
   for(const locale of ['en','th']){
    await sample(locale)
+   await p.evaluate(()=>{state.hands[1].push(...state.hands[3].splice(1));render()})
+   assert.deepEqual(await p.locator('#seats .seat b').evaluateAll(bs=>bs.map(b=>b.dataset.left)),['5','3','1'])
+   assert(await p.evaluate(()=>{
+    const b=el('seat2').querySelector('b')
+    return getComputedStyle(b,'::after').color==='rgb(255, 202, 87)'&&
+     [...document.querySelectorAll('.seat b')].every(pill=>pill.clientWidth>=pill.scrollWidth-1)
+   }),'visible count with amber last card')
+   await tap('#seat2');assert.match(await p.innerText('#zoom h2'),/1/);await tap('#zoom .closeSets')
+   await p.evaluate(()=>{state.hands[3].push(state.hands[1].pop());render()})
+   assert.equal(await p.getAttribute('#seat2 b','data-left'),'2')
    assert(await p.isVisible('#expandPile'),'Missing enlarged pile')
    assert(await p.evaluate(()=>[...document.querySelectorAll('.seat,#shelf .card')].every(e=>e.offsetWidth>=44&&e.offsetHeight>=44)),width+' seat and private targets')
    assert(await p.evaluate(()=>{
@@ -44,6 +54,11 @@ async function test(){
    assert.equal(await p.locator('#confirm .pickup .card').count(),2)
    await tap('#cancel');assert.equal(await p.evaluate(()=>state.discard.length),9)
    await tap('.back')
+   assert(await p.evaluate(()=>{
+    const controls=[el('openTitle'),el('score'),el('organize'),el('win16')].map(e=>e.getBoundingClientRect())
+    return controls.every(r=>r.width>=44&&r.height>=44&&Math.abs(r.top-controls[0].top)<=1)&&
+     controls[0].bottom<=el('publicArea').getBoundingClientRect().top+1&&el('organize').querySelector('svg').clientWidth<=15
+   }),'one compact row')
    assert(await p.evaluate(()=>el('hand').getBoundingClientRect().bottom<=innerHeight+1&&
     [...document.querySelectorAll('.seat b')].every(b=>b.scrollWidth<=b.clientWidth+1)),width+' post-draw fit')
    await p.evaluate(()=>{state.discard.push(...state.stock.splice(0,7));render()})

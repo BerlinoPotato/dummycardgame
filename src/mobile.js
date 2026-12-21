@@ -94,6 +94,18 @@ function phoneMenu(panel){
  panel.querySelector('h2').after(bar)
  for(const id of ['sound','lang'])button(el(id).textContent,()=>{el(id).click();el('menu').click()},bar)
 }
+function showHandCount(i,n){
+ const seat=el('seat'+(i-1))
+ const pill=seat.querySelector('b')
+ if(!pill.firstElementChild){
+  const label=document.createElement('span')
+  label.className='playerName'
+  label.textContent=pill.textContent
+  pill.replaceChildren(label)
+ }
+ pill.dataset.left=n
+ seat.setAttribute('aria-label',name(i)+' · '+n+t(n===1?' card':' cards',' ใบ'))
+}
 function phoneControls(){
  const compact=phone.matches
  el('expandPile').hidden=!compact
@@ -123,7 +135,7 @@ function phoneControls(){
  for(let i=1;i<=3;i++){
   const seat=el('seat'+(i-1))
   enable(seat,()=>browseSets(i))
-  seat.setAttribute('aria-label',name(i)+' · '+state.hands[i].length+t(' cards',' ใบ'))
+  showHandCount(i,state.hands[i].length)
  }
  compactButton('hint',selected.length||pick>=0||choice?'clear':'idea')
  if(!el('sideButton').hidden)compactButton('sideButton','lock')

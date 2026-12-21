@@ -857,8 +857,6 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  #table16 .east{grid-area:2/3}
  #table16 .north{grid-area:1/1/2/4;width:65%;justify-self:center;min-height:45px}
  #table16 .station .seat{display:flex;align-items:center;justify-content:center;background:none;box-shadow:none;min-height:44px;cursor:pointer;width:100%;max-width:100%;border:0}
- #table16 .seat>div{min-width:0;max-width:100%}
- #table16 .seat>div b{max-width:100%;padding-inline:4px}
  #table16 #turn:not([hidden]),#table16 #announce:not([hidden]){bottom:auto;height:auto}
  #table16 #cards:has(>:nth-child(10))>:nth-last-child(2){grid-column:2}
  #table16 .seat b{display:block;padding:1px 7px;background:#062f29de;color:white;border-radius:14px;font-size:14px;line-height:20px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
@@ -887,11 +885,7 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  #table16 #status{position:absolute;bottom:0;left:0;width:100%;pointer-events:none;font-size:14px;z-index:2}
  #table16 #status.quiet{clip-path:inset(50%);height:1px}
  #table16 #turn:not([hidden]),#table16 #announce:not([hidden]){position:absolute;top:22%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;pointer-events:none;z-index:3;font-size:16px;background:#0a332ee6;color:white}
- #table16 footer{display:grid;grid-template-columns:35% 15% 50%;grid-template-rows:auto auto auto;gap:3px 0;padding:0;width:100%;min-height:0}
  #table16 footer #publicArea,#table16 footer #private{--zone:min(12vw,6dvh);display:flex;flex-direction:column;align-items:center;padding:0 2px 3px;gap:0;min-width:0;min-height:0;overflow:visible}
- #table16 footer #publicArea{grid-area:1/1/2/3;margin-right:3px}
- #table16 footer #private{grid-area:1/3}
- #table16 footer #openTitle,#table16 footer #privateTitle{margin-top:-14px;align-items:end;padding-bottom:3px}
  #table16 footer #privateTitle{cursor:default}
  #table16 footer #mine,#table16 footer #shelf{display:flex;flex-direction:row;width:100%;padding:0;gap:3px;overflow:auto;justify-content:safe center;max-height:none}
  #table16 footer #mine .pack{flex:none;padding:0;max-width:none}
@@ -899,15 +893,43 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  #table16 footer #shelf .card,#table16 footer #mine .card{width:var(--zone);flex:none}
  #table16 footer #shelf .card,#table16 footer #mine .pack{min-width:44px;min-height:44px}
  #table16 footer #openEmpty,#table16 footer #empty{font-size:13px}
- #table16 footer .line{grid-area:2/1;flex-direction:row;align-items:center;justify-content:flex-start;gap:3px;padding:0;min-width:0}
+ #table16 footer .line{flex-direction:row;align-items:center;justify-content:flex-start;min-width:0}
  #table16 footer #who{color:#17382f;background:#ffe098;min-height:26px;border-radius:15px;cursor:default}
  #table16 footer #score{font-size:14px;flex-wrap:wrap;white-space:normal}
- #table16 footer .moves{grid-area:2/2/3/4;display:flex;justify-content:flex-end;gap:2px;flex-wrap:nowrap;min-width:0}
- #table16 footer .moves button{flex:0 1 auto;min-width:44px;min-height:44px;padding:2px 4px;font-size:14px;white-space:normal}
+ #table16 footer .moves{display:flex;justify-content:flex-end;flex-wrap:nowrap;min-width:0}
+ #table16 footer .moves button{flex:0 1 auto;min-width:44px;min-height:44px;white-space:normal}
  #table16 footer .moves #action:disabled{display:none}
  #table16 footer .moves:has(#win16) #hint,#table16 footer .moves:has(#sideButton:not([hidden])) #organize{display:none}
- #table16 footer #win16{background:#ffe098;color:#103e32}
- #table16 footer #hand{grid-area:3/1/4/4;padding:4px 0 0;gap:3px 0}
+ #table16 footer{display:grid;padding:0;width:100%;min-height:0;grid-template-columns:50% 50%;grid-template-rows:44px auto auto;gap:0}
+ #table16 footer #publicArea{grid-area:2/1}
+ #table16 footer #private{grid-area:2/2}
+ #table16 footer :is(#publicArea,#private){position:relative;padding-block:2px;background:transparent}
+ #table16 footer :is(#privateTitle,#openTitle){position:absolute;bottom:100%;left:0;margin:0;padding:0;align-items:center;font-size:12px;gap:2px;z-index:1}
+ #table16 footer #privateTitle{min-width:28px;pointer-events:none}
+ #table16 footer .line{grid-area:1/1;padding-left:44px;gap:3px}
+ #table16 footer .moves{grid-area:1/2;gap:0}
+ #table16 footer :is(#score,#who){font-size:12px;gap:2px}
+ #table16 footer #score{white-space:nowrap}
+ #table16 footer #who{background:none;color:white;min-width:26px}
+ #table16 footer :is(#openTitle,#privateTitle,#who,#score,.moves) svg{width:13px;height:13px}
+ #table16 footer #score svg{display:none}
+ #table16 footer .moves button,#table16 footer #win16{color:white;background:transparent;box-shadow:none;border:0;padding:0;min-width:44px;font-size:12px}
+ #table16 footer #win16,#table16 footer #action.primary{color:#ffdf8b}
+ #table16 footer .moves button svg{width:15px;height:15px}
+ #table16 footer #hand{grid-area:3/1/4/3;padding:4px 0 0;gap:3px 0}
+ #table16 footer .moves:has(#sideButton:not([hidden])) #action:not(:disabled){max-width:78px;white-space:nowrap}
+ #table16 footer:has(#sideButton:not([hidden])) #privateTitle{left:-33px}
+ #table16 footer:has(#sideButton:not([hidden])) #who{display:none}
+ #table16 #expandPile svg{width:13px;height:13px}
+ #table16 #expandPile{font-size:12px;gap:2px}
+ #table16 .station .seat{padding-inline:0!important}
+ #table16 .seat>div{width:100%;display:flex;justify-content:center;align-items:center}
+ #table16 .seat>div b{display:flex;gap:3px;align-items:center;justify-content:center;font-size:13px;line-height:20px;padding:1px 4px;max-width:100%;font-variant-numeric:tabular-nums}
+ #table16 .seat b .playerName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+ #table16 .seat b:after{content:'· ' attr(data-left);white-space:pre;flex:none}
+ #table16 .seat b[data-left="1"]:after{color:#ffca57}
+ #table16 .seat.active b[data-left="1"]:after{color:#874000}
+ #table16 .north .seat{min-width:60px!important}
  #table16 footer #scroll{display:none}
  #table16 [role=button]:focus-visible{outline:2px solid #ffd569;outline-offset:1px}
  #table16 #cards>:focus-visible{z-index:2}
