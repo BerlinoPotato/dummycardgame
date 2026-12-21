@@ -157,6 +157,16 @@ async function test(){
   await g.click('#sideButton')
   const privateCard=await g.getAttribute('#shelf button','data-card')
   await g.click('#cards [data-card]')
+  if(n===3){
+   await h.click('#menu')
+   await o.goto('about:blank')
+   await h.waitForFunction(()=>Room.current.game.away[2],null,{timeout:9000})
+   assert.match(await h.textContent('#room'),/Mint.*Away/)
+   await o.goto(url+'#together')
+   await h.waitForFunction(()=>!Room.current.game.away[2])
+   assert.doesNotMatch(await h.textContent('#room'),/Mint.*Away/)
+   await h.click('#resumeTable')
+  }
   await g.click('#cancel')
   assert.equal(await h.locator('#cards .card').count(),1)
   await g.click('.back')

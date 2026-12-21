@@ -89,7 +89,12 @@ function openRooms({file,key,game=require('./game')}={}){
   if(me!==null&&game)view.game=game.viewFor(room,me,now)
   return view
  }
- function redeem(cmd,now,owner){
+ function checkLeave(cmd,leaving){
+  if(!leaving)return
+  check(!leaving.hosting,'hosting')
+  check(cmd.leave===leaving.id,'switch')
+ }
+ function redeem(cmd,now,leaving){
   const manual=cmd.token===undefined
   if(manual)check(!store.limited(now),'limit')
   const field=manual?'manual':'token'
@@ -101,8 +106,9 @@ function openRooms({file,key,game=require('./game')}={}){
    if(manual)store.miss(now)
    return {error:'invite'} // commit the failed-attempt counter
   }
-  if(cmd.type==='preview')return {room:project(room,null),seat:badge.seat}
-  check(!owner||!room.seats.some(s=>s.device===owner),'forbidden')
+  check(room.id!==leaving?.id,'forbidden')
+  if(cmd.type==='preview')return {room:project(room,null),seat:badge.seat,leaving}
+  checkLeave(cmd,leaving)
   const i=cmd.seat??badge.seat
   check(Number.isInteger(i)&&i>0&&i<room.seats.length,'invite')
   const s=room.seats[i]
@@ -122,15 +128,17 @@ function openRooms({file,key,game=require('./game')}={}){
    return {admin:true,adminCookie:key}
   }
   const admin=session.admin===key
+  const hash=session.device&&digest(session.device)
+  const room=hash&&store.device(hash)
+  const leaving=room&&{id:room.id,title:room.title,hosting:room.seats[0].device===hash&&room.locked&&!room.awaitingReady}
   if(cmd.type==='create'){
    check(admin,'forbidden')
+   checkLeave(cmd,leaving)
    const room=create(cmd),access=claim(room,0,cmd.name,now)
    store.save(room)
    return {admin,...access,room:project(room,0,now)}
   }
-  const hash=session.device&&digest(session.device)
-  if(['preview','join'].includes(cmd.type))return {admin,...redeem(cmd,now,hash)}
-  const room=hash&&store.device(hash)
+  if(['preview','join'].includes(cmd.type))return {admin,...redeem(cmd,now,leaving)}
   if(!room&&cmd.type==='poll')return {admin,room:null}
   check(room&&session.device,'forbidden')
   const me=room.seats.findIndex(s=>s.device===hash)

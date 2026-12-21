@@ -48,6 +48,37 @@ test('only fixture admin creates, only a seated device polls or edits',t=>{
  assert.throws(()=>edit(r,'settings',{auto:'false'}))
  assert.throws(()=>edit(r,'ready',{ready:true,room:'other'}))
 })
+function anotherInvite(run,host){
+ const other={admin:host.admin}
+ const room=run(other,'create',{count:3,robots:1,name:'Lee',title:'Saturday'}).room
+ return run(other,'invite',{room:room.id,version:0,seat:1}).invite.token
+}
+for(const type of ['join','create'])test('live host keeps control after rejected '+type,t=>{
+ const {run,create,edit,host}=fixture(t),people=[host,{},{}]
+ const token=anotherInvite(run,host)
+ const invite=edit(create(),'invite',{seat:1}).invite
+ let r
+ for(const seat of [1,2])r=run(people[seat],'join',{token:invite.token,seat,name:'Guest '+seat}).room
+ for(const p of people)r=edit(r,'ready',{ready:true},p).room
+ const play=(p,action)=>edit(r,'game',{id:randomUUID(),action},p).room
+ r=play(host,{type:'start'})
+ assert.throws(()=>run(host,type,{token,seat:1,name:'Bee',count:3,title:'Sunday',robots:1,leave:r.id}),/hosting/)
+ assert.equal(run(host,'poll').room.id,r.id)
+ for(let i=0;i<2&&r.game.seat!==0;i++){
+  const p=people[r.game.seat]
+  r=play(p,{type:'draw'})
+  r=play(p,{type:'discard',card:r.game.hand[0]})
+ }
+ assert.equal(play(host,{type:'draw'}).game.hand.length,10)
+})
+test('joining another table requires consent to leave the specific previous seat',t=>{
+ const {run,host,create}=fixture(t),token=anotherInvite(run,host)
+ const r=create(),args={token,name:'Bee',seat:1}
+ assert.throws(()=>run(host,'join',args),/switch/)
+ assert.throws(()=>run(host,'join',{...args,leave:'other'}),/switch/)
+ assert.equal(run(host,'preview',{token}).leaving.id,r.id)
+ assert.equal(run(host,'join',{...args,leave:r.id}).room.title,'Saturday')
+})
 test('reserved badge is scoped, expiring, replaceable and revokes previous ownership',t=>{
  const {run,create,edit}=fixture(t),guest={}
  const r=edit(create(),'seat',{seat:2,kind:'reserved',name:'Som'}).room

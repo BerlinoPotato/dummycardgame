@@ -2187,7 +2187,10 @@ const Room=(()=>{
    ['paused','decision','actingRobot','deadline'].some(k=>v?.[k]!==old?.[k])
   offline=false
   current=r
-  if(!changed){status();return}
+  if(!changed){
+   if(v?.away.some((away,i)=>away!==old.away[i]))Lobby.refreshPresence(v)
+   status();return
+  }
   resetInput()
   if(!v){
    main.style.visibility='hidden'
@@ -2299,6 +2302,8 @@ const Lobby=(()=>{
   el('roomError').textContent=({
    name:t('Use a unique name, 1–32 characters.','ใช้ชื่อไม่ซ้ำ 1–32 ตัวอักษร'),
    stale:t('Table changed. Check again.','โต๊ะเปลี่ยนแล้ว โปรดตรวจสอบอีกครั้ง'),
+   hosting:t('Finish your hand before switching tables.','เล่นตานี้ให้จบก่อนเปลี่ยนโต๊ะ'),
+   switch:t('Seat changed. Open the invite again.','ที่นั่งเปลี่ยนแล้ว กรุณาเปิดคำเชิญอีกครั้ง'),
    invite:t('Check the invite or recovery key.','ตรวจคำเชิญหรือรหัสกู้คืน'),
    forbidden:t('Access denied. Check your key or seat.','ตรวจรหัสหรือที่นั่ง'),
    network:t('Disconnected · retrying','ขาดการเชื่อมต่อ · กำลังลองใหม่'),
@@ -2317,17 +2322,20 @@ const Lobby=(()=>{
   }else create()
  }
  function create(){
+  const leave=Room.current?.id
   node('h3',t('New table','โต๊ะใหม่'))
   const title=field('titleRoom',t('Table','โต๊ะ'),t('Friday table','โต๊ะวันศุกร์'))
   const host=field('hostName',t('Your name','ชื่อคุณ'))
   const count=select('count',t('Seats','ที่นั่ง'),[[3,3],[4,4]],3)
-  action('create',t('Create','สร้าง'),()=>Room.command('create',{title:title.value,name:host.value,count:+count.value,robots:0},home),box(),true)
+  action('create',t('Create','สร้าง'),()=>Room.command('create',{leave,title:title.value,name:host.value,count:+count.value,robots:0},home),box(),true)
  }
  function preview(credentials){
-  Room.command('preview',credentials,({room:r,seat})=>{
+  Room.command('preview',credentials,({room:r,seat,leaving})=>{
    function show(){
-    sheet(r.title);language(show);prices(r,false)
-    const fields={...credentials}
+    sheet(r.title,leaving?()=>location.reload():home);language(show);prices(r,false)
+    if(leaving?.hosting)return error('hosting')
+    if(leaving)node('p',t('Joining will disconnect this device from ','การเข้าร่วมจะตัดการเชื่อมต่ออุปกรณ์นี้จากโต๊ะ ')+leaving.title)
+    const fields={...credentials,leave:leaving?.id}
     let read
     if(seat===null){
      const options=r.seats.flatMap((s,i)=>s.kind==='open'?[[i,i+1]]:[])
@@ -2406,6 +2414,13 @@ const Lobby=(()=>{
   receipt.net.forEach((n,i)=>node('p',who(i)+' · '+receipt.scores[i]+t(' pts · ',' แต้ม · ')+amount(n),card))
   for(const x of receipt.transfers)node('p',ruleLabels()[x.kind]+' · '+who(x.from)+' → '+who(x.to)+' · '+x.amount+(x.waived?t(' waived',' ยกเว้น'):''),card)
  }
+ function presence(g,i){
+  return g?.covered[i]?t(' · Robot',' · หุ่นยนต์'):g?.away[i]?t(' · Away',' · ไม่อยู่'):''
+ }
+ function refreshPresence(g){
+  if(!box().open||editing())return
+  g.away.forEach((_,i)=>{el('presence'+i).textContent=presence(g,i)})
+ }
  function home(){
   const r=Room.current,g=r?.game
   const focus=box().contains(document.activeElement)&&document.activeElement.id
@@ -2430,7 +2445,8 @@ const Lobby=(()=>{
   prices(r,host&&!r.locked)
   r.seats.forEach((s,i)=>{
    const row=node('div','',box(),'roomBar')
-   node('span',(i+1)+' · '+(s.name||t('Open','ว่าง'))+(i===r.me?t(' (you)',' (คุณ)'):'')+(waiting&&s.ready?' ✓':'')+(g?' · '+amount(g.totals[i]):'')+(g?.covered[i]?t(' · Robot',' · หุ่นยนต์'):g?.away[i]?t(' · Away',' · ไม่อยู่'):''),row)
+   const label=node('span',(i+1)+' · '+(s.name||t('Open','ว่าง'))+(i===r.me?t(' (you)',' (คุณ)'):'')+(waiting&&s.ready?' ✓':'')+(g?' · '+amount(g.totals[i]):''),row)
+   if(g)node('span',presence(g,i),label).id='presence'+i
    if(i&&host){
     if(!r.locked)action('edit'+i,t('Edit','แก้ไข'),()=>edit(i),row)
     if(s.kind!=='robot')action('invite'+i,s.kind==='human'?t('Reissue','ออกใหม่'):s.kind==='open'?t('Room invite','เชิญเข้าโต๊ะ'):t('Invite badge','บัตรเชิญ'),()=>{
@@ -2456,7 +2472,7 @@ const Lobby=(()=>{
   })
   if(focus)el(focus)?.focus({preventScroll:true})
  }
- return {home,error,editing,preview}
+ return {home,error,editing,preview,refreshPresence}
 })()
 
 ;

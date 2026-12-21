@@ -131,7 +131,10 @@ const Room=(()=>{
    ['paused','decision','actingRobot','deadline'].some(k=>v?.[k]!==old?.[k])
   offline=false
   current=r
-  if(!changed){status();return}
+  if(!changed){
+   if(v?.away.some((away,i)=>away!==old.away[i]))Lobby.refreshPresence(v)
+   status();return
+  }
   resetInput()
   if(!v){
    main.style.visibility='hidden'
