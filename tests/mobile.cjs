@@ -81,6 +81,55 @@ async function test(){
   await p.locator('#cards [data-card="7♠"]').tap({position:{x:9,y:12}})
   assert.equal(await p.locator('#confirm .pickup .card').count(),12)
   await tap('#cancel')
+  await sample('th')
+  await p.evaluate(()=>{
+   state.phase='play'
+   state.stock.push(...state.groups.pop().cards)
+   for(const h of state.hands.slice(1))state.stock.push(...h.splice(1))
+   state.discard.push(...state.stock.splice(0,15))
+   render()
+  })
+  const hand=p.locator('#hand [data-card="4♠"]')
+  const before=await p.evaluate(()=>JSON.stringify(state))
+  const pile=await p.locator('#cards').boundingBox()
+  await hand.dragTo(p.locator('#cards'))
+  assert.equal(await p.locator('#confirm.discardOnly[open]').count(),1)
+  assert.deepEqual(await p.locator('#cards').boundingBox(),pile)
+  assert.equal(await p.locator('#confirm .card').getAttribute('aria-label'),'4♠')
+  assert.equal(await p.locator('#cards .card:visible').count(),19)
+  assert.deepEqual(await p.locator('#confirm button').allTextContents(),['ไม่ทิ้ง','ทิ้งไพ่'])
+  const below=()=>p.evaluate(()=>{
+   const d=el('confirm').getBoundingClientRect()
+   return d.top>=el('cards').getBoundingClientRect().bottom&&d.bottom<=innerHeight&&d.left>=0&&d.right<=innerWidth
+  })
+  assert(await below())
+  for(const id of ['#cancel','#ok']){
+   const box=await p.locator(id).boundingBox()
+   assert(box.width>=88&&box.height>=66)
+  }
+  await tap('#expandPile')
+  assert.equal(await p.locator('#zoom .largeCards .card').count(),24)
+  await tap('#zoom .closeSets')
+  if(width===390){
+   await p.setViewportSize({width:height,height:width})
+   await p.waitForTimeout(150)
+   assert(await below(),'landscape pile unobstructed')
+   await p.setViewportSize({width,height})
+   await p.waitForTimeout(150)
+   assert(await below())
+  }
+  await tap('#cancel')
+  assert.equal(await p.evaluate(()=>JSON.stringify(state)),before)
+  await hand.press('Enter');await p.press('#action','Enter')
+  assert(await p.isVisible('#confirm.discardOnly'))
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('#confirm',{state:'hidden'})
+  assert.equal(await p.evaluate(()=>JSON.stringify(state)),before)
+  await p.press('#action','Enter')
+  assert.deepEqual(await p.evaluate(()=>{
+   const ok=el('ok');ok.click();ok.click();clearTimeout(timer)
+   return [state.discard.length,state.discard.at(-1),state.seat]
+  }),[25,'4♠',1])
   console.log(width,'portrait passed')
  }
  for(const locale of ['en','th']){

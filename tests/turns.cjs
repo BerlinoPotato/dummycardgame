@@ -45,8 +45,8 @@ async function checkDependencies(){
   state.phase='play'
   state.hands[0]=['5♥','6♥','7♥','8♠','8♦','8♣','8♥','K♠','3♣']
   aside=[];link={};bundles=[];render()
-  ask({type:'discard',card:'3♣'})
  })
+ await p.click(card('3♣'));await p.click('#action')
  const plan=async(target)=>{
   const options=p.locator('.option:not(.on)')
   await options.filter({hasText:'5♥'}).filter({hasNotText:'8♥'}).first().locator('button').click()
@@ -56,7 +56,7 @@ async function checkDependencies(){
  }
  await plan('5♥')
  assert.equal(await p.locator('.option.on').count(),1,'Removing a run must not transfer an add to a set')
- await p.click('#cancel');await p.evaluate(()=>ask({type:'discard',card:'3♣'}))
+ await p.click('#cancel');await p.click('#action')
  await plan('8♠')
  assert.equal(await p.locator('.option.on').count(),2,'A surviving set keeps its add')
  await p.click('#cancel')

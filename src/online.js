@@ -110,6 +110,7 @@ const Room=(()=>{
   sizeHand();fit()
  }
  function resetInput(){
+  closeDiscard()
   for(const id of ['confirm','builder','zoom'])el(id).close()
   drag?.ghost?.remove();drag=null;unmark();clear()
  }

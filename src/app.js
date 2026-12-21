@@ -101,7 +101,10 @@ function render(){
  el('hint').hidden=el('action').hidden=!live
  el('hint').textContent=selected.length||pick>=0||choice?t('Clear','ยกเลิก'):t('Suggest','แนะนำ')
  el('action').textContent=a?labels[a.type]:single?labels.discard:draw?labels.take:labels.meld
- if(live&&((single&&!a)||['discard','knock'].includes(a?.type)))el('action').textContent=t('Review','ตรวจสอบ')
+ // On desktop the Review button is also the entry point for planning optional plays.
+ const planTurn=live&&!phone.matches&&single&&!a&&moves().some(m=>
+  m.type==='meld'&&!m.cards.includes(selected[0])||m.type==='add'&&m.card!==selected[0])
+ if(planTurn||a?.type==='knock')el('action').textContent=t('Review','ตรวจสอบ')
  el('action').disabled=!a&&!single
  const reveal=el('reveal')
  reveal.hidden=!live||!R.view(s,0).canReveal
@@ -119,7 +122,11 @@ function render(){
   }
   render()
  }
- el('action').onclick=()=>perform(a||{type:'discard',card:selected[0]})
+ el('action').onclick=()=>{
+  const move=a||{type:'discard',card:selected[0]}
+  if(planTurn)return reviewTurn(move)
+  perform(move)
+ }
  document.querySelector('.back').onclick=()=>perform({type:'draw'})
  main.querySelectorAll('#cards [data-card],#hand [data-card]').forEach(b=>b.onclick=()=>{
   const c=b.dataset.card;cue('select')
@@ -284,7 +291,7 @@ el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
- d.innerHTML='<h2>Dummy · 0.20.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.20.1</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','เกิดด้วยไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  (state.prices?t('First out wins. Highest card score wins if the stock runs out.','ไพ่หมดก่อนชนะ ถ้ากองจั่วหมดให้ใช้คะแนนไพ่สูงสุด'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>'+
  ['2♣','Q♠'].map(c=>spetoName(c)+c).join(' ')+' = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
@@ -521,6 +528,52 @@ function mini(cs,cls='mini'){return '<div class="strip '+cls+'">'+cs.map(c=>face
 function button(text,fn,scope,cls=''){
  const b=document.createElement('button');b.textContent=text;b.className=cls;b.onclick=fn;scope.append(b);return b
 }
+function positionDiscard(){
+ const d=el('confirm')
+ if(!d.open||!d.classList.contains('discardOnly'))return
+ const bottom=el('cards').getBoundingClientRect().bottom
+ d.style.setProperty('--pile-bottom',Math.ceil(bottom)+'px')
+}
+window.addEventListener('resize',positionDiscard)
+new ResizeObserver(positionDiscard).observe(el('cards'))
+function blockDiscardInputs(blocked){
+ for(const node of main.querySelectorAll('footer,header button:not(#expandPile),#seats,#choices,#groups'))node.inert=blocked
+}
+function closeDiscard(){
+ const d=el('confirm')
+ if(!d.classList.contains('discardOnly'))return
+ // Restore input before the browser returns focus. The close event arrives a frame later.
+ blockDiscardInputs(false)
+ d.classList.remove('discardOnly')
+ d.close()
+}
+function confirmDiscard(action){
+ const d=el('confirm'),base=state
+ if(d.open)d.close()
+ d.className='discardOnly'
+ d.innerHTML='<span hidden id="prompt">'+t('Discard ','ทิ้ง ')+action.card+'?</span>'
+ const cancel=button(t('Keep','ไม่ทิ้ง'),closeDiscard,d)
+ cancel.id='cancel'
+ cancel.insertAdjacentHTML('afterend',face(action.card,false))
+ const ok=button(t('Discard','ทิ้งไพ่'),()=>{
+  if(!d.open||!ok.isConnected||ok.disabled)return
+  ok.disabled=true
+  closeDiscard()
+  if(state===base&&human()&&moves().some(m=>m.type==='discard'&&m.card===action.card))commitMove(action)
+ },d,'primary')
+ ok.id='ok'
+ // Leave the pile scrollable and its magnifier available, even after rotation.
+ d.show()
+ cancel.focus({preventScroll:true})
+ blockDiscardInputs(true)
+ positionDiscard()
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&el('confirm').matches('.discardOnly[open]')&&!el('zoom').open){
+  e.preventDefault()
+  closeDiscard()
+ }
+})
 function dialog(title,body){
  const d=el('confirm')
  d.classList.remove('review')
@@ -669,7 +722,9 @@ function ask(a){
   body=mini(state.discard.slice(a.index),'pickup')+'<p>'+t('Group to expose','ชุดที่จะเกิด')+'</p>'
   options=moves().filter(x=>x.type==='take'&&x.index===a.index)
   label=t('Take','เก็บ')
- }else if(a.type==='discard'||a.type==='knock'){
+ }else if(a.type==='discard'){
+  return confirmDiscard(a)
+ }else if(a.type==='knock'){
   return reviewTurn(a)
  }else{
   const add=a.type==='add',g=state.groups[a.index]
