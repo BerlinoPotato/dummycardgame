@@ -47,6 +47,12 @@ One Head per hand. No public Head reminder in the toolbar. Points and monetary p
 - [x] Bump the coherent increment to 0.18.0 in src/table.html, src/app.js and README.md. Run node build.js, node --test tests/*.test.js and affected browser scripts. Verify offline reload, historical saves, both orientations, two independent players and consistent receipts.
 - [x] Review and commit scoped sources and generated index.html and sw.js. Verify the local review service and static assets, preserving existing room records. Leave public hosting unchanged.
 
+## Production · 21 December 2026
+
+After local delivery, the user authorized publication. [GitHub Pages](https://berlinopotato.github.io/dummycardgame/) advanced from `3b3f555` to `32f07f9` using the static files at `f4af59e`. Only index.html and sw.js changed. Rebuilding produced identical files and all 101 Node tests passed.
+
+The first live check returned 0.16.3 while deployment was in progress. After the [successful deployment](https://github.com/BerlinoPotato/dummycardgame/actions/runs/50780763223), all nine public assets matched the workspace. Headless Edge at 390×844 opened 0.18.0, started Solo with the new rates, reloaded offline with the same Head, hand and prices, and drew a card. No room requests occurred. Play Together remains local.
+
 ## Local verification · 21 December 2026
 
 The integrated version is 0.18.0. The development branch is `2026-12-20-dummy`. The standalone game and loopback server are the review targets. Public hosting and production sign-in are unchanged.
