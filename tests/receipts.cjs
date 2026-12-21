@@ -9,6 +9,8 @@ async function check(){
  await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
  const click=id=>p.click('#'+id)
  assert(await p.isVisible('#rates'))
+ assert.equal(await p.locator('#rates [name=publicHead]').count(),1)
+ assert.equal(await p.inputValue('[name=reveal]'),'100')
  await p.fill('[name=win]','75')
  await p.press('#startTable','Enter')
  await p.evaluate(()=>{const shuffle=Session.shuffle;Session.shuffle=()=>{Session.shuffle=shuffle;return ['A♠','3♥','4♦','2♠']}})
@@ -39,6 +41,10 @@ async function check(){
  assert.equal(await p.evaluate(()=>data.history[0].scores[0]),130)
  await p.reload();await p.waitForSelector('#receipt')
  assert.equal(await p.evaluate(()=>data.history.length),1)
+ for(const label of ['เปิดหัว','เปิดสเปโต']){
+  const awards=p.locator('#receipt summary').filter({hasText:label})
+  assert.deepEqual(await awards.locator('b').allTextContents(),Array(3).fill('฿+50'))
+ }
  const original=await p.evaluate(()=>data.history)
  await p.click('#receipt summary')
  assert(await p.isVisible('#receipt details[open] p'))

@@ -1010,3 +1010,16 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
  .together #table16 header nav{display:flex;align-items:center}
  .together #table16 footer:has(#sideButton:not([hidden])) #privateTitle{position:static}
 }
+
+.card.headCard{position:relative}
+.card.headCard::after{content:'♛';position:absolute;left:3%;top:39%;width:30%;aspect-ratio:1;display:grid;place-items:center;background:#ffdf8b;color:#523609;border-radius:50%;font:clamp(10px,2dvh,18px)/1 Georgia,serif;pointer-events:none}
+#table16 .indexMark.headCard,#table16 .headReminder{background:#ffdf8b;border-radius:5px}
+#table16 .headReminder{color:#362807;padding:2px 3px}
+#table16 nav #expandPile:has(.headReminder){width:auto}
+#table16 #shownPair{font-size:13px;margin-inline:4px;color:#ffdf8b}
+@media(orientation:portrait) and (max-width:600px){#table16 footer .moves #reveal{color:#ffdf8b;white-space:nowrap}}
+#table16 #reveal:focus-visible{outline:2px solid #ffdf8b;outline-offset:-2px}
+@media(forced-colors:active){
+ #table16 .indexMark.headCard,#table16 .headReminder{background:Highlight;color:HighlightText;fill:HighlightText}
+ #table16 #reveal:focus-visible{outline-color:Highlight}
+}

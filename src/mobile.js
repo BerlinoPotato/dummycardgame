@@ -79,14 +79,14 @@ function scoreDetails(){
   (state.prices&&R.scoring.bonus(state,0)?row(t('Head','หัว'),'+'+state.prices.head):'')+row(t('Points','คะแนน'),R.score(state)[0]))
  if(!state.prices)return
  const price=state.prices.win
- d.insertAdjacentHTML('beforeend','<h3>'+t('Base win','ชนะปกติ')+'</h3>'+row(t('Each opponent','ต่อคน'),price)+row(t('Before multipliers & fines','ก่อนตัวคูณและค่าปรับ'),price+' × '+(state.hands.length-1)+' = '+price*(state.hands.length-1)))
+ d.insertAdjacentHTML('beforeend','<h3>'+t('Base win · ฿','ชนะปกติ · ฿')+'</h3>'+row(t('Each opponent','ต่อคน'),price)+row(t('Before multipliers & fines','ก่อนตัวคูณและค่าปรับ'),price+' × '+(state.hands.length-1)+' = '+price*(state.hands.length-1)))
  button(t('Table rules','กติกาโต๊ะ'),()=>{d.close();if(Room.active)return Lobby.home();el('menu').click();el('lockedRules').click()},d)
 }
 const phonePips={}
 function indexMark(c){
  const suit=c.at(-1),rank=c.slice(0,-1),ten=rank==='10',w=ten?39:34
  phonePips[suit]??=decodeURIComponent(printCard('5'+suit)).match(/<symbol id="S[^>]*><path d="([^"]+)"/)[1]
- return '<svg class="indexMark" aria-hidden="true" viewBox="0 0 '+w+' 32" width="'+w+'" height="32" fill="currentColor" style="color:'+('♥♦'.includes(suit)?'#bf0c1a':'black')+'"><text x="'+(ten?11:9)+'" y="24.3" text-anchor="middle" font-family="Times New Roman,serif" font-weight="bold" font-size="23" textLength="'+(ten?19.55:14.57)+'" lengthAdjust="spacingAndGlyphs">'+rank+'</text><path transform="translate('+(w-9)+' 11) scale(.016)" d="'+phonePips[suit]+'"/></svg>'
+ return '<svg class="indexMark'+(c===state.head?' headCard':'')+'" aria-hidden="true" viewBox="0 0 '+w+' 32" width="'+w+'" height="32" fill="currentColor" style="color:'+('♥♦'.includes(suit)?'#bf0c1a':'black')+'"><text x="'+(ten?11:9)+'" y="24.3" text-anchor="middle" font-family="Times New Roman,serif" font-weight="bold" font-size="23" textLength="'+(ten?19.55:14.57)+'" lengthAdjust="spacingAndGlyphs">'+rank+'</text><path transform="translate('+(w-9)+' 11) scale(.016)" d="'+phonePips[suit]+'"/></svg>'
 }
 function phoneMenu(panel){
  const bar=document.createElement('div')
@@ -105,6 +105,13 @@ function showHandCount(i,n){
  }
  pill.dataset.left=n
  seat.setAttribute('aria-label',name(i)+' · '+n+t(n===1?' card':' cards',' ใบ'))
+}
+function pileControl(){
+ const buried=phone.matches&&state.discard.slice(0,-9).includes(state.head)
+ const note=buried?'<span class="headReminder">'+state.head+'</span>':''
+ const label=t('Discards ','ไพ่ทิ้ง ')+state.discard.length+(buried?' · '+headLabel(state.head):'')
+ compactButton('expandPile','zoom',state.discard.length+note,label)
+ el('expandPile').onclick=expandPile
 }
 function phoneControls(){
  const compact=phone.matches
@@ -130,8 +137,7 @@ function phoneControls(){
  compactButton('openTitle','eye',state.groups.length,t('Public sets ','ชุดที่เปิด ')+state.groups.length)
  enable(el('openTitle'),()=>browseSets())
  compactButton('privateTitle','lock',aside.length)
- compactButton('expandPile','zoom',state.discard.length,t('Discards ','ไพ่ทิ้ง ')+state.discard.length)
- el('expandPile').onclick=expandPile
+ pileControl()
  for(let i=1;i<state.hands.length;i++){
   const seat=el('seat'+(i-1))
   enable(seat,()=>browseSets(i))

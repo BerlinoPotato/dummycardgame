@@ -16,6 +16,10 @@ function applyCommand(room,me,cmd,now){
   const deck=hand.flatMap(c=>[c,...rest.splice(0,n-1)]).concat(head,rest)
   room.state=R.deal(deck,null,1,room.prices,n)
  }
+ if(cmd.action.type==='start'&&room.state.round===2&&room.seats.length===4){
+  const deck=['2♣',...R.deck.slice(0,3),'Q♠',...R.deck.slice(3).filter(c=>!R.scoring.special(c))]
+  room.state=R.deal(deck,{...room.state,round:1,dealer:1,phase:'end'},1,room.prices,4)
+ }
  if(cmd.action.type==='start'&&room.state.round===2&&room.seats.length===3){
   // Advance only the absence clock. The real server still controls every move.
   room.turnStart=room.seats[2].seen=now-61000
@@ -90,6 +94,7 @@ async function test(){
   await h.fill('#hostName','Bee')
   await h.selectOption('#count',String(n))
   await h.click('#create')
+  await h.waitForSelector('#rates [name=publicSpeto]',{state:'attached'})
   if(n===4){
    await h.click('#edit3')
    await h.selectOption('#kind','robot')
@@ -184,6 +189,7 @@ async function test(){
   for(const p of pages){
    await p.waitForSelector('.settlement')
    assert.equal(await p.locator('.settlement').count(),1)
+   assert.match(await p.innerText('.settlement'),/pts · ฿/)
   }
   await readyAll(pages)
   if(n===3)await o.goto('about:blank')
@@ -210,6 +216,14 @@ async function test(){
     await p.click('#ok')
    }
    await o.waitForFunction(()=>human()&&state.phase==='pick'&&!Room.current.game.covered[2])
+  }
+  if(n===4){
+   await o.click('#reveal');await o.click('#ok')
+   for(const [i,p] of pages.entries()){
+    await p.waitForSelector('#shownPair')
+    assert.equal(await p.evaluate(()=>state.revealed.seat),2-i)
+    assert.match(await p.innerText('#shownPair'),/Mint/)
+   }
   }
   await checkSolo(g,before)
   await checkCache(g,url)

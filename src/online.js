@@ -57,7 +57,9 @@ const Room=(()=>{
   bundles=Array.isArray(local.bundles)?local.bundles.filter(cs=>Array.isArray(cs)&&cs.every(c=>aside.includes(c))):[]
   link=Object.fromEntries(aside.filter(c=>Number.isInteger(local.link?.[c])).map(c=>[c,local.link[c]]))
   // Sparse arrays carry only the public counts for review simulations.
-  state={...v,prices:r.prices,seat:relative(v.seat),totals:rotate(v.totals),winner:null,down:null,
+  state={...v,prices:r.prices,seat:relative(v.seat),dealer:relative(v.dealer),first:relative(v.first),totals:rotate(v.totals),winner:null,down:null,
+   revealed:v.revealed&&{...v.revealed,seat:relative(v.revealed.seat)},
+   lastDiscard:v.lastDiscard&&{...v.lastDiscard,i:relative(v.lastDiscard.i)},
    hands:rotate(v.counts).map((count,i)=>i?Array(count):order.concat(v.hand.filter(c=>!order.includes(c)))),
    stock:Array(v.remaining),groups:v.groups.map(g=>({...g,owners:g.owners.map(relative),opener:relative(g.opener)})),
    events:v.headBonus?[{kind:'head',to:0,cards:[v.head]}]:[]}
@@ -75,7 +77,7 @@ const Room=(()=>{
   el('storage').textContent=saved?'':t('Arrangement not saved','ไม่ได้บันทึกการจัดไพ่')
   const pending=offline?t('Reconnecting…','กำลังเชื่อมต่อ…'):v.paused?t('Paused','พักเกม'):v.decision?t('Waiting for host','รอเจ้าบ้าน'):
    v.deadline?name(state.seat)+' · '+Math.max(0,Math.ceil((v.deadline-Date.now())/1000))+'s':v.actingRobot?name(state.seat)+' · '+t('Robot','หุ่นยนต์'):''
-  if(pending){el('status').textContent=pending;el('status').classList.remove('quiet')}
+  if(pending){el('status').textContent=pending;el('status').classList.remove('quiet');showPair()}
  }
  function controls(){
   main.classList.toggle('three',state.hands.length===3)
@@ -99,8 +101,7 @@ const Room=(()=>{
   el('publicArea').hidden=!el('mine').childElementCount
   document.querySelector('header nav').prepend(el('expandPile'))
   el('expandPile').hidden=false
-  compactButton('expandPile','zoom',state.discard.length,t('Discards ','ไพ่ทิ้ง ')+state.discard.length)
-  el('expandPile').onclick=expandPile
+  pileControl()
   if(phone.matches){
    const r=current
    for(let i=1;i<r.seats.length;i++){

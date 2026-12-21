@@ -34,9 +34,10 @@ function persist(){
 function clear(){
  selected=[];pick=-1;choice=null;notice=''
 }
+const headLabel=c=>c===state.head?c+t(' · Head',' · หัว'):c
 function face(c,live){
  const tag=live?'button':'span'
- return '<'+tag+' class="card" aria-label="'+c+'" '+(live?'data-card="'+c+'" aria-pressed="'+(selected.includes(c)||state.discard[pick]===c)+'"':'')+'>'+printCard(c)+'</'+tag+'>'
+ return '<'+tag+' class="card'+(c===state.head?' headCard':'')+'" aria-label="'+headLabel(c)+'" '+(live?'data-card="'+c+'" aria-pressed="'+(selected.includes(c)||state.discard[pick]===c)+'"':'')+'>'+printCard(c)+'</'+tag+'>'
 }
 function status(){
  if(Room.active)return Room.status()
@@ -100,11 +101,18 @@ function render(){
  el('action').textContent=a?labels[a.type]:single?labels.discard:draw?labels.take:labels.meld
  if(live&&((single&&!a)||['discard','knock'].includes(a?.type)))el('action').textContent=t('Review','ตรวจสอบ')
  el('action').disabled=!a&&!single
+ const reveal=el('reveal')
+ reveal.hidden=!live||!R.view(s,0).canReveal
+ reveal.textContent=t('Show','โชว์')+' 2♣ Q♠'
+ reveal.onclick=()=>perform({type:'reveal'})
  el('hint').onclick=()=>{
   el('announce').hidden=true
   if(selected.length||pick>=0||choice)clear()
   else{
-   choice=choose(R.view(s,0));selected=choice.cards?.filter(c=>s.hands[0].includes(c))||[choice.card].filter(Boolean)
+   const suggestion=choose(R.view(s,0))
+   if(suggestion.type==='reveal')return perform(suggestion)
+   choice=suggestion
+   selected=choice.cards?.filter(c=>s.hands[0].includes(c))||[choice.card].filter(Boolean)
    if(choice.type==='take')pick=choice.index
   }
   render()
@@ -124,6 +132,17 @@ function render(){
  if(phone.matches)sizeHand()
  if(Room.active)Room.controls()
  else if(end&&!el('results').open)results()
+ showPair()
+}
+function showPair(){
+ el('shownPair')?.remove()
+ const shown=R.view(state,0).revealed
+ if(!shown)return
+ const tag=document.createElement('small')
+ tag.id='shownPair'
+ tag.textContent=name(shown.seat)+t(' showed ',' โชว์ ')+shown.cards.join(' ')
+ if(phone.matches)el('cards').before(tag)
+ else el('status').prepend(tag)
 }
 function claim(c){
  const index=state.discard.indexOf(c)
@@ -140,6 +159,7 @@ function autoMove(){return choose(R.view(state,state.seat))}
 function describe(i,a){
  const g=state.groups[a.index],person=name(i)
  const verb={
+ reveal:t('shows 2♣ Q♠','โชว์ 2♣ Q♠'),
  draw:t('draws from stock','จั่วจากกอง'),
  take:t('takes '+state.discard[a.index],'เก็บ '+state.discard[a.index]),
  meld:a.cards&&R.rank(a.cards[0])===R.rank(a.cards[1])?t('plays '+(a.cards.length===3?'three ':'four ')+(({K:'king',Q:'queen',A:'ace',J:'jack'})[a.cards[0].slice(0,-1)]||a.cards[0].slice(0,-1))+'s','ลงชุด '+a.cards[0].slice(0,-1)):t('plays a run','ลงเรียง'),
@@ -193,7 +213,7 @@ function commitMove(a){
  const previews=new Map([...el('cards').querySelectorAll('[data-card]')].map(b=>[b.dataset.card,b.getBoundingClientRect()]))
  const moving=a.type==='draw'?state.stock.at(-1):a.type==='take'?state.discard[a.index]:a.card||a.cards?.[0]||state.hands[i][0]
  const start=(a.type==='draw'?document.querySelector('.back'):document.querySelector('[data-card="'+moving+'"]'))?.getBoundingClientRect()
- const verb={draw:t(' draws',' จั่วไพ่'),take:t(' takes ',' เก็บ '),discard:t(' discards ',' ทิ้ง '),meld:t(' plays ',' ลง '),add:t(' adds ',' ฝาก '),knock:t(' · WIN',' WIN')}
+ const verb={reveal:t(' shows 2♣ Q♠',' โชว์ 2♣ Q♠'),draw:t(' draws',' จั่วไพ่'),take:t(' takes ',' เก็บ '),discard:t(' discards ',' ทิ้ง '),meld:t(' plays ',' ลง '),add:t(' adds ',' ฝาก '),knock:t(' · WIN',' WIN')}
  const card=a.type==='take'?state.discard[a.index]:a.card||a.cards?.join(' ')||''
  const held=selected
  if(i)botLine=describe(i,a)
@@ -202,6 +222,7 @@ function commitMove(a){
  for(const c of [...aside])if(!state.hands[0].includes(c))forget(c)
  if(i)notice=name(i)+verb[a.type]+card
  persist();render()
+ if(a.type==='reveal'){cue('open');schedule();return}
  if(a.type!=='knock')cue(a.type,a.cards?.length)
  if(!i&&a.type==='take'&&!phone.matches)openBuilder()
  if(!i){
@@ -261,7 +282,7 @@ el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
- d.innerHTML='<h2>Dummy · 0.17.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.18.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Draw or take a discard and all newer cards. Expose a complete group using the chosen card, at least one held card and any needed newer cards. Private cards count against you. Tap linked cards to inspect the full group.','จั่วหรือเก็บไพ่พร้อมใบที่ทิ้งตามมา ใช้ไพ่ที่เลือกกับไพ่ในมือเดิมอย่างน้อยหนึ่งใบและไพ่ที่เก็บตามมาให้ครบชุด ไพ่ส่วนตัวยังหักแต้ม')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','ลงไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  (state.prices?t('First out wins. Highest card score wins if the stock runs out.','ไพ่หมดก่อนชนะ ถ้ากองจั่วหมดให้ใช้คะแนนไพ่สูงสุด'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>2♣ Q♠ = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
  (location.protocol==='file:'?'':'<a href="./index.html" download="Dummy.html">'+t('Download offline game','ดาวน์โหลดเกมออฟไลน์')+'</a>')+
@@ -426,7 +447,7 @@ function seatGroups(){
    b.dataset.group=index
    b.dataset.seat=seat
    const label=seat===owner?'+'+R.sum(cards):'↗ '+name(owner)+' · +'+R.sum(cards)
-   b.setAttribute('aria-label',name(seat)+' '+cards.join(' ')+' '+label+' · '+kind+' '+g.cards.join(' '))
+   b.setAttribute('aria-label',name(seat)+' '+cards.map(headLabel).join(' ')+' '+label+' · '+kind+' '+g.cards.join(' '))
    b.innerHTML='<span class="strip">'+cards.map(c=>face(c,false)).join('')+'</span><small>'+label+'</small>'
    b.onclick=()=>valid?addCard(selected[0],index):zoom(index)
    if(phone.matches&&seat){
@@ -452,7 +473,7 @@ function decorate(){
  const links=linkMoves()
  for(const b of el('hand').querySelectorAll('[data-card]')){
   if(!links.some(x=>x.card===b.dataset.card))continue
-  b.setAttribute('aria-label',b.dataset.card+t(' fits a group',' ฝากได้'))
+  b.setAttribute('aria-label',headLabel(b.dataset.card)+t(' fits a group',' ฝากได้'))
   b.insertAdjacentHTML('beforeend','<span class="tag">↗</span>')
  }
  if(human()&&selected.length===1&&state.phase==='pick')el('status').textContent=t('Draw or take before adding a card.','จั่วหรือเก็บก่อนฝาก')
@@ -615,7 +636,7 @@ function reviewTurn(action,plan=[],paths=null){
   // Only preview public win factors. Holding fees stay private until settlement.
   const transfers=R.scoring.receipt(after).transfers.filter(x=>['win','dark','both','suit','darkSuit'].includes(x.kind))
   const labels=ruleLabels()
-  list.insertAdjacentHTML('beforeend','<h3>'+t('Win before fines','ยอดชนะก่อนค่าปรับ')+'</h3>'+
+  list.insertAdjacentHTML('beforeend','<h3>'+t('Win before fines · ฿','ยอดชนะก่อนค่าปรับ · ฿')+'</h3>'+
    transfers.map(x=>'<p class="priceRow"><span>'+name(x.from)+' · '+labels[x.kind]+'</span><b>'+after.prices.win+' × '+x.factor+' = '+x.amount+'</b></p>').join('')+
    '<p class="priceRow"><span>'+t('Total','รวม')+'</span><b>'+transfers.reduce((n,x)=>n+x.amount,0)+'</b></p>')
  }
@@ -636,7 +657,11 @@ function reviewTurn(action,plan=[],paths=null){
 }
 function ask(a){
  let title='',body='',label='',options=null
- if(a.type==='take'){
+ if(a.type==='reveal'){
+  title=t('Show both Spetos?','โชว์สเปโตคู่?')
+  body=mini(['2♣','Q♠'],'single')+'<p>'+t('Everyone sees both cards. Keep them in hand and stay dark.','ทุกคนจะเห็นไพ่ทั้งสองใบ ไพ่ยังอยู่ในมือและยังมืดอยู่')+'</p><p>฿'+state.prices.reveal+t(' each',' ต่อคน')+' × '+(state.hands.length-1)+'</p>'
+  label=t('Show','โชว์')
+ }else if(a.type==='take'){
   title=t('Take these cards?','เก็บไพ่เหล่านี้?')
   body=mini(state.discard.slice(a.index),'pickup')+'<p>'+t('Group to expose','ชุดที่ต้องลง')+'</p>'
   options=moves().filter(x=>x.type==='take'&&x.index===a.index)

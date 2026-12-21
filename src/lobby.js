@@ -135,11 +135,12 @@ const Lobby=(()=>{
  }
  function prices(r,editable){
   const p=r.prices
-  node('p',ruleLabels().win+' '+p.win+t(' each · ',' ต่อคน · ')+(r.auto?t('Auto robot','แทนอัตโนมัติ'):t('Host decides','เจ้าบ้านเลือก'))+' · 60s')
-  if(!editable&&r.seats.length===3)return
+  node('p',ruleLabels().win+' ฿'+p.win+t(' each · ',' ต่อคน · ')+(r.auto?t('Auto robot','แทนอัตโนมัติ'):t('Host decides','เจ้าบ้านเลือก'))+' · 60s')
+  const full=r.seats.length===4||R.scoring.isShared(p)
+  if(!editable&&!full)return
   const details=node('details')
   node('summary',t('Table rules','กติกาโต๊ะ'),details)
-  if(r.seats.length===4)details.insertAdjacentHTML('beforeend',rates(p,!editable))
+  if(full)details.insertAdjacentHTML('beforeend',rates(p,!editable))
   else{
    const x=field('winPrice',t('Win','ชนะ'),p.win,'number')
    x.name='win';details.append(x.parentNode)
@@ -158,8 +159,12 @@ const Lobby=(()=>{
   const card=node('section','',box(),'settlement')
   const who=i=>r.seats[i].name
   node('h3','WIN · '+receipt.winners.map(who).join(', ')+' · '+receipt.round,card)
-  receipt.net.forEach((n,i)=>node('p',who(i)+' · '+receipt.scores[i]+t(' pts · ',' แต้ม · ')+amount(n),card))
-  for(const x of receipt.transfers)node('p',ruleLabels()[x.kind]+' · '+who(x.from)+' → '+who(x.to)+' · '+x.amount+(x.waived?t(' waived',' ยกเว้น'):''),card)
+  receipt.net.forEach((n,i)=>node('p',who(i)+' · '+receipt.scores[i]+t(' pts · ฿',' แต้ม · ฿')+amount(n),card))
+  for(const x of receipt.transfers){
+   const cover=R.scoring.isAward(x)&&x.factor>1
+   const kind=cover?(x.kind==='publicHead'?'assist':'speto'):x.kind
+   node('p',ruleLabels()[kind]+' · '+who(x.from)+' → '+who(x.to)+' · ฿'+x.amount+(x.waived?t(' waived',' ยกเว้น'):''),card)
+  }
  }
  function presence(g,i){
   return g?.covered[i]?t(' · Robot',' · หุ่นยนต์'):g?.away[i]?t(' · Away',' · ไม่อยู่'):''

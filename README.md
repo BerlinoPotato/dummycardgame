@@ -1,13 +1,13 @@
-# Dummy 0.17.0
+# Dummy 0.18.0
 
 ## Play Together on this computer
 
 1. With Node 24, run `node build.js` and then `node server/http.js` from this folder. Keep the process running and open [the local table](http://127.0.0.1:8787/). Stop it with Ctrl+C.
 2. Choose **Play Together** on the opening screen or in **Game**. Enter the local host key from `%LOCALAPPDATA%\.dummy-local\host-key.txt` (or `~/.dummy-local/host-key.txt` if LOCALAPPDATA is unset) and select **Host**. The service generates a fresh key at startup. Keep it private. This is a local test identity with no live sign-in.
 3. Enter a name, choose three or four seats and create a table. Set empty seats to robots or invite guests. Open each guest link in a **separate browser profile on this computer**, or enter its code and PIN in Play Together. One active room and seat per profile. Tabs and different ports on 127.0.0.1 share cookies. Use dedicated test profiles and trusted local services only.
-4. Check prices, have all humans mark themselves ready and deal. Three-seat games use sample win-only prices. Return through **Game → Solo**. Room play requires the service. Solo remains available offline after the first successful cache installation.
+4. Check prices, have all humans mark themselves ready and deal. New tables use the same prices at either size. Return through **Game → Solo**. Room play requires the service. Solo remains available offline after the first successful cache installation.
 
-Keep test data private. Room records persist in `rooms.sqlite` beside the key. Private arrangements use browser storage. Clearing site data or losing the seat cookie can prevent resuming. Invitations and QR codes point to loopback, so another device cannot join. Keep the server local. Public hosting, live identity, retention policy and final three-seat rates remain undecided. The public site and standalone file offer Solo only.
+Keep test data private. Room records persist in `rooms.sqlite` beside the key. Private arrangements use browser storage. Clearing site data or losing the seat cookie can prevent resuming. Invitations and QR codes point to loopback, so another device cannot join. Keep the server local. Public hosting, live identity, retention policy remain undecided. The public site and standalone file offer Solo only.
 
 ## Solo
 
@@ -31,11 +31,13 @@ Bots use visible cards and hand counts to assess discard risk. A winning pickup 
 
 ## Table rules
 
+If dealt both Spetos, you may show them once before your first draw or pickup for ฿100 per opponent by default. Both stay in hand and you stay dark. Public play still earns separate awards. Saved tables and archives keep their original rates.
+
 Before the opening draw choose Thai or English, edit prices and decide whether separate fines stack. Zero disables a price and 1 disables a multiplier. The Game menu shows locked rules and session history. A confirmed new session archives completed hands when the next deal starts. History is local and subject to browser storage limits. Unreadable saves stay intact in their original slot.
 
 Card scores count contributions to public groups minus cards in hand. The face-down card scores zero. Taking the original upcard into a meld adds the Head bonus once. Each opponent pays the winner separately. A dark winner had no public cards before the winning turn. Both dark applies to each still-dark opponent individually. One suit counts only cards contributed by the winner. Use the largest applicable multiplier, never multiply unrelated fines.
 
-A discard completing a triple in the pile or extending an exposed group costs one share per opponent for each rule. When the next player uses that latest discard in a pickup with the Head or Speto (2♣ or Q♠), the discarder pays the picker one Head share or three Speto shares respectively. A winning pickup that turn also earns the winning-discard payment. Without stacking only the most expensive fine for that discard applies. Unplayed Spetos cost one holding fee per opponent per card.
+A discard completing a triple in the pile or extending an exposed group costs one share per opponent for each rule. The gold crown marks the original Head, with a gold rank in compact sets. New Solo and room tables pay the contributor ฿50 per opponent by default for the public Head and each public Speto (2♣ or Q♠), including links. One card can earn both. If the next player uses the latest discard and a special card together in the pickup group, the discarder covers that award for all opponents. Carrying a card earns no cover. Awards are independent of fine stacking. A winning pickup that turn also earns the winning-discard payment. Without stacking only the most expensive fine for that discard applies. Unplayed Spetos cost one holding fee per opponent per card.
 
 Select a player on a receipt, then expand a line for the cards, group or transfer. History separates wins, dark wins, card points and net payments.
 

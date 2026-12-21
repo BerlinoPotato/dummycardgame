@@ -66,6 +66,31 @@ async function test(){
   }
   console.log(width,'portrait passed')
  }
+ for(const locale of ['en','th']){
+  await sample(locale)
+  await p.evaluate(()=>{
+   const h='2♣ Q♠ 6♥ 8♥ J♦ 5♠ K♦'.split(' '),head='7♥'
+   const rest=R.deck.filter(c=>!h.includes(c)&&c!==head)
+   Session.start(data,h.flatMap(c=>[c,...rest.splice(0,3)]).concat(head,rest),0,R.scoring.sharedDefaults,tableSeats.map(name))
+   state=data.state
+   aside=[];bundles=[];render()
+  })
+  assert.equal(await p.locator('#cards .headCard').count(),1)
+  await tap('#hint');assert.match(await p.innerText('#confirm'),/฿100/);await tap('#cancel')
+  await tap('#reveal');await tap('#ok')
+  assert.equal(await p.evaluate(()=>state.hands[0].length),7)
+  assert(!await p.isVisible('#reveal'))
+  await p.reload();assert(await p.isVisible('#shownPair'))
+  await p.evaluate(()=>{state.discard.push(...state.stock.splice(-10));render()})
+  assert(await p.isVisible('#expandPile .headReminder'))
+  await tap('#expandPile');await tap('#zoom .headCard');await tap('#ok')
+  assert.equal(await p.locator('#expandPile .headReminder').count(),0)
+  assert.equal(await p.locator('#mine .headCard').count(),1)
+  await p.evaluate(()=>{state.groups[0].owners.fill(1);state.groups[0].opener=1;render()})
+  assert.equal(await p.locator('#rack1 .indexMark.headCard').count(),1)
+  await tap('#rack1 .pack');assert(await p.isVisible('#zoom .headCard'));await tap('#zoom .closeSets')
+ }
+ await p.evaluate(()=>{data.version=1})
  await sample()
  await p.evaluate(()=>{state.discard=state.discard.concat(state.stock.splice(0,7));render()})
  await tap('#expandPile');assert.equal(await p.locator('#zoom .card').count(),16)
