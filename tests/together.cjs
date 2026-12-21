@@ -95,6 +95,12 @@ async function test(){
   await h.selectOption('#count',String(n))
   await h.click('#create')
   await h.waitForSelector('#rates [name=publicSpeto]',{state:'attached'})
+  const choice='#room [name=foolAll]'
+  assert.equal(await h.locator(choice).count(),1)
+  await h.click('#room details:has(#rates) summary')
+  await h.selectOption(choice,'all')
+  await h.click('#saveRules')
+  await h.waitForFunction(()=>Room.current.prices.foolAll===true)
   if(n===4){
    await h.click('#edit3')
    await h.selectOption('#kind','robot')
@@ -108,6 +114,9 @@ async function test(){
   await h.waitForSelector('#qr svg')
   await g.goto(await h.inputValue('#inviteLink'))
   await g.click('#join')
+  await g.waitForSelector(choice,{state:'attached'})
+  assert.equal(await g.inputValue(choice),'all')
+  assert(await g.isDisabled(choice))
   await g.click('#ready')
   await h.waitForFunction(()=>Room.current.seats[1].ready)
   await h.click('#roomBack')
@@ -217,6 +226,8 @@ async function test(){
   await g.click('#ok')
   for(const p of pages){
    await p.waitForSelector('.settlement')
+   assert.equal(await p.inputValue(choice),'all')
+   assert(await p.isDisabled(choice))
    assert.equal(await p.locator('.settlement').count(),1)
    const summary=await p.innerText('.settlement')
    assert.match(summary,/pts · Pay ฿/)
@@ -230,18 +241,20 @@ async function test(){
     const transfers=Room.current.game.receipts.at(-1).transfers
     const old=data.locale
     const award={kind:'publicSpeto',from:0,to:1,amount:100,factor:2,waived:false}
-    transfers.push({...award,source:'add',cover:'3♣',card:'2♣'},award,{...award,card:'Q♠',amount:50,factor:1})
+    transfers.push({...award,source:'add',cover:'3♣',card:'2♣'},award,{...award,card:'Q♠',amount:50,factor:1},
+     {kind:'fool',from:0,to:2,amount:100,factor:1,waived:false})
     try{
      data.locale=lang;Lobby.home()
-     return [...document.querySelectorAll('.settlement .payment')].slice(-3).map(x=>x.innerText)
+     return [...document.querySelectorAll('.settlement .payment')].slice(-4).map(x=>x.innerText)
     }finally{
-     transfers.splice(-3);data.locale=old;Lobby.home()
+     transfers.splice(-4);data.locale=old;Lobby.home()
     }
    },locale)
    assert.match(rows[0],locale==='en'?/Bee added 3♣.*Som linked 2♣\s*Bee pays Som/:/Bee ฝาก 3♣.*Som ฝาก สองใหญ่ 2♣\s*Bee จ่ายให้Som/)
    assert.match(rows[0],/฿50 × 2 = ฿100/)
    assert.match(rows[1],locale==='en'?/Bee · Speto assist/:/Bee ตีปี้สเปโต/)
    assert.match(rows[2],locale==='en'?/Som · Public Speto Q♠/:/Som เกิดสเปโต แหม่ใหญ่ Q♠/)
+   assert.match(rows[3],locale==='en'?/Bee discarded to Som for the win\s*Bee pays Mint/:/Bee ทิ้งให้Somน็อค\s*Bee จ่ายให้Mint/)
   }
   await readyAll(pages)
   if(n===3)await o.goto('about:blank')

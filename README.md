@@ -1,4 +1,4 @@
-# Dummy 0.19.1
+# Dummy 0.20.0
 
 ## Play Together on this computer
 
@@ -33,7 +33,7 @@ Bots use visible cards and hand counts to assess discard risk. A winning pickup 
 
 If dealt both Spetos, you may show them once before your first draw or pickup for ฿100 per opponent by default. Both stay in hand and you stay dark. Public play still earns separate awards. Saved tables and archives keep their original rates.
 
-Before the opening draw choose Thai or English, edit prices and decide whether separate fines stack. Zero disables a price and 1 disables a multiplier. The Game menu shows locked rules and session history. A confirmed new session archives completed hands when the next deal starts. History is local and subject to browser storage limits. Unreadable saves stay intact in their original slot.
+Before the opening draw choose Thai or English, edit prices and decide whether separate fines stack. For ตีโง่, choose Winner (default) or All others (จ่ายรอบวง). The discarder pays the amount to each selected recipient, including the winner. Normal win payments stay separate. Zero disables a price and 1 disables a multiplier. The Game menu shows locked rules and session history. A confirmed new session archives completed hands when the next deal starts. History is local and subject to browser storage limits. Unreadable saves stay intact in their original slot.
 
 Card scores count contributions to public groups minus cards in hand. The face-down card scores zero. Taking the original upcard into a meld adds the Head bonus once. Each opponent pays the winner separately. A dark winner had no public cards before the winning turn. Both dark applies to each still-dark opponent individually. One suit counts only cards contributed by the winner. Use the largest applicable multiplier, never multiply unrelated fines.
 

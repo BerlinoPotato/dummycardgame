@@ -9,7 +9,23 @@ async function check(){
  await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
  const click=id=>p.click('#'+id)
  assert(await p.isVisible('#rates'))
+ const choice='#opening [name=foolAll]'
+ assert.equal(await p.locator(choice).count(),1)
+ assert.equal(await p.inputValue(choice),'winner')
+ await p.selectOption(choice,'all')
+ await p.fill('#opening [name=fool]','85')
+ for(const width of [320,375,390,430]){
+  await p.setViewportSize({width,height:844})
+  for(let i=0;i<2;i++){
+   await click('setupLang')
+   assert.equal(await p.inputValue(choice),'all')
+   assert.equal(await p.inputValue('#opening [name=fool]'),'85')
+   assert(await p.locator(choice).evaluate(x=>x.closest('dialog').scrollWidth<=x.closest('dialog').clientWidth))
+  }
+ }
+ await p.setViewportSize({width:390,height:844})
  await click('setupLang')
+ assert.match(await p.innerText(choice),/จ่ายรอบวง/)
  for(const label of ['แต้มพิเศษหัว','เกิดหัว','เกิดสเปโต','โชว์สเปโตคู่'])assert((await p.innerText('#rates')).includes(label),label)
  await click('setupLang')
  assert.equal(await p.locator('#rates [name=publicHead]').count(),1)
@@ -21,6 +37,8 @@ async function check(){
  await click('menu');await click('lockedRules')
  assert.equal(await p.inputValue('#panel input[name=win]'),'75')
  assert(await p.isDisabled('#panel input[name=win]'))
+ assert(await p.isDisabled('#panel [name=foolAll]'))
+ assert.equal(await p.inputValue('#panel [name=foolAll]'),'all')
  await click('returnMenu');await p.getByRole('button',{name:'ไทย',exact:true}).click();await click('close')
  await click('menu')
  assert.match(await p.innerText('#panel'),/สองใหญ่ 2♣.*แหม่ใหญ่ Q♠/)
@@ -50,6 +68,7 @@ async function check(){
  assert.match(await p.innerText('#results h2'),/ชนะมืด/)
  assert.equal(await p.evaluate(()=>data.history[0].scores[0]),130)
  await p.reload();await p.waitForSelector('#receipt')
+ assert.equal(await p.evaluate(()=>state.prices.foolAll),true)
  assert.equal(await p.evaluate(()=>data.history.length),1)
  assert.match(await p.innerText('#receipt .balance'),/ได้รับ ฿/)
  assert.equal(await p.innerText('#receipt h3:last-of-type'),'ใครจ่ายให้ใคร')

@@ -149,8 +149,7 @@ const Lobby=(()=>{
    const auto=field('autoRobot',t('Auto robot','แทนอัตโนมัติ'),'','checkbox')
    auto.checked=r.auto;details.append(auto.parentNode)
    action('saveRules',t('Save','บันทึก'),()=>{
-    const prices={...p}
-    for(const x of details.querySelectorAll('input[name]'))prices[x.name]=x.type==='checkbox'?x.checked:x.valueAsNumber
+    const prices={...p,...readRates(details)}
     Room.command('settings',{prices,auto:auto.checked},home)
    },details,true)
   }
@@ -166,7 +165,7 @@ const Lobby=(()=>{
   })
   if(receipt.transfers.length)node('h4',t('Who pays whom','ใครจ่ายให้ใคร'),card)
   for(const x of receipt.transfers){
-   const {cause,direction}=paymentText(x,[x.from],names)
+   const {cause,direction}=paymentText(x,[x.from],names,receipt.winners[0])
    const line=node('p',cause,card,'payment')
    const shares=x.source==='add'&&x.cover&&x.factor>1?'฿'+x.amount/x.factor+' × '+x.factor+' = ':''
    node('small',direction+' · '+(x.waived?t('Waived','ยกเว้น'):shares+'฿'+x.amount),line)
