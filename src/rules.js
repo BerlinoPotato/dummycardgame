@@ -8,16 +8,21 @@ const Rules=(()=>{
   const draws=cards.map(rank),high=Math.max(...draws)
   return seats.filter((seat,i)=>draws[i]===high)
  }
- function deal(cards,prev,first=0,prices=prev?.prices){
+ function deal(cards,prev,first=0,prices=prev?.prices,count=4){
+  if(![3,4].includes(count)||prev&&prev.hands.length!==count)throw Error('Invalid seat count')
+  if(count===3){
+   if(prices===undefined)prices=scoring.winOnly()
+   if(!scoring.valid(prices)||!scoring.isWinOnly(prices))throw Error('Three seats require win-only prices')
+  }
   if(cards.length!==52||!deck.every(c=>cards.includes(c))||prev&&(prev.phase!=='end'||!prev.prices&&prev.round>=4)||prices&&!scoring.valid(prices))throw Error('Invalid deal')
   if(prev)first=prev.first??0
-  if(!Number.isInteger(first)||first<0||first>3)throw Error('Invalid starting seat')
-  const dealer=prev?(prev.dealer+1)%4:first
-  const hands=[[],[],[],[]]
-  cards.slice(0,28).forEach((c,i)=>hands[(dealer+i)%4].push(c))
-  return {hands,stock:cards.slice(29),discard:[cards[28]],groups:[],seat:dealer,dealer,first,
-   ...(prices?{prices:{...prices},events:[],turn:0,head:cards[28],wasDark:false}:{}),
-   phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:[0,0,0,0],down:null,winner:null}
+  if(!Number.isInteger(first)||first<0||first>=count)throw Error('Invalid starting seat')
+  const dealer=prev?(prev.dealer+1)%count:first
+  const hands=Array.from({length:count},()=>[]),dealt=count===3?27:28
+  cards.slice(0,dealt).forEach((c,i)=>hands[(dealer+i)%count].push(c))
+  return {hands,stock:cards.slice(dealt+1),discard:[cards[dealt]],groups:[],seat:dealer,dealer,first,
+   ...(prices?{prices:{...prices},events:[],turn:0,head:cards[dealt],wasDark:false}:{}),
+   phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:Array(count).fill(0),down:null,winner:null}
  }
  function view(s,i){
   return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
@@ -94,7 +99,7 @@ const Rules=(()=>{
   return {link,choices}
  }
  function played(s){
-  const result=[0,0,0,0]
+  const result=s.hands.map(()=>0)
   for(const g of s.groups)g.cards.forEach((c,j)=>result[g.owners[j]]+=points(c))
   return result
  }
@@ -109,7 +114,7 @@ const Rules=(()=>{
   const remove=c=>h.splice(h.indexOf(c),1)
   if(a.type==='take'||a.type==='draw'){
    const prev=s.lastDiscard
-   if(prev&&i===(prev.i+1)%4&&a.cards?.includes(prev.card)&&prev.card===s.discard.at(-1))s.pickup=prev
+   if(prev&&i===(prev.i+1)%s.hands.length&&a.cards?.includes(prev.card)&&prev.card===s.discard.at(-1))s.pickup=prev
    else delete s.pickup
    delete s.lastDiscard
   }
@@ -135,7 +140,7 @@ const Rules=(()=>{
    delete s.pickup
    if(s.down||!s.stock.length){
     s.phase='end';s.totals=score(s).map((n,j)=>s.totals[j]+n)
-   }else{s.phase='pick';s.seat=(i+1)%4}
+   }else{s.phase='pick';s.seat=(i+1)%s.hands.length}
   }
   return s
  }

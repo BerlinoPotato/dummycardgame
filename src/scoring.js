@@ -1,6 +1,9 @@
 function tableScoring({groups,rank,sum,played}){
  const defaults=Object.freeze({win:50,head:50,full:50,link:50,assist:50,speto:50,fool:100,hold:100,dark:2,both:4,suit:2,darkSuit:4,stack:true})
- const seats=[0,1,2,3],special=c=>c==='2♣'||c==='Q♠'
+ const baseRates={head:0,full:0,link:0,assist:0,speto:0,fool:0,hold:0,dark:1,both:1,suit:1,darkSuit:1}
+ const winOnly=(win=defaults.win)=>({win,...baseRates,stack:true})
+ const isWinOnly=p=>Object.keys(baseRates).every(k=>p[k]===baseRates[k])
+ const special=c=>c==='2♣'||c==='Q♠'
  const valid=p=>p&&typeof p.stack==='boolean'&&Object.keys(p).length===Object.keys(defaults).length&&
   Object.keys(defaults).every(k=>k==='stack'||Number.isInteger(p[k])&&
    (['dark','both','suit','darkSuit'].includes(k)?p[k]>=1&&p[k]<=16:p[k]>=0&&p[k]<=9999))
@@ -18,7 +21,7 @@ function tableScoring({groups,rank,sum,played}){
   if(a.type==='take'){
    const prev=s.lastDiscard
    if(a.cards.includes(s.head))event('head',null,i,a.cards)
-   if(prev&&prev.card===s.discard.at(-1)&&a.cards.includes(prev.card)&&i===(prev.i+1)%4){
+   if(prev&&prev.card===s.discard.at(-1)&&a.cards.includes(prev.card)&&i===(prev.i+1)%s.hands.length){
     const cards=[prev.card,...a.cards.filter(c=>c!==prev.card)]
     if(cards.includes(s.head)&&prev.card!==s.head)event('assist',prev.i,i,cards,s.turn-1)
     if(cards.some(special))event('speto',prev.i,i,cards,s.turn-1)
@@ -38,7 +41,8 @@ function tableScoring({groups,rank,sum,played}){
  const bonus=(s,i)=>s.events.some(e=>e.kind==='head'&&e.to===i)?s.prices.head:0
  const score=s=>played(s).map((n,i)=>n-sum(s.hands[i])+bonus(s,i))
  function receipt(s){
-  const p=s.prices,scores=score(s),w=s.winner,net=[0,0,0,0],transfers=[]
+  const p=s.prices,scores=score(s),w=s.winner,net=s.hands.map(()=>0),transfers=[]
+  const seats=[...s.hands.keys()],opponents=seats.length-1
   const winners=s.phase!=='end'?[]:w!==null?[w]:seats.filter(i=>scores[i]===Math.max(...scores))
   const lines=seats.map(i=>{
    const list=[]
@@ -61,10 +65,10 @@ function tableScoring({groups,rank,sum,played}){
    }
   }
   const fines=s.events.filter(e=>e.kind!=='head')
-  const cost=e=>p[e.kind]*(e.kind==='speto'||e.to===null?3:1)
+  const cost=e=>p[e.kind]*(e.kind==='speto'||e.to===null?opponents:1)
   for(const e of fines){
    const best=fines.filter(x=>x.turn===e.turn).reduce((a,b)=>cost(b)>cost(a)?b:a)
-   pay(e,p[e.kind]*(e.kind==='speto'?3:1),e.kind==='speto'?3:1,!p.stack&&best!==e)
+   pay(e,p[e.kind]*(e.kind==='speto'?opponents:1),e.kind==='speto'?opponents:1,!p.stack&&best!==e)
   }
   const dark=w!==null&&s.wasDark
   if(s.phase==='end')for(const i of seats){
@@ -82,6 +86,6 @@ function tableScoring({groups,rank,sum,played}){
   }
   return {round:s.round,winners,dark:!!dark,scores,lines,net,transfers}
  }
- return {defaults,valid,record,score,receipt,bonus}
+ return {defaults,winOnly,isWinOnly,valid,record,score,receipt,bonus}
 }
 if(typeof module!=='undefined')module.exports=tableScoring

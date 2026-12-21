@@ -3,7 +3,7 @@ const choose=((R)=>{
  function discard(v,moves){
   const unavailable=new Set([...v.hand,...v.groups.flatMap(g=>g.cards)])
   const pile=new Set(v.discard),late=v.remaining<6
-  const pressure=v.counts[(v.seat+1)%4]<=3?5:1.4
+  const pressure=v.counts[(v.seat+1)%v.counts.length]<=3?5:1.4
   function value(c){
    let risk=0
    for(const group of triples){
