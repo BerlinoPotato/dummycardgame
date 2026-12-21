@@ -7,6 +7,9 @@ const choose=((R)=>{
  function risks(v,card){
   const unavailable=new Set([...v.hand,...v.groups.flatMap(g=>g.cards)])
   const pile=new Set(v.discard),size=v.counts[next(v)]
+  if(v.revealed&&v.revealed.seat!==next(v)){
+   for(const c of v.revealed.cards)if(!pile.has(c))unavailable.add(c)
+  }
   const link=v.groups.some(g=>R.fits(g.cards,card))
   let head=false,speto=false,full=false,feed=0,close=false
   for(const group of matches.get(card)){

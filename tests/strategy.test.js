@@ -66,6 +66,19 @@ test('avoid either Speto assist, including a revealed Speto held by the next pla
   a.notEqual(choose({...v,discard:['7♥'],revealed:{seat:1,cards:['Q♠','2♣']}}).card,c)
  }
 })
+test('the revealed queen can bridge J♠ to K♠ only for its holder until discarded',()=>{
+ const cards=['2♣','Q♠']
+ const v=play('K♠ 4♦ 5♦','J♠',{revealed:{seat:2,cards}})
+ const other=choose.risks(v,'K♠')
+ a.equal(other.head,false)
+ a.equal(other.speto,false)
+ const next=choose.risks({...v,revealed:{seat:1,cards}},'K♠')
+ a.equal(next.head,true)
+ a.equal(next.speto,true)
+ const pile=choose.risks({...v,discard:['J♠','Q♠']},'K♠')
+ a.equal(pile.full,true)
+ a.equal(pile.speto,true) // Q♠ K♠ A♠ with the ace in hand
+})
 test('no wrap, suit mismatch or use of blocked bridge cards',()=>{
  a.equal(typeof choose.risks,'function')
  for(const [card,pile] of [['A♥','2♥'],['2♥','A♥'],['9♣','7♥'],['9♥','7♥']]){
