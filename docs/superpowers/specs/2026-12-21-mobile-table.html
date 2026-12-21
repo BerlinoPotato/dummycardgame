@@ -67,23 +67,60 @@ dialog .group .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 #play{gap:3px;padding-top:4px}#table .zone .groups{min-height:0}#table .zone .fan{--w:38px}
 }
 dialog .grid:has(.chosen){grid-template-columns:repeat(4,minmax(0,1fr))}
+
+#play header{gap:2px;padding:0 2px}#play header b{margin-right:5px;font-size:20px}
+#table .tool,.privateBadge,.count,.round,#seats .backs{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:17px;font-weight:650}
+#table .tool{min-width:44px;min-height:44px;padding:0 6px;flex:none}
+#table header .tool{background:none}
+.round{margin-right:auto;font-weight:500;font-size:16px}
+#seats .person{gap:3px;padding:7px 5px}
+#seats .backs{width:auto;margin:0;gap:4px}
+#seats .backs img{width:16px;margin:0}
+#seats .s2 .backs{margin-left:4px}
+#table #middle .clear,#table .zone>.tool,.privateBadge{background:#0a362ee8;border-radius:22px;padding:0 12px;color:#fff}
+#table .zone{margin-top:21px;gap:1px;padding-bottom:5px}
+#table .zone>.tool,.privateBadge{margin-top:-21px;min-height:44px}
+#table .zone+.zone{background:#053133a6}
+#table .zone .fan{--w:clamp(40px,13cqw,51px);--step:clamp(12px,4cqw,16px)}
+#table #middle{--over:10px;--up:14px;gap:7px}
+#table #middle .grid{width:96%;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding-right:var(--over)}
+#table #middle .grid>:is(.stock,.card){width:calc(100% + var(--over));align-self:start}
+#table #middle .grid>:nth-child(n+5){margin-top:calc(-1 * var(--up))}
+#table #middle .grid:has(>:nth-child(10))>:nth-child(9){grid-column:2!important}
+#table #middle .stock b{top:35%;bottom:auto;left:10%;font-size:17px}
+#table footer{min-height:44px;gap:6px;padding:0 3px}
+#table footer .tool,#table footer .gold{min-height:44px;flex:none;padding:0 10px}
+#table footer .price{margin-right:auto;white-space:nowrap;font-size:17px}
+#table footer .gold{padding:0 17px}
+#table footer .soft{color:#132f28;background:#c6e4d5}
+.count{background:#ffe098;color:#17382f;padding:4px 9px;border-radius:20px}
+#table .hand .card{max-width:104px}
+@container(max-width:381px){#table #middle{--over:7px;--up:12px}#table #middle .grid{width:98%}#table .zone .fan{--w:40px;--step:13px}}
+@container(max-width:345px){#table #middle{--over:4px;--up:9px}#table #middle .grid{width:100%}#table footer{gap:3px;padding:0}#table footer .tool,#table footer .gold{padding:0 6px}#table footer .price{font-size:15px}#table .zone .fan{--w:36px;--step:11px}}
+
+#table #middle .grid>button{box-shadow:-2px -1px 5px #15271c35,0 2px 4px #001c162e}
+@media(max-height:750px) and (min-width:375px){
+#table #middle{--up:17px;--over:6px;gap:3px}
+#table #middle .grid{width:95%}#table #play{gap:2px}#table #arena{row-gap:1px}
+#table .zone .fan{--w:38px}
+}
 </style>
-<main><b class=mobile>Keep this table and tap to spread the cards?</b><aside>
-<small>Dummy · Design review 1.1 · Simulated hand</small>
-<h1>Keep the table and tap to spread the cards?</h1>
+<main><b class=mobile>Approve the icons and overlapping pile?</b><aside>
+<small>Dummy · Design review 1.2 · Simulated hand</small>
+<h1>Approve the icons and overlapping pile?</h1>
 <p>Everyone keeps their seat. Tap a player’s cards to inspect their sets, or tap the middle to open the full pile. Before shows the current game at 390 × 844. After lets you play through the decision.</p>
-<ol><li>Open <b>Discards</b> and pick <b>7♠</b>. Check which newer card comes with it. Take the run and review WIN with an inactive 3♦.</li>
+<ol><li>Tap the <b>magnifier</b> and pick <b>7♠</b>. Check which newer card comes with it. Take the run and review WIN with an inactive 3♦.</li>
 <li><b>Reset</b> and draw from the stock. Try moving the private nines, linking 8♥ to Pim, then review WIN with an active card.</li>
-<li>Open <b>Public sets</b> or a player to see complete groups. Tap your score for the calculation.</li></ol>
+<li>Tap the <b>eye</b> or a player to see complete groups. The lock marks private cards. Tap your score for the calculation.</li></ol>
 <p>Only this deal is simulated. No moves, prices or settings are saved. The header retains the current navigation for context.</p>
 <details><summary>Personalization later</summary><p>Keep table felt, card art, backs and portraits independent of seating, hit areas and game rules. A personal deck should appear in your hand, on the table and in every enlarged view. Hide other hands in every theme. Saved preferences are outside this review.</p></details>
 <details><summary>Rules to approve</summary>
 <p>Count the last card once at its printed game value if it completes or extends a valid set of your own or links to another player's exposed set. Check the arranged hand immediately before the knock. Keep the card face down, with no ownership transfer. An inactive closer pays zero points.</p>
 <p>This is a provisional house rule. Existing saves and history retain their original rules. Here 8♥ adds 5 points. The win price stays at 50 from each opponent. Show fines, who paid whom and each multiplier separately in the receipt.</p>
 <p>Thai Dummy rules vary. The <a href="https://dummy.thaiportalgames.com/manual/how-to-count-dummy-card-scores">Thai Portal scoring guide</a> lists separate bonuses. <a href="https://www.ole6.com/guide/dummy-rules/">Another published rule set</a> gives the face-down card zero. Neither establishes the active rate for this table. Reading these sources requires a connection.</p></details>
-<details><summary>Layout and alternatives</summary><p>Keep the green table, stock, player names and hand. Keep Bank left, Nok opposite and Pim right. Group public contributions by seat, and use the original deck in the center and in every enlarged view. The compact table previews the two latest contributions, with all sets available from the heading. Above nine discards show the newest cards and a total that opens the full list, oldest first. Never shrink targets below 44 px. Wrap large hands. Keep actions reachable above safe areas.</p><p>A scrolling table would separate the hand from the pile. Pinch zoom alone leaves overlapping cards covered. Use a wrapping picker and player filters, with normal browser zoom available.</p></details>
+<details><summary>Layout and alternatives</summary><p>Keep the green table, stock, player names and hand. Keep Bank left, Nok opposite and Pim right. Group public contributions by seat, and use the original deck in the center and in every enlarged view. The compact table previews the two latest contributions, with all sets available from the heading. Overlap the middle cards slightly. Keep the corners visible and spread the cards completely when enlarged. Above nine discards show the newest cards and a total that opens the full list, oldest first. Never shrink targets below 44 px. Wrap large hands. Keep actions reachable above safe areas.</p><p>A scrolling table would separate the hand from the pile. Pinch zoom alone leaves overlapping cards covered. Use a wrapping picker and player filters, with normal browser zoom available.</p></details>
 <details><summary>Implementation and checks after approval</summary><ol>
-<li>Update portrait layout and grouped headings. Test English and Thai at 320, 375, 390 and 430 px, enlarged text, landscape and tablet. Check every rank, hit area and keyboard focus.</li>
+<li>Replace routine text with named icon buttons. Keep player names and WIN visible. Check keyboard activation, spoken labels and counts after a move. Check that each visible card center and corner picks the correct card.</li><li>Update portrait layout and grouped headings. Test English and Thai at 320, 375, 390 and 430 px, enlarged text, landscape and tablet. Check every rank, hit area and keyboard focus.</li>
 <li>Use legal pickup options in the expanded pile. Test 4, 9 and 16 discards, invalid picks, required newer cards, cancellation and stock draw.</li>
 <li>Index all public groups by owner and contributor. Test six groups and a cross-player link. Open and close without losing the current selection.</li>
 <li>Stage optional moves in a reversible draft. Check private return, public reversal, link removal and disconnected cards. Preserve prior public plays and mandatory pickup groups. Test reload, ordinary discard review and bot turns.</li>
@@ -368,20 +405,35 @@ show(finished?'You won':'Review WIN',(!finished&&plans.length>1?'<p>Choose the c
   (finished?'':btn('Confirm WIN','review(choice,true)','wide gold'))+
   '<h2>Card points · proposed</h2>'+end.groups.map(x=>x.cards.filter((c,j)=>x.owners[j]===0)).filter(x=>x.length).map(x=>line(words(x),'+'+R.sum(x))).join('')+line('Public subtotal',base)+line('Closing card '+c,'+'+bonus)+line('Total',base+bonus)+'<h2>Payment</h2>'+money()+btn('Replay deal','resetDeal()','wide'))
  if(finished){play.innerHTML='<h2>You won</h2>'+grid([c])+line('Card points',base+bonus)+money()+btn('Receipt','review(choice,true)')+btn('Replay deal','resetDeal()')}}
+const shapes={
+audio:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
+globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M2 12h20 M12 2q-9 10 0 20 9-10 0-20',
+menu:'M4 6h16M4 12h16M4 18h16',
+cards:'M6 17l-3-1 3-13 10 2 M10 7h10v14H10z M15 11l2 3-2 3-2-3z',
+eye:'M2 12Q12-4 22 12 12 28 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+zoom:'M16 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M14 15l7 7 M6 10h6 M9 7v6',
+score:'M3 6a7 3 0 1 0 14 0 7 3 0 1 0-14 0 M3 6v10q0 4 8 3 M3 11q1 3 7 3 M17 6v2 M21.5 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+idea:'M9 17C9 13 5 13 5 9a7 7 0 1 1 14 0c0 4-4 4-4 8z M10 21h4',
+undo:'M4 10h10a6 6 0 0 1 0 12h-4M9 5l-5 5 5 5',
+clear:'M5 5l14 14M19 5 5 19',more:'M5 12h.1M12 12h.1M19 12h.1',
+round:'M4 7v5h5M4 12a8 8 0 1 1 3 6'}
+function icon(k){return '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?3:1.65)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+shapes[k]+'"/></svg>'}
+function tool(k,name,action,count='',cls=''){return '<button class="tool '+cls+'" aria-label="'+name+(count!==''?' · '+count:'')+'" onclick="'+action+'">'+icon(k)+count+'</button>'}
 function fan(cards){return '<span class=fan>'+cards.map(c=>deck[c]).join('')+'</span>'}
-function seat(i){return btn('<span class=person><img alt="" src="data:image/png;base64,'+avatars[i-1]+'"><span>'+names[i]+'<small>3 cards</small></span><span class=backs>'+deck.back.repeat(3)+'</span></span>'+s.groups.filter(g=>g.owners.includes(i)).map(g=>fan(g.cards.filter((c,j)=>g.owners[j]===i))).join(''),'publicSets('+i+')','s'+i)}
+function seat(i){return btn('<span class=person><img alt="" src="data:image/png;base64,'+avatars[i-1]+'"><span>'+names[i]+'</span><span class=backs aria-label="3 cards">'+deck.back+'<b>3</b>'+'</span></span>'+s.groups.filter(g=>g.owners.includes(i)).map(g=>fan(g.cards.filter((c,j)=>g.owners[j]===i))).join(''),'publicSets('+i+')','s'+i)}
 function exposed(){let mine=s.groups.filter(g=>g.owners.includes(0));return mine.slice(-2).map(g=>'<button aria-label="'+label(g)+'" onclick="publicSets(0)">'+fan(g.cards.filter((c,j)=>g.owners[j]===0))+'</button>').join('')}
 function render(){plans=[];if(s.phase==='play')findWins(s);plans.sort((a,b)=>Number(!!b.g)-Number(!!a.g)||(b.c==='8♥')-(a.c==='8♥'))
 let free=hand().filter(c=>!priv.flat().includes(c)),pick=s.phase==='pick'
-play.innerHTML='<header><div><b>Dummy</b><small>Hand 1 · Solo</small></div>'+['Sound on','ไทย','Game'].map((x,i)=>btn(x,'menuDemo('+i+')')).join('')+'</header>'+
+play.innerHTML='<header><b>Dummy</b><span class=round aria-label="Hand 1 · Solo">'+icon('round')+'1</span>'+tool('audio','Sound on','menuDemo(0)')+tool('globe','Language','menuDemo(1)')+tool('menu','Game','menuDemo(2)')+'</header>'+
 '<div id=arena><div id=seats>'+[3,2,1].map(seat).join('')+'</div>'+
-'<div id=middle>'+btn('Discards · '+s.discard.length+' ↗','pile()','clear')+
+'<div id=middle>'+tool('zoom','Discards','pile()',s.discard.length,'clear')+
 '<div class=grid><button class=stock aria-label="Draw" '+(pick?'onclick="move(0)"':'disabled')+'>'+deck.back+'<b>'+s.stock.length+'</b></button>'+s.discard.map((c,i)=>card(c,'pile('+i+')')).join('')+'</div></div></div>'+
-'<div id=status>'+(selection.length?words(selection):pick?'Draw or choose a discard.':plans.length?'You can win this turn':'Choose a play')+'</div>'+
-'<div id=mine><div class=zone>'+btn('Public sets · '+s.groups.length+' ↗','publicSets()')+'<div class=groups>'+exposed()+'</div></div>'+
-'<div class=zone><b style="line-height:44px">Private · '+priv.flat().length+'</b><div class=groups>'+priv.map((g,i)=>'<button aria-label="'+words(g)+'" onclick="privateAction('+i+')">'+fan(g)+'</button>').join('')+(priv.length?'':'Empty')+'</div></div></div>'+
-'<footer>'+btn('<b>You · '+hand().length+'</b><br>'+R.score(s)[0]+' pts · Prices','scores()','price')+
-(selection.length?btn('Clear','done()')+btn('Actions','actions()','soft')+(plans.length?btn('WIN','review()','gold'):''): (historyMoves.length?btn('Undo','undo()'):pick?btn('Suggest','pile(7)','soft'):'')+(pick?'<button disabled class="soft muted">Take</button>':plans.length?btn('Review WIN','review()','gold'):''))+'</footer>'+
+'<div id=mine><div class=zone>'+tool('eye','Public sets','publicSets()',s.groups.length)+'<div class=groups>'+exposed()+'</div></div>'+
+'<div class=zone><span class=privateBadge aria-label="Private · '+priv.flat().length+'">'+icon('lock')+priv.flat().length+'</span><div class=groups>'+priv.map((g,i)=>'<button aria-label="'+words(g)+'" onclick="privateAction('+i+')">'+fan(g)+'</button>').join('')+(priv.length?'':'Empty')+'</div></div></div>'+
+'<footer><span class=count aria-label="Your hand · '+hand().length+'">'+icon('cards')+hand().length+'</span>'+tool('score','Prices','scores()',R.score(s)[0]+' pts','price')+
+(selection.length?tool('clear','Clear','done()')+tool('more','Actions','actions()','','soft'):(historyMoves.length?tool('undo','Undo','undo()'):pick?tool('idea','Suggest','pile(7)','','soft'):''))+
+(plans.length?btn('WIN','review()','gold'):'')+'</footer>'+
 '<div class=hand>'+free.map(c=>card(c,'selectCard('+hand().indexOf(c)+')',selection.includes(c))).join('')+'</div>'}
 function menuDemo(i){show(['Sound','Language','Game'][i],i===2?btn('Scores & prices','scores()','wide'):'<p>This setting stays unchanged in the English preview.</p>')}
 resetDeal()
