@@ -1,12 +1,19 @@
 function tableScoring({groups,rank,sum,played}){
  const defaults=Object.freeze({win:50,head:50,full:50,link:50,assist:50,speto:50,fool:100,hold:100,dark:2,both:4,suit:2,darkSuit:4,stack:true})
+ const sharedDefaults=Object.freeze({win:50,head:50,publicHead:50,publicSpeto:50,reveal:100,full:50,link:50,fool:100,hold:100,dark:2,both:4,suit:2,darkSuit:4,stack:true})
+ const isShared=p=>!!p&&Object.hasOwn(p,'publicHead')
  const baseRates={head:0,full:0,link:0,assist:0,speto:0,fool:0,hold:0,dark:1,both:1,suit:1,darkSuit:1}
  const winOnly=(win=defaults.win)=>({win,...baseRates,stack:true})
  const isWinOnly=p=>Object.keys(baseRates).every(k=>p[k]===baseRates[k])
  const special=c=>c==='2♣'||c==='Q♠'
- const valid=p=>p&&typeof p.stack==='boolean'&&Object.keys(p).length===Object.keys(defaults).length&&
-  Object.keys(defaults).every(k=>k==='stack'||Number.isInteger(p[k])&&
-   (['dark','both','suit','darkSuit'].includes(k)?p[k]>=1&&p[k]<=16:p[k]>=0&&p[k]<=9999))
+ const valid=(p)=>{
+  const keys=Object.keys(isShared(p)?sharedDefaults:defaults)
+  return p&&typeof p.stack==='boolean'&&Object.keys(p).length===keys.length&&
+  keys.every(k=>Object.hasOwn(p,k)&&(k==='stack'||Number.isInteger(p[k])&&
+   (['dark','both','suit','darkSuit'].includes(k)?p[k]>=1&&p[k]<=16:p[k]>=0&&p[k]<=9999)))
+ }
+ const isAward=e=>e.kind==='publicHead'||e.kind==='publicSpeto'
+ const isHead=e=>e.kind==='head'||e.kind==='publicHead'
  const opened=(s,i)=>s.groups.some(g=>g.owners.includes(i))
  // Called on the legal move's private copy before any pile changes.
  function record(s,a){
@@ -18,7 +25,20 @@ function tableScoring({groups,rank,sum,played}){
    s.turn++
    s.wasDark=!opened(s,i)
   }
-  if(a.type==='take'){
+  if(isShared(s.prices)&&['take','meld','add'].includes(a.type)){
+   const prev=s.lastDiscard
+   const covered=a.type==='take'&&prev&&prev.card===s.discard.at(-1)&&
+    a.cards.includes(prev.card)&&i===(prev.i+1)%s.hands.length
+   const cards=a.cards||[a.card]
+   function award(kind,card){
+    s.events.push({kind,card,cards:[...cards],source:a.type,turn:s.turn,to:i,
+     from:covered?prev.i:null,cover:covered?prev.card:null})
+   }
+   for(const card of cards){
+    if(card===s.head)award('publicHead',card)
+    if(special(card))award('publicSpeto',card)
+   }
+  }else if(a.type==='take'){
    const prev=s.lastDiscard
    if(a.cards.includes(s.head))event('head',null,i,a.cards)
    if(prev&&prev.card===s.discard.at(-1)&&a.cards.includes(prev.card)&&i===(prev.i+1)%s.hands.length){
@@ -38,7 +58,7 @@ function tableScoring({groups,rank,sum,played}){
    event('fool',s.pickup.i,i,[s.pickup.card,...g.cards.filter(c=>c!==s.pickup.card)],s.turn-1)
   }
  }
- const bonus=(s,i)=>s.events.some(e=>e.kind==='head'&&e.to===i)?s.prices.head:0
+ const bonus=(s,i)=>s.events.some(e=>isHead(e)&&e.to===i)?s.prices.head:0
  const score=s=>played(s).map((n,i)=>n-sum(s.hands[i])+bonus(s,i))
  function receipt(s){
   const p=s.prices,scores=score(s),w=s.winner,net=s.hands.map(()=>0),transfers=[]
@@ -50,7 +70,7 @@ function tableScoring({groups,rank,sum,played}){
     const cards=g.cards.filter((_,j)=>g.owners[j]===i)
     if(cards.length)list.push({kind:'played',cards,group:g.cards,points:sum(cards)})
    }
-   const head=s.events.find(e=>e.kind==='head'&&e.to===i)
+   const head=s.events.find(e=>isHead(e)&&e.to===i)
    if(head&&p.head)list.push({kind:'head',cards:[s.head],group:head.cards,points:p.head})
    if(s.hands[i].length)list.push({kind:'held',cards:s.hands[i],points:-sum(s.hands[i])})
    if(i===w)list.push({kind:'down',cards:[s.down],points:0})
@@ -64,7 +84,11 @@ function tableScoring({groups,rank,sum,played}){
     if(!waived){net[e.from]-=amount;net[to]+=amount}
    }
   }
-  const fines=s.events.filter(e=>e.kind!=='head')
+  for(const e of s.events.filter(isAward)){
+   if(e.from!==null)pay(e,p[e.kind]*opponents,opponents)
+   else for(const from of seats)pay({...e,from},p[e.kind])
+  }
+  const fines=s.events.filter(e=>e.kind!=='head'&&!isAward(e))
   const cost=e=>p[e.kind]*(e.kind==='speto'||e.to===null?opponents:1)
   for(const e of fines){
    const best=fines.filter(x=>x.turn===e.turn).reduce((a,b)=>cost(b)>cost(a)?b:a)
@@ -86,6 +110,6 @@ function tableScoring({groups,rank,sum,played}){
   }
   return {round:s.round,winners,dark:!!dark,scores,lines,net,transfers}
  }
- return {defaults,winOnly,isWinOnly,valid,record,score,receipt,bonus}
+ return {defaults,sharedDefaults,isShared,isAward,special,winOnly,isWinOnly,valid,record,score,receipt,bonus}
 }
 if(typeof module!=='undefined')module.exports=tableScoring

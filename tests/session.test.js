@@ -1,6 +1,38 @@
 const test=require('node:test'),a=require('node:assert/strict')
 const R=require('../src/rules'),choose=require('../src/bots'),S=require('../src/session')
 const store={setItem(k,v){this.v=v},getItem(){return this.v}}
+test('new tables preserve archived legacy receipts and validate committed public awards',()=>{
+ const data={locale:'en'},names=['A','B','C','D']
+ S.start(data,R.deck,0,R.scoring.defaults,names)
+ while(data.state.phase!=='end'){
+  const s=data.state
+  data.state=R.apply(s,choose(R.view(s,s.seat)))
+ }
+ S.save(store,data)
+ const history=structuredClone(data.history)
+ a.ok(R.scoring.valid(R.scoring.sharedDefaults))
+ const deck=[...R.deck]
+ for(const [index,c] of [[0,'3♣'],[4,'4♣'],[28,'2♣']]){
+  const j=deck.indexOf(c)
+  ;[deck[index],deck[j]]=[c,deck[index]]
+ }
+ S.start(data,deck,0,{...R.scoring.sharedDefaults,publicHead:75},names)
+ data.state=R.apply(data.state,{type:'take',index:0,cards:['2♣','3♣','4♣']})
+ S.save(store,data)
+ a.deepEqual(S.restore(store),data)
+ for(const change of [s=>s.events.push(s.events[0]),s=>s.events[0].to=1,s=>s.prices.reveal=-1]){
+  const copy=structuredClone(data)
+  change(copy.state);S.save(store,copy);a.equal(S.restore(store),null)
+ }
+ while(data.state.phase!=='end'){
+  const s=data.state
+  data.state=R.apply(s,choose(R.view(s,s.seat)))
+ }
+ S.save(store,data)
+ a.deepEqual(S.restore(store),data)
+ a.deepEqual(data.archives[0].history,history)
+ a.equal(data.history[0].transfers.filter(e=>e.kind==='publicHead'&&e.amount===75).length,3)
+})
 test('restore checks rotation from the saved opening winner and accepts legacy games',()=>{
  const state={...R.deal(R.deck),round:2,dealer:0,first:3}
  const restore=s=>{

@@ -1,6 +1,60 @@
 const test=require('node:test'),a=require('node:assert/strict'),R=require('../src/rules')
 const start=()=>R.deal(R.deck,null,0,R.scoring.defaults)
 const group=(cards,i)=>({cards,opener:i,owners:cards.map(()=>i)})
+function play(s,type,card){
+ return R.apply(s,R.legal(R.view(s,s.seat)).find(x=>x.type===type&&(!card||x.card===card||x.cards?.includes(card))))
+}
+function shared(count=4){
+ a.ok(R.scoring.valid(R.scoring.sharedDefaults))
+ return R.deal(R.deck,null,0,R.scoring.sharedDefaults,count)
+}
+for(const [count,shares] of [[3,100],[4,150]]){
+ test(count+' seats cover both awards only on the actual pickup, independent of fines',()=>{
+  let s=shared(count)
+  s.head='2♣';s.discard=['2♣'];s.phase='play'
+  s.hands[0]=['3♣','7♥'];s.hands[1]=['4♣','A♥']
+  s=play(s,'discard','3♣')
+  a.deepEqual(s.events,[])
+  s=play(s,'take')
+  s.prices.stack=false
+  const r=R.scoring.receipt(s)
+  a.deepEqual(r.transfers.map(e=>[e.kind,e.from,e.to,e.amount,e.cover,e.waived]),[
+   ['publicHead',0,1,shares,'3♣',false],['publicSpeto',0,1,shares,'3♣',false]])
+  a.equal(r.scores[1],95)
+  a.equal(r.net.reduce((n,v)=>n+v),0)
+  s.prices.publicHead=0;s.prices.publicSpeto=10
+  a.deepEqual(R.score(s),r.scores)
+  a.equal(R.scoring.receipt(s).net[1],10*(count-1))
+ })
+ test(count+' seats pay a losing linker and leave the original contributor intact',()=>{
+  let s=shared(count)
+  s.hands=[[],[],['6♥'],['6♦']].slice(0,count)
+  s.head='3♣';s.discard=['3♣'];s.hands[0]=['4♣','5♣','9♦','6♣']
+  s.stock=['K♦']
+  s.hands[1]=['2♣','A♥'];s.groups=[group(['7♠','8♠','9♠'],1)]
+  s=play(s,'take');s=play(s,'discard','9♦');s=play(s,'draw');s=play(s,'add','2♣')
+  s=play(s,'discard','K♦')
+  const r=R.scoring.receipt(s)
+  a.deepEqual(r.winners,[0])
+  for(const [kind,to,source] of [['publicSpeto',1,'add'],['publicHead',0,'take']]){
+   const rows=r.transfers.filter(e=>e.kind===kind)
+   a.equal(rows.reduce((n,e)=>n+e.amount,0),shares)
+   a.ok(rows.every(e=>e.to===to&&e.from!==to&&e.source===source&&e.cover===null))
+  }
+  a.equal(r.net.reduce((n,v)=>n+v),0)
+ })
+}
+test('carried Speto earns ordinary shares only on later meld, discarded Speto gets direct cover',()=>{
+ let s=shared()
+ s.head='5♥';s.discard=['5♥','Q♠'];s.lastDiscard={card:'Q♠',i:3}
+ s.hands[0]=['4♥','6♥','Q♦','Q♣','7♣']
+ const direct=play(s,'take','Q♠')
+ a.deepEqual(R.scoring.receipt(direct).net,[150,0,0,-150])
+ s=play(s,'take','5♥')
+ a.deepEqual(R.scoring.receipt(s).net,[150,-50,-50,-50])
+ s=play(s,'meld')
+ a.deepEqual(R.scoring.receipt(s).net,[300,-100,-100,-100])
+})
 test('dark pickup, same turn, Head, speto, fool and no stacking',()=>{
  let s=start()
  s.hands[0]=['2♣','4♣','6♠','7♠','8♠','9♠','6♦']

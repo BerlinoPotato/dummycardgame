@@ -12,7 +12,7 @@ const Rules=(()=>{
   if(![3,4].includes(count)||prev&&prev.hands.length!==count)throw Error('Invalid seat count')
   if(count===3){
    if(prices===undefined)prices=scoring.winOnly()
-   if(!scoring.valid(prices)||!scoring.isWinOnly(prices))throw Error('Three seats require win-only prices')
+   if(!scoring.valid(prices)||!(scoring.isShared(prices)||scoring.isWinOnly(prices)))throw Error('Invalid three-seat prices')
   }
   if(cards.length!==52||!deck.every(c=>cards.includes(c))||prev&&(prev.phase!=='end'||!prev.prices&&prev.round>=4)||prices&&!scoring.valid(prices))throw Error('Invalid deal')
   if(prev)first=prev.first??0
