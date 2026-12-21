@@ -61,7 +61,9 @@ function fit(){
   kids.slice(id==='cards'?2:1).forEach(b=>b.style.marginLeft=(step-width-gap)+'px')
   if(box.scrollWidth>box.clientWidth)box.classList.add('long')
  }
+ if(el('cards').childElementCount)pileControl()
 }
+el('cards').addEventListener('scroll',pileControl)
 window.addEventListener('resize',fit)
 function selectedMove(){
  if(!human())return

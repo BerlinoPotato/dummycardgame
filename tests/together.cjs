@@ -143,6 +143,30 @@ async function test(){
    await p.getByRole('button',{name:'Public sets 0'}).click()
    await p.click('.closeSets')
   }
+  // Temporarily extend only the local projection to exercise a full horizontal pile.
+  await g.setViewportSize({width:844,height:390})
+  await g.evaluate(()=>{
+   state.discard.push(...R.deck.filter(c=>c!==state.head&&!state.hands[0].includes(c)).slice(0,23))
+   render();el('cards').scrollLeft=el('cards').scrollWidth
+  })
+  await g.waitForFunction(()=>document.querySelector('#cards .headCard').getBoundingClientRect().right<=el('cards').getBoundingClientRect().left)
+  await g.waitForSelector('#expandPile .headReminder')
+  await g.setViewportSize({width:667,height:375})
+  await g.waitForSelector('#expandPile .headReminder')
+  await g.evaluate(()=>{el('cards').scrollLeft=0})
+  await g.waitForFunction(()=>!el('expandPile').querySelector('.headReminder'))
+  await g.evaluate(()=>{el('cards').scrollLeft=el('cards').scrollWidth})
+  await g.waitForSelector('#expandPile .headReminder')
+  assert(await g.evaluate(()=>{
+   const before=state
+   try{
+    before.discard.splice(1)
+    state=R.apply(before,moves().find(x=>x.type==='take'))
+    render()
+    return !!el('mine').querySelector('.headCard')&&!el('expandPile').querySelector('.headReminder')
+   }finally{state=before;render()}
+  }),'the original Head moves from the room pile to the set')
+
   for(const [width,height] of [[844,390],[768,1024],[1024,768],[1024,1366],[1366,1024],[390,844]]){
    await g.setViewportSize({width,height})
    await g.waitForFunction(()=>!el('action').offsetWidth&&el('expandPile').offsetWidth>=44)

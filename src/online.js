@@ -99,9 +99,6 @@ const Room=(()=>{
   }
   el('private').hidden=!aside.length
   el('publicArea').hidden=!el('mine').childElementCount
-  document.querySelector('header nav').prepend(el('expandPile'))
-  el('expandPile').hidden=false
-  pileControl()
   if(phone.matches){
    const r=current
    for(let i=1;i<r.seats.length;i++){

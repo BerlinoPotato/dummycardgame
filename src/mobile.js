@@ -107,15 +107,21 @@ function showHandCount(i,n){
  seat.setAttribute('aria-label',name(i)+' · '+n+t(n===1?' card':' cards',' ใบ'))
 }
 function pileControl(){
- const buried=phone.matches&&state.discard.slice(0,-9).includes(state.head)
+ const pile=el('cards'),control=el('expandPile')
+ const head=pile.querySelector('.headCard')
+ // Only the left corner and crown remain exposed in an overlapping row.
+ const card=head?.getBoundingClientRect(),box=pile.getBoundingClientRect()
+ const buried=card&&(!card.width||card.left+card.width*.33<=box.left||card.left>=box.right)
+ const parent=phone.matches&&!Room.active?pile.parentElement:document.querySelector('header nav')
+ if(control.parentNode!==parent)parent.prepend(control)
+ control.hidden=!phone.matches&&!Room.active&&!buried
  const note=buried?'<span class="headReminder">'+state.head+'</span>':''
  const label=t('Discards ','ไพ่ทิ้ง ')+state.discard.length+(buried?' · '+headLabel(state.head):'')
- compactButton('expandPile','zoom',state.discard.length+note,label)
+ if(control.getAttribute('aria-label')!==label)compactButton('expandPile','zoom',state.discard.length+note,label)
  el('expandPile').onclick=expandPile
 }
 function phoneControls(){
  const compact=phone.matches
- el('expandPile').hidden=!compact
  for(const id of ['score','openTitle','privateTitle']){
   const b=el(id)
   if(!compact){b.removeAttribute('tabindex');b.removeAttribute('role');b.removeAttribute('aria-label');b.onclick=b.onkeydown=null}
@@ -137,7 +143,6 @@ function phoneControls(){
  compactButton('openTitle','eye',state.groups.length,t('Public sets ','ชุดที่เปิด ')+state.groups.length)
  enable(el('openTitle'),()=>browseSets())
  compactButton('privateTitle','lock',aside.length)
- pileControl()
  for(let i=1;i<state.hands.length;i++){
   const seat=el('seat'+(i-1))
   enable(seat,()=>browseSets(i))
