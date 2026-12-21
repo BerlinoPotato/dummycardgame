@@ -819,8 +819,19 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
 .sheet label,.sheet summary,.sheet .balance{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 0}
 .sheet summary{cursor:pointer}.sheet summary:before{content:'＋';color:#42715b}.sheet details[open] summary:before{content:'−'}
 .sheet summary b{margin-left:auto}.sheet details,.sheet label{border-top:1px solid #dce4db}
-#receipt .receiptCard{color:#000;white-space:nowrap;font-variant-emoji:text}
+#receipt .receiptCard{
+ display:inline-flex;position:relative;align-items:center;justify-content:center;vertical-align:middle;
+ width:30px;height:42px;margin:1px;white-space:nowrap;color:#000;background:#fff;
+ font:700 19px/1 Georgia,"Times New Roman",serif;font-variant-emoji:text;
+ border-radius:4px;box-shadow:0 1px 3px #0a2b2126,0 0 0 1px #1e402e1a
+}
+#receipt .receiptCard>span:first-child{transform:translate(-.21em,.15em) scale(1.09)}
+#receipt .receiptCard.ten>span:first-child{font-size:.84em;letter-spacing:-.055em;transform:translate(-.18em,.20em) scale(1.08)}
+#receipt .receiptCard>span:last-child{position:absolute;top:.23em;right:.13em;font-size:.75em}
 #receipt .receiptCard.redSuit{color:#bf0c1a}
+#receipt details p .receiptCard{margin-block:3px}
+@media(min-width:900px){#receipt .receiptCard{width:35px;height:49px;font-size:22px}}
+@media(forced-colors:active){#receipt .receiptCard{border:1px solid CanvasText}}
 #results[open]:has(#receiptDetails){display:flex;flex-direction:column;overflow:hidden;padding:10px 12px;max-height:94dvh}
 #results:has(#receiptDetails)>h2{margin:0 0 6px;flex:none;max-height:27dvh;overflow:auto}
 #results:has(#receiptDetails)>#receipt{overflow:auto;overscroll-behavior:contain;padding:0 4px;overflow-anchor:none}
@@ -830,7 +841,7 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
 #results:has(#receiptDetails){--copy:clamp(19px,2.25vw,23px);--number:calc(var(--copy) + 2px);font-size:var(--copy);line-height:1.4}
 #results:has(#receiptDetails)>h2{font-size:clamp(27px,3.3vw,36px);line-height:1.22}
 #results:has(#receiptDetails) #receipt :is(p,summary,button){font-size:var(--copy);line-height:1.4}
-#results:has(#receiptDetails) #receipt summary{min-height:48px}
+#results:has(#receiptDetails) #receipt summary{min-height:48px;padding-block:3px}
 #results:has(#receiptDetails) #receipt summary b{font-size:var(--number);white-space:nowrap}
 #results:has(#receiptDetails) #receipt h3{font-size:var(--number);margin-top:16px}
 #results:has(#receiptDetails) #receipt .balance{font-size:var(--number);padding:8px;align-items:start}

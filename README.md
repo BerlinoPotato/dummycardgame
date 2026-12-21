@@ -1,4 +1,4 @@
-# Dummy solo 0.16.2
+# Dummy solo 0.16.3
 
 On a portrait phone, tap the magnifier above the middle pile to spread all discards, oldest first. The table previews the latest nine. Each opponent’s name shows their remaining cards, including private cards. Amber marks one card left. Tap a name for complete public sets or the eye for all sets. The compact row above your cards includes your score and actions. Your private cards stay under the lock. Tap the score for points and prices. Sound and language are in the game menu.
 

@@ -74,7 +74,9 @@ function tableHistory(d,back,archive=null){
  d.scrollTop=0
 }
 function receiptCard(c){
- return '<span class="receiptCard'+(/[♥♦]$/u.test(c)?' redSuit':'')+'">'+c+'</span>'
+ const rank=c.slice(0,-1),suit=c.at(-1)
+ const classes='receiptCard'+(rank==='10'?' ten':'')+(/[♥♦]/u.test(suit)?' redSuit':'')
+ return '<span class="'+classes+'"><span>'+rank+'</span><span>'+suit+'</span></span>'
 }
 const receiptCards=cards=>cards.map(receiptCard).join(' ')
 function setupReceiptActions(d,controls){
@@ -122,7 +124,8 @@ function receipt(d,r,names,back,seat=r.winners[0]){
  }).join('')
  const payments=r.transfers.filter(e=>e.from===seat||e.to===seat).map(e=>{
   const paid=e.from===seat
-  const title=label[e.kind]+' · '+names[paid?e.to:e.from]+(e.waived?' · '+t('Waived','ยกเว้น'):'')
+  const badges=['win','dark','both','suit','darkSuit'].includes(e.kind)?'':receiptCards(e.cards)+' '
+  const title=badges+label[e.kind]+' · '+names[paid?e.to:e.from]+(e.waived?' · '+t('Waived','ยกเว้น'):'')
   const why=(e.turn!==undefined?t('Turn ','รอบ ')+e.turn+' · ':'')+receiptCards(e.cards)+
    (e.factor>1?' · '+e.amount/e.factor+' × '+e.factor:'')+' · '+names[e.from]+' → '+names[e.to]
   return row(title,e.waived?0:paid?-e.amount:e.amount,why)

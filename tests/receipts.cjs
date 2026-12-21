@@ -20,6 +20,7 @@ async function check(){
  await p.evaluate(()=>{
   const h=['2♣','4♣','6♠','7♠','8♠','9♠','6♦'],discard=['3♣']
   const stock=R.deck.filter(c=>!h.includes(c)&&!discard.includes(c))
+  stock.unshift(...stock.splice(stock.indexOf('10♦'),1))
   Object.assign(state,{hands:[h,stock.splice(0,7),stock.splice(0,7),stock.splice(0,7)],stock,discard,head:'3♣'})
   persist();render()
  })
@@ -42,24 +43,30 @@ async function check(){
  await p.click('#receipt summary')
  assert(await p.isVisible('#receipt details[open] p'))
  const suits=new Set()
+ let sawTen=false
+ assert(await p.locator('#receipt summary .receiptCard').first().evaluate(c=>c.children.length===2),'rank and raised suit')
+ assert(await p.locator('#receipt h3:last-of-type ~ details summary .receiptCard').evaluateAll(cards=>cards.some(c=>c.textContent==='Q♠')),'held Speto payment')
  for(let i=0;i<4;i++){
   await p.locator('#receipt .people button').nth(i).click()
   const tokens=await p.locator('#receipt details').evaluateAll(rows=>rows.flatMap(row=>{
    row.open=true
-   const walker=document.createTreeWalker(row,NodeFilter.SHOW_TEXT),out=[]
-   while(walker.nextNode()){
-    const node=walker.currentNode
-    for(const card of node.data.match(/(?:10|[2-9AJQK])[♠♥♦♣]/gu)||[])out.push([card,getComputedStyle(node.parentElement).color])
-   }
-   return out
+   return [...row.querySelectorAll('.receiptCard')].map(c=>{
+    const b=c.getBoundingClientRect(),[rank,suit]=[...c.children].map(x=>x.getBoundingClientRect())
+    const fits=rank.left>=b.left&&rank.bottom<=b.bottom&&suit.top>=b.top&&suit.right<=b.right&&
+     suit.top<rank.top&&suit.right>rank.right&&b.width===30&&b.height===42
+    return [c.textContent,getComputedStyle(c).color,fits]
+   })
   }))
-  for(const [card,color] of tokens){
+  for(const [card,color,fits] of tokens){
+   assert(fits,card+' placement')
+   if(card==='10♦')sawTen=true
    suits.add(card.at(-1))
    assert.equal(color,/[♦♥]/u.test(card)?'rgb(191, 12, 26)':'rgb(0, 0, 0)',card)
   }
   assert(await p.evaluate(()=>el('results').scrollWidth<=el('results').clientWidth+1))
  }
  assert.equal(suits.size,4)
+ assert(sawTen,'two-digit rank')
  for(const locale of ['en','th']){
   await p.evaluate(lang=>{data.locale=lang;tableResults()},locale)
   assert.equal(await p.locator('#receiptDetails').count(),1,'missing Details action')
@@ -68,7 +75,9 @@ async function check(){
    await p.tap('#receiptDetails')
    assert(await p.evaluate(()=>{
     const size=q=>parseFloat(getComputedStyle(el('receipt').querySelector(q)).fontSize)
-    return size('summary')>=19&&size('details p')>=19&&size('summary b')>=21&&size('.balance b')>=21&&
+    const card=el('receipt').querySelector('.receiptCard')
+    return card.offsetWidth===(innerWidth>=900?35:30)&&card.offsetHeight*5===card.offsetWidth*7&&
+     size('summary')>=19&&size('details p')>=19&&size('summary b')>=21&&size('.balance b')>=21&&
      [...el('receipt').querySelectorAll('details')].every(x=>x.open)
    }),'expanded details and type sizes')
    for(const end of [true,false]){
