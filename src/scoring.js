@@ -6,6 +6,7 @@ function tableScoring({groups,rank,sum,played}){
  const winOnly=(win=defaults.win)=>({win,...baseRates,stack:true})
  const isWinOnly=p=>Object.keys(baseRates).every(k=>p[k]===baseRates[k])
  const special=c=>c==='2♣'||c==='Q♠'
+ const linkTarget=c=>c==='J♠'?'Q♠':c==='3♣'?'2♣':null
  const valid=(p)=>{
   const keys=Object.keys(isShared(p)?sharedDefaults:defaults)
   return p&&typeof p.stack==='boolean'&&Object.keys(p).length===keys.length&&
@@ -32,8 +33,11 @@ function tableScoring({groups,rank,sum,played}){
     a.cards.includes(prev.card)&&i===(prev.i+1)%s.hands.length
    const cards=a.cards||[a.card]
    function award(kind,card){
+    const g=kind==='publicSpeto'&&a.type==='add'&&s.groups[a.index]
+    const payer=g&&linkTarget(g.spetoLink)===card?g.owners[g.cards.indexOf(g.spetoLink)]:null
+    const linked=payer!==null&&payer!==i
     s.events.push({kind,card,cards:[...cards],source:a.type,turn:s.turn,to:i,
-     from:covered?prev.i:null,cover:covered?prev.card:null})
+     from:linked?payer:covered?prev.i:null,cover:linked?g.spetoLink:covered?prev.card:null})
    }
    for(const card of cards){
     if(card===s.head)award('publicHead',card)
@@ -111,6 +115,6 @@ function tableScoring({groups,rank,sum,played}){
   }
   return {round:s.round,winners,dark:!!dark,scores,lines,net,transfers}
  }
- return {defaults,sharedDefaults,isShared,isAward,special,winOnly,isWinOnly,valid,record,score,receipt,bonus}
+ return {defaults,sharedDefaults,isShared,isAward,special,linkTarget,winOnly,isWinOnly,valid,record,score,receipt,bonus}
 }
 if(typeof module!=='undefined')module.exports=tableScoring

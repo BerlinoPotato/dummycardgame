@@ -139,6 +139,9 @@ const Rules=(()=>{
   if(a.type==='add'){
    const g=s.groups[a.index],side=rank(a.card)<rank(g.cards[0])?'unshift':'push'
    remove(a.card);g.cards[side](a.card);g.owners[side](i)
+   // The owner alone can't distinguish a later extension from an original meld.
+   const target=scoring.linkTarget(a.card)
+   if(target&&scoring.isShared(s.prices)&&fits(g.cards,target))g.spetoLink=a.card
   }
   if(a.type==='knock'||a.type==='discard'){
    if(a.type==='knock'){

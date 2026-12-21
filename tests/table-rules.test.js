@@ -9,6 +9,33 @@ function shared(count=4){
  return R.deal(R.deck,null,0,R.scoring.sharedDefaults,count)
 }
 for(const [count,shares] of [[3,100],[4,150]]){
+ for(const [run,bridge,other,card] of [
+  [['8♠','9♠','10♠'],'J♠','7♠','Q♠'],[['4♣','5♣','6♣'],'3♣','7♣','2♣']
+ ])test(count+' seats charge only the player who enabled a delayed '+card+' link',()=>{
+  let s=shared(count)
+  s.phase='play';s.turn=1;s.head='A♦';s.discard=[s.head]
+  s.groups=[group(run,2),group(['3♦','4♦','5♦'],0),group(['3♥','4♥','5♥'],1)]
+  s.hands[0]=[bridge,card,'8♥','9♦']
+  s.hands[1]=[other,'9♥'];s.hands[2]=['K♥']
+  s.stock=['A♣','A♠']
+  s=play(s,'add',bridge)
+  a.deepEqual(R.scoring.receipt(s).transfers,[])
+  a.deepEqual(R.scoring.receipt(play(s,'add',card)).transfers.map(e=>e.factor),Array(count-1).fill(1))
+  s.hands[0].splice(0,1);s.hands[2].push(card)
+  s=play(play(s,'discard','8♥'),'draw')
+  s=play(s,'add',other)
+  s=play(play(s,'discard','9♥'),'draw')
+  const old=structuredClone(s)
+  delete old.groups[0].spetoLink
+  a.equal(R.scoring.receipt(play(old,'add',card)).transfers.length,count-1)
+  s=play(s,'add',card)
+  const r=R.scoring.receipt(s)
+  a.deepEqual(r.transfers.map(e=>[e.kind,e.from,e.to,e.source,e.cover,e.amount]),
+   [['publicSpeto',0,2,'add',bridge,shares]])
+  a.equal(r.net.reduce((n,v)=>n+v),0)
+  s.prices.publicSpeto=17
+  a.equal(R.scoring.receipt(s).net[0],-17*(count-1))
+ })
  test(count+' seats cover both awards only on the actual pickup, independent of fines',()=>{
   let s=shared(count)
   s.head='2♣';s.discard=['2♣'];s.phase='play'
@@ -44,6 +71,19 @@ for(const [count,shares] of [[3,100],[4,150]]){
   a.equal(r.net.reduce((n,v)=>n+v),0)
  })
 }
+test('two pending runs stay independent when one Speto goes to a set',()=>{
+ let s=shared()
+ s.phase='play';s.turn=1;s.head='A♦';s.discard=[s.head]
+ s.groups=[group(['4♣','5♣','6♣'],0),group(['8♠','9♠','10♠'],1),group(['Q♥','Q♦','Q♣'],2)]
+ s.hands=[['3♣','7♦','8♥'],['J♠','9♦','9♥'],['2♣','Q♠'],['A♣']]
+ s.stock=['K♦','K♥']
+ s=play(play(play(s,'add','3♣'),'discard','7♦'),'draw')
+ s=play(play(play(s,'add','J♠'),'discard','9♦'),'draw')
+ s=R.apply(s,{type:'add',card:'Q♠',index:2})
+ s=play(s,'add','2♣')
+ a.deepEqual(R.scoring.receipt(s).transfers.map(e=>[e.card,e.from,e.amount]),
+  [['Q♠',0,50],['Q♠',1,50],['Q♠',3,50],['2♣',0,150]])
+})
 test('carried Speto earns ordinary shares only on later meld, discarded Speto gets direct cover',()=>{
  let s=shared()
  s.head='5♥';s.discard=['5♥','Q♠'];s.lastDiscard={card:'Q♠',i:3}

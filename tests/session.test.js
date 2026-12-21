@@ -1,6 +1,30 @@
 const test=require('node:test'),a=require('node:assert/strict')
 const R=require('../src/rules'),choose=require('../src/bots'),S=require('../src/session')
 const store={setItem(k,v){this.v=v},getItem(){return this.v}}
+test('restore pending Speto link, validate payer and keep settled receipt',()=>{
+ const data={locale:'en'}
+ S.start(data,R.deck,0,R.scoring.sharedDefaults,['A','B','C','D'])
+ const s=data.state
+ s.phase='play';s.turn=1;s.head='A♥';s.discard=[s.head]
+ s.groups=[['4♣','5♣','6♣'],['7♥','8♥','9♥']].map((cards,i)=>({cards,opener:i,owners:[i,i,i]}))
+ s.hands=[['3♣','9♦','A♣'],['2♣'],['5♦'],['6♦']]
+ s.stock=R.deck.filter(c=>![...s.hands.flat(),...s.discard,...s.groups.flatMap(g=>g.cards)].includes(c))
+ const step=action=>data.state=R.apply(data.state,action)
+ step({type:'add',card:'3♣',index:0})
+ S.save(store,data)
+ data.state=S.restore(store).state
+ a.equal(data.state.groups[0].spetoLink,'3♣')
+ step({type:'discard',card:'9♦'});step({type:'draw'})
+ step({type:'add',card:'2♣',index:0})
+ S.save(store,data);a.deepEqual(S.restore(store),data)
+ for(const change of [x=>x.groups[0].spetoLink='J♠',x=>x.events[0].from=2,x=>x.groups[0].owners[1]=3]){
+  const copy=structuredClone(data)
+  change(copy.state);S.save(store,copy);a.equal(S.restore(store),null)
+ }
+ step({type:'knock'})
+ S.save(store,data);a.deepEqual(S.restore(store),data)
+ a.equal(data.history[0].transfers.find(e=>e.kind==='publicSpeto').amount,150)
+})
 test('new tables preserve archived legacy receipts and validate committed public awards',()=>{
  const data={locale:'en'},names=['A','B','C','D']
  S.start(data,R.deck,0,R.scoring.defaults,names)

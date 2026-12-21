@@ -35,6 +35,8 @@ const Session=(R=>{
   if(!cards(e.cards)||!e.cards.includes(e.card)||!seat(e.to)||!integer(e.turn)||e.turn<1||
    !['take','add','meld'].includes(e.source)||e.kind==='publicSpeto'&&!R.scoring.special(e.card))return false
   if(e.cover===null)return transfer?seat(e.from)&&e.from!==e.to&&e.factor===1:e.from===null
+  if(e.source==='add')return e.kind==='publicSpeto'&&e.cards.length===1&&R.scoring.linkTarget(e.cover)===e.card&&
+   seat(e.from)&&e.from!==e.to&&(!transfer||e.factor===3)
   return e.source==='take'&&e.cards.includes(e.cover)&&e.from===(e.to+3)%4&&(!transfer||e.factor===3)
  }
  function validReceipt(r,index,prices){
@@ -44,6 +46,8 @@ const Session=(R=>{
   for(const e of r.transfers){
    if(R.scoring.isAward(e)){
     if(!R.scoring.isShared(prices)||!validAward(e,true)||e.waived||e.amount!==prices[e.kind]*e.factor)return false
+    if(e.source==='add'&&e.cover&&!r.lines[e.from].some(l=>l.kind==='played'&&l.cards.includes(e.cover)&&
+     l.group.includes(e.card)&&r.lines[e.to].some(t=>t.kind==='played'&&t.cards.includes(e.card)&&t.group.includes(e.cover))))return false
     const key=awardKey(e),details=JSON.stringify([e.to,e.turn,e.source,e.card,e.cards,e.cover,e.factor])
     if(!awards.has(key))awards.set(key,{details,payers:new Set(),factor:e.factor})
     const award=awards.get(key)
@@ -63,6 +67,15 @@ const Session=(R=>{
  }
  function validEvents(s){
   const shared=R.scoring.isShared(s.prices),seen=new Set()
+  for(const g of s.groups){
+   if(g.spetoLink===undefined)continue
+   const target=R.scoring.linkTarget(g.spetoLink),j=g.cards.indexOf(g.spetoLink)
+   if(!shared||!target||j<0||R.rank(g.cards[0])===R.rank(g.cards[1])||
+    (target==='Q♠'?j:g.cards.length-1-j)<3)return false
+   const k=g.cards.indexOf(target)
+   if(k>=0&&g.owners[j]!==g.owners[k]&&!s.events.some(e=>e.kind==='publicSpeto'&&e.source==='add'&&
+    e.card===target&&e.cover===g.spetoLink&&e.from===g.owners[j]))return false
+  }
   if(s.spetoPickups!==undefined&&(!shared||!s.spetoPickups||typeof s.spetoPickups!=='object'||
    Array.isArray(s.spetoPickups)||Object.entries(s.spetoPickups).some(([c,i])=>!R.scoring.special(c)||!seat(i))))return false
   for(const e of s.events){
@@ -70,6 +83,8 @@ const Session=(R=>{
    if(shared&&R.scoring.isAward(e)){
     const key=awardKey(e)
     if(!validAward(e,false)||seen.has(key))return false
+    if(e.source==='add'&&e.cover&&!s.groups.some(g=>g.spetoLink===e.cover&&g.cards.includes(e.card)&&
+     g.owners[g.cards.indexOf(e.cover)]===e.from))return false
     if(e.kind==='reveal'){
      if(e.cards.some(c=>s.stock.includes(c)||s.head===c)||e.to!==(s.dealer+e.turn-1)%4||e.turn>s.turn+1||
       e.turn>s.turn&&(s.phase!=='pick'||s.seat!==e.to||!e.cards.every(c=>s.hands[e.to].includes(c))))return false

@@ -18,6 +18,23 @@ function table(count=3){
  r.state=R.deal(R.deck,null,1,prices,count)
  return r
 }
+test('room projects public Speto link evidence and retries a winning turn once',()=>{
+ const r=table(),s=r.state
+ s.prices=r.prices={...R.scoring.sharedDefaults}
+ s.phase='play';s.turn=1;s.head='A♥';s.discard=[s.head]
+ s.groups=[['8♠','9♠','10♠'],['4♥','5♥','6♥']].map((cards,i)=>({cards,opener:i+1,owners:cards.map(()=>i+1)}))
+ s.hands=[['K♣'],['J♠','7♦','8♦'],['Q♠']];s.stock=['A♣']
+ play(r,1,'add',0,{card:'J♠',index:0})
+ assert.equal(viewFor(r,2,0).groups[0].spetoLink,'J♠')
+ play(r,1,'discard',0,{card:'7♦'});play(r,2,'draw')
+ const cmd={version:r.version,id:'finish',action:{type:'turn',moves:[{type:'add',card:'Q♠',index:0},{type:'knock'}]}}
+ const ack=applyCommand(r,2,cmd,0)
+ assert.deepEqual(applyCommand(r,2,cmd,0),ack)
+ assert.equal(r.receipts.length,1)
+ assert.deepEqual(ack.receipt.transfers.filter(t=>t.kind==='publicSpeto'),[
+  {kind:'publicSpeto',from:1,to:2,amount:100,factor:2,waived:false,source:'add',card:'Q♠',cover:'J♠'}])
+ assert.ok(!JSON.stringify(ack).includes('A♣'))
+})
 test('ready host starts a separate high-card draw and deals the configured count',()=>{
  for(const n of [3,4]){
   const r=table(n)
