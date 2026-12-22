@@ -1,10 +1,12 @@
-# Dummy 0.25.2
+# Dummy 0.25.3
 
 Open each hand by taking a discard into a group with at least one card already in your hand. You also take every newer discard. Once opened, you may meld and add to public groups, even on that same turn. Grouping privately or showing both Spetos leaves you unopened.
 
 If you draw from the stock before opening, you can only expose your first group as part of a complete dark win (น็อคมืด). Choose **WIN** to review all plays and the last face-down card. Cancel to keep the drawn card. A winning pickup also offers **WIN** before you take the cards. Cancelling that review leaves the pile intact. Taking separately still allows a dark win if you started the turn unopened.
 
 ## At the table
+
+Tap the Dummy logo at the top right to open the Game menu. When confirming a discard, the selected card sits directly on the felt. Tap the mint **Discard** (ทิ้งไพ่) button to play it or **Keep** (ไม่ทิ้ง) to return to your hand.
 
 - Select cards in order and choose **Group**. Drag a card or selection onto another card to join it, or into a gap to separate it. Hold a grouped card briefly before dragging to move its whole fan. Drop on the empty felt below your cards to start a second row. Drag the last card back up to return to one row. Cards keep their size and overlap more as the hand fills.
 - Use **Alt+Left** or **Alt+Right** to reorder cards, **Alt+Up** or **Alt+Down** to switch rows and **Alt+S** to separate cards. Tap a grouped card and choose **Split** to separate just that card. **↔** separates all groups.
