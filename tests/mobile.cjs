@@ -65,12 +65,6 @@ async function test(){
  await p.setViewportSize({width:390,height:844})
  await p.reload();await sample();assert.equal(await value(),'55')
  await split.press('ArrowRight');await split.press('ArrowRight');assert.equal(await value(),'65')
- assert(await p.evaluate(()=>{
-  botLine={i:1,msg:'Bank discards',cards:['7']};showTurn()
-  const r=el('turn').getBoundingClientRect()
-  botLine=null;showTurn()
-  return r.top>=el('cards').getBoundingClientRect().bottom&&r.bottom<=el('zones').getBoundingClientRect().top
- }),'last play clears cards')
  assert(await p.isHidden('#score'),'points only at stock exhaustion')
  assert(await p.evaluate(()=>{
   const stock=document.querySelector('.back').getBoundingClientRect()
@@ -96,6 +90,21 @@ async function test(){
   await p.setViewportSize({width,height})
   for(const locale of ['en','th']){
    await sample(locale)
+   for(const count of [9,25]){
+    const bounds=await p.evaluate(count=>{
+     const discard=state.discard
+     if(count!==discard.length){state.discard=R.deck.slice(0,count);render()}
+     botLine={i:1,msg:'Bank discards',cards:['7']};showTurn()
+     const r=el('turn').getBoundingClientRect()
+     const last=Math.max(...[...el('cards').children].map(c=>c.getBoundingClientRect().bottom))
+     const controls=el('openTitle').getBoundingClientRect().top
+     const hand=el('hand').getBoundingClientRect().bottom
+     botLine=null;state.discard=discard;render()
+     return {last,top:r.top,bottom:r.bottom,controls,hand}
+    },count)
+    assert(bounds.last<=bounds.top&&bounds.bottom<=bounds.controls&&bounds.hand<=height+1,
+     width+' last play clears '+count+' cards '+JSON.stringify(bounds))
+   }
    await p.evaluate(()=>{state.hands[1].push(...state.hands[3].splice(1));render()})
    assert.deepEqual(await p.locator('#seats .seat b').evaluateAll(bs=>bs.map(b=>b.dataset.left)),['5','3','1'])
    assert(await p.evaluate(()=>{
