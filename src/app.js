@@ -549,6 +549,7 @@ function seatGroups(){
 }
 function decorate(){
  el('sound').textContent=sound?t('Sound on','เปิดเสียง'):t('Muted','ปิดเสียง')
+ if(el('phoneSound'))el('phoneSound').textContent=el('sound').textContent
  el('mine').replaceChildren()
  const places=state.hands.length===3?['side east','side west']:['side east','north','side west']
  for(const [j,place] of places.entries()){

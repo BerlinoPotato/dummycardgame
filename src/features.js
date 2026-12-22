@@ -51,7 +51,6 @@ function soundButton(parent){
   const master=button(label(),()=>{
    el('sound').click();master.textContent=label()
    if(Room.active)Lobby.home()
-   else if(phone.matches)el('menu').click()
   },d)
   master.id='master'
   const names={Hand:'ในมือ',Play:'เล่นไพ่',Alerts:'แจ้งเตือน',Menu:'เมนู'}

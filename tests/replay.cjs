@@ -110,6 +110,34 @@ async function solo(p){
  await p.click('[data-tone=draw]')
  await p.click('#soundsDone')
 }
+async function mobileSound(p){
+ await p.goto(pathToFileURL(process.cwd()+'/index.html').href)
+ await p.evaluate(cards=>{
+  el('opening').close()
+  Session.start(data,cards,0,R.scoring.sharedDefaults,tableSeats.map(name))
+  state=data.state
+  main.style.visibility=''
+  beginDeal()
+  const play=playSound
+  window.log=[]
+  playSound=(type,n)=>{log.push(type);play(type,n)}
+ },deck)
+ const sounds=()=>p.evaluate(()=>log.splice(0))
+ await p.tap('#menu')
+ const toggle=label=>p.locator('#panel').getByRole('button',{name:label,exact:true}).tap()
+ await toggle('Sound on')
+ await sounds()
+ await toggle('Muted')
+ const quick=await sounds()
+ await p.tap('#actionSounds')
+ await p.tap('#master')
+ await sounds()
+ await p.tap('#master')
+ const master=await sounds()
+ await p.tap('#soundsDone')
+ assert.ok(await p.locator('#panel').getByRole('button',{name:'Sound on',exact:true}).isVisible())
+ assert.deepEqual({quick,master},{quick:['open'],master:['open']})
+}
 async function together(p){
  const seats=['One','Two','Three','Four'].map(name=>({name,kind:'human',ready:true,seen:0}))
  const room={id:'test',title:'Replay',seats,prices:R.scoring.sharedDefaults,version:0,randomSeats:true}
@@ -162,8 +190,9 @@ async function together(p){
 async function check(){
  const b=await chromium.launch({channel:'msedge',headless:true})
  try{
-  for(const test of [solo,together]){
-   const p=await b.newPage({offline:test===solo,reducedMotion:'reduce'})
+  for(const test of [mobileSound,solo,together]){
+   const p=await b.newPage({offline:test!==together,reducedMotion:'reduce',
+    ...(test===mobileSound?{hasTouch:true,viewport:{width:360,height:720}}:{})})
    p.setDefaultTimeout(4500)
    p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
    await test(p)
