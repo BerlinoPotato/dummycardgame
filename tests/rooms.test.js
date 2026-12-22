@@ -48,6 +48,60 @@ test('only fixture admin creates, only a seated device polls or edits',t=>{
  assert.throws(()=>edit(r,'settings',{auto:'false'}))
  assert.throws(()=>edit(r,'ready',{ready:true,room:'other'}))
 })
+for(const n of [3,4])for(const randomSeats of [true,false])test(n+' players retain access, balances and dealer after '+(randomSeats?'shuffle':'fixed deal'),t=>{
+ const {run,host,create,edit}=fixture(t),people=[host]
+ let r=create(n)
+ assert.equal(r.randomSeats,true)
+ for(let i=1;i<n;i++){
+  const {invite}=edit(r,'invite',{seat:i})
+  people.push({})
+  r=run(people[i],'join',{token:invite.token,seat:i,name:'Guest '+i}).room
+ }
+ assert.throws(()=>edit(r,'settings',{randomSeats:false},people[1]),/forbidden/)
+ assert.throws(()=>edit(r,'settings',{randomSeats:'false'}),/invalid/)
+ r=edit(r,'ready',{ready:true}).room
+ r=edit(r,'settings',{randomSeats}).room
+ assert.equal(r.seats[0].ready,false)
+ function play(i,action){r=edit(r,'game',{id:randomUUID(),action},people[i]).room}
+ function deal(){
+  for(const p of people)r=edit(r,'ready',{ready:true},p).room
+  play(0,{type:'start'})
+ }
+ deal()
+ const ids=n===3?[0,1,2]:[0,1,2,3]
+ assert.deepEqual(r.game.order,ids)
+ assert.throws(()=>edit(r,'settings',{randomSeats:!randomSeats}),/locked/)
+ while(!r.awaitingReady){
+  const i=r.game.seat
+  play(i,{type:'draw'})
+  play(i,{type:'discard',card:r.game.hand.at(-1)})
+ }
+ const {game,seats}=r
+ deal()
+ if(randomSeats)assert.notDeepEqual(r.game.order,ids)
+ else assert.deepEqual(r.game.order,ids)
+ assert.deepEqual([...r.game.order].sort(),ids)
+ assert.deepEqual(r.game.totals,game.totals)
+ assert.deepEqual(r.game.receipts,game.receipts)
+ assert.deepEqual(game.receipts[0].order,ids)
+ assert.equal(r.game.seat,(game.dealer+1)%n)
+ const hands=people.map((p,i)=>{
+  const current=run({...p},'poll').room
+  assert.equal(current.me,i)
+  assert.equal(current.seats[i].name,seats[i].name)
+  assert.deepEqual(current.game.order,r.game.order)
+  assert.equal(current.game.hands,undefined)
+  return current.game.hand
+ })
+ assert.equal(new Set(hands.flat()).size,n===3?27:28)
+ const first=r.game.seat
+ play(first,{type:'draw'})
+ assert.deepEqual(r.game.hand.slice(0,-1),hands[first])
+ play(first,{type:'discard',card:r.game.hand.at(-1)})
+ const {order}=r.game
+ assert.equal(r.game.seat,order[(order.indexOf(first)+1)%n])
+ assert.throws(()=>play(first,{type:'draw'}),/forbidden/)
+})
 function anotherInvite(run,host){
  const other={admin:host.admin}
  const room=run(other,'create',{count:3,robots:1,name:'Lee',title:'Saturday'}).room

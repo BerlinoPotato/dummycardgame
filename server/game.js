@@ -25,7 +25,7 @@ function start(room,now){
   }
   room.receipts=[]
  }
- room.state=R.deal(shuffle(),room.state,room.draws.at(-1).leaders[0],room.prices,n)
+ room.state=R.deal(shuffle(),room.state,room.draws.at(-1).leaders[0],room.prices,n,room.randomSeats,randomInt)
  if(room.pointsPay===true)room.state.pointsPay=true
  room.covered=room.seats.map(()=>false)
  room.locked=true
@@ -52,9 +52,9 @@ function viewFor(room,me,now=Date.now()){
   ...structuredClone({totals,draws,receipts,covered}),...status(room,now)}
 }
 function receiptFor(state){
- const {round,winners,dark,scores,net,transfers}=R.scoring.receipt(state)
+ const {round,order,winners,dark,scores,net,transfers}=R.scoring.receipt(state)
  if(net.reduce((a,b)=>a+b,0)!==0)throw Error('Unbalanced receipt')
- return {round,winners,dark,scores,net,...(state.winner===null?{pointsDecision:true}:{}),transfers:transfers.map(({kind,from,to,amount,factor,waived,source,card,cover})=>
+ return {round,...(order?{order}:{}),winners,dark,scores,net,...(state.winner===null?{pointsDecision:true}:{}),transfers:transfers.map(({kind,from,to,amount,factor,waived,source,card,cover})=>
   ({kind,from,to,amount,factor,waived,
    ...(kind==='publicSpeto'&&R.scoring.special(card)?{card,...(source==='add'&&cover?{source,cover}:{})}:{})}))}
 }

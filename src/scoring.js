@@ -1,4 +1,4 @@
-function tableScoring({groups,rank,sum,played}){
+function tableScoring({groups,rank,sum,played,offset}){
  const defaults=Object.freeze({win:50,head:50,full:50,link:50,assist:50,speto:50,fool:100,hold:100,dark:2,both:4,suit:2,darkSuit:4,stack:true})
  const sharedDefaults=Object.freeze({win:100,head:50,publicHead:50,publicSpeto:50,reveal:50,full:50,link:50,fool:50,hold:50,dark:2,both:4,suit:2,darkSuit:4,stack:true})
  const isShared=p=>!!p&&Object.hasOwn(p,'publicHead')
@@ -36,7 +36,7 @@ function tableScoring({groups,rank,sum,played}){
   if(isShared(s.prices)&&['take','meld','add'].includes(a.type)){
    const prev=s.lastDiscard
    const covered=a.type==='take'&&prev&&prev.card===s.discard.at(-1)&&
-    a.cards.includes(prev.card)&&i===(prev.i+1)%s.hands.length
+    a.cards.includes(prev.card)&&i===offset(s,prev.i)
    const cards=a.cards||[a.card]
    function award(kind,card){
     const g=kind==='publicSpeto'&&a.type==='add'&&s.groups[a.index]
@@ -52,7 +52,7 @@ function tableScoring({groups,rank,sum,played}){
   }else if(a.type==='take'){
    const prev=s.lastDiscard
    if(a.cards.includes(s.head))event('head',null,i,a.cards)
-   if(prev&&prev.card===s.discard.at(-1)&&a.cards.includes(prev.card)&&i===(prev.i+1)%s.hands.length){
+   if(prev&&prev.card===s.discard.at(-1)&&a.cards.includes(prev.card)&&i===offset(s,prev.i)){
     const cards=[prev.card,...a.cards.filter(c=>c!==prev.card)]
     if(cards.includes(s.head)&&prev.card!==s.head)event('assist',prev.i,i,cards,s.turn-1)
     if(cards.some(special))event('speto',prev.i,i,cards,s.turn-1)
@@ -126,7 +126,7 @@ function tableScoring({groups,rank,sum,played}){
    const kind=options.reduce((a,b)=>factor(b)>factor(a)?b:a)
    pay({kind,cards,from:i,to:w},p.win*factor(kind),factor(kind))
   }
-  return {round:s.round,winners,dark:!!dark,scores,lines,net,transfers}
+  return {round:s.round,...(s.order?{order:[...s.order]}:{}),winners,dark:!!dark,scores,lines,net,transfers}
  }
  // Only confirmed amounts and seats cross the room boundary.
  function bills(s){

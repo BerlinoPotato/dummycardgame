@@ -140,6 +140,7 @@ const Lobby=(()=>{
   if(!editable&&!full)return
   const details=node('details')
   node('summary',t('Table rules','กติกาโต๊ะ'),details)
+  details.insertAdjacentHTML('beforeend',seatingOption(r.randomSeats,!editable))
   if(full)details.insertAdjacentHTML('beforeend',rates(p,!editable))
   else{
    const x=field('winPrice',t('Win','ชนะ'),p.win,'number')
@@ -150,7 +151,7 @@ const Lobby=(()=>{
    auto.checked=r.auto;details.append(auto.parentNode)
    action('saveRules',t('Save','บันทึก'),()=>{
     const prices={...p,...readRates(details)}
-    Room.command('settings',{prices,auto:auto.checked},home)
+    Room.command('settings',{prices,auto:auto.checked,randomSeats:details.querySelector('#randomSeats').checked},home)
    },details,true)
   }
  }

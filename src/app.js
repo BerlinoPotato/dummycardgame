@@ -560,11 +560,13 @@ function seatGroups(){
 function decorate(){
  el('sound').textContent=sound?t('Sound on','เปิดเสียง'):t('Muted','ปิดเสียง')
  el('mine').replaceChildren()
- for(const [i,place] of [[0,'side east'],[1,'north'],[2,'side west']]){
+ const places=state.hands.length===3?['side east','side west']:['side east','north','side west']
+ for(const [j,place] of places.entries()){
+  const i=R.offset(state,0,j+1)-1
   const seat=el('seat'+i)
   if(!seat)continue
   const station=document.createElement('div'),rack=document.createElement('div')
-  station.className='station '+(state.hands.length===3&&i===1?'side west':place);rack.className='rack';rack.id='rack'+(i+1)
+  station.className='station '+place;rack.className='rack';rack.id='rack'+(i+1)
   seat.querySelector('small').textContent=seat.querySelector('small').textContent.replace(/^1 cards$/,'1 card')
   station.append(seat,rack);el('seats').append(station)
  }
@@ -1000,7 +1002,7 @@ async function beginDeal(){
  racks.forEach((_,i)=>count(i,0))
  el('status').textContent=t('Dealing first to '+name(state.dealer),'แจกไพ่ให้ '+name(state.dealer)+' ก่อน')
  for(let k=0;k<28;k++){
- const i=(state.dealer+k)%4,r=Math.floor(k/4),target=racks[i][r],a=stock.getBoundingClientRect(),z=target.getBoundingClientRect(),f=stock.querySelector('img').cloneNode()
+ const i=R.offset(state,state.dealer,k),r=Math.floor(k/4),target=racks[i][r],a=stock.getBoundingClientRect(),z=target.getBoundingClientRect(),f=stock.querySelector('img').cloneNode()
  f.className='air';f.dataset.seat=i
  Object.assign(f.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',transformOrigin:'top left'})
  document.body.append(f)
@@ -1047,7 +1049,7 @@ function paper(type,count=3){
  }
 }
 
-function openingDraw(prices){
+function openingDraw(prices,randomSeats){
  clearTimeout(timer)
  const box=el('opening'),row=el('drawSeats'),note=el('drawNote'),button=el('drawNow')
  let seats=[0,1,2,3],first=null
@@ -1062,7 +1064,7 @@ function openingDraw(prices){
  button.onclick=()=>{
  if(first!==null){
  box.close();main.style.visibility=''
- Session.start(data,Session.shuffle(),first,prices,tableSeats.map(name))
+ Session.start(data,Session.shuffle(),first,prices,tableSeats.map(name),randomSeats)
  state=data.state
  notice=t(name(first)+(first?' starts':' start'),name(first)+' เริ่มก่อน')
  beginDeal();return

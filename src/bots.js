@@ -1,7 +1,7 @@
 const choose=((R)=>{
  const triples=R.groups(R.deck).filter(g=>g.length===3)
  const matches=new Map(R.deck.map(c=>[c,triples.filter(g=>g.includes(c))]))
- const next=v=>(v.seat+1)%v.counts.length
+ const next=v=>R.offset(v,v.seat)
  function rankedFinishes(v){
   const plans=(typeof module==='undefined'?finishPlans:require('./finish'))(v)
   // Every other card becomes public, so minimize the award left face down.

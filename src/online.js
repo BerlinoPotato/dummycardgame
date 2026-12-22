@@ -60,6 +60,7 @@ const Room=(()=>{
   link=Object.fromEntries(aside.filter(c=>Number.isInteger(local.link?.[c])).map(c=>[c,local.link[c]]))
   // Sparse arrays carry only the public counts for review simulations.
   state={...v,prices:r.prices,seat:relative(v.seat),dealer:relative(v.dealer),first:relative(v.first),totals:rotate(v.totals),winner:null,down:null,
+   order:v.order?.map(relative),
    revealed:v.revealed&&{...v.revealed,seat:relative(v.revealed.seat)},
    spetoPickups:v.spetoPickups&&Object.fromEntries(Object.entries(v.spetoPickups).map(([c,i])=>[c,relative(i)])),
    lastDiscard:v.lastDiscard&&{...v.lastDiscard,i:relative(v.lastDiscard.i)},

@@ -8,11 +8,11 @@ const Session=(R=>{
   }
   return a
  }
- function start(data,cards,first,prices,names){
-  const state=R.deal(cards,null,first,prices)
+ function start(data,cards,first,prices,names,randomSeats=true){
+  const state=R.deal(cards,null,first,prices,4,randomSeats)
   state.pointsPay=true
   const archives=data.archives||[]
-  if(data.version===2&&data.history.length)archives.push({names:[...names],prices:data.state.prices,history:data.history})
+  if(data.version===2&&data.history.length)archives.push({names:[...names],prices:data.state.prices,randomSeats:data.state.randomSeats===true,history:data.history})
   Object.assign(data,{version:2,state,history:[],archives,side:{aside:[],bundles:[],link:{}}})
  }
  function save(storage,data){
@@ -27,9 +27,10 @@ const Session=(R=>{
  const integer=Number.isSafeInteger
  const cards=a=>Array.isArray(a)&&a.every(c=>R.deck.includes(c))
  const four=(a,check)=>Array.isArray(a)&&a.length===4&&a.every(check)
+ const validOrder=a=>four(a,seat)&&a[0]===0&&new Set(a).size===4
  const fine=['full','link','assist','speto','fool']
  const awardKey=e=>e.kind==='publicSpeto'?e.kind+e.card:e.kind
- function validAward(e,transfer){
+ function validAward(e,transfer,table){
   if(e.kind==='reveal')return seat(e.to)&&integer(e.turn)&&e.turn>=1&&e.turn<=4&&
    cards(e.cards)&&e.cards.length===2&&e.cards.includes('2♣')&&e.cards.includes('Q♠')&&
    (transfer?seat(e.from)&&e.from!==e.to&&e.factor===1:e.from===null)
@@ -38,15 +39,16 @@ const Session=(R=>{
   if(e.cover===null)return transfer?seat(e.from)&&e.from!==e.to&&e.factor===1:e.from===null
   if(e.source==='add')return e.kind==='publicSpeto'&&e.cards.length===1&&R.scoring.linkTarget(e.cover)===e.card&&
    seat(e.from)&&e.from!==e.to&&(!transfer||e.factor===3)
-  return e.source==='take'&&e.cards.includes(e.cover)&&e.from===(e.to+3)%4&&(!transfer||e.factor===3)
+  return e.source==='take'&&e.cards.includes(e.cover)&&e.from===R.offset(table,e.to,-1)&&(!transfer||e.factor===3)
  }
  function validReceipt(r,index,prices){
+  if(r.order!==undefined&&!validOrder(r.order))return false
   if(r.round!==index+1||typeof r.dark!=='boolean'||!Array.isArray(r.winners)||!r.winners.length||
     !r.winners.every(seat)||!four(r.scores,integer)||!four(r.net,integer)||!Array.isArray(r.transfers))return false
   const net=[0,0,0,0],awards=new Map()
   for(const e of r.transfers){
    if(R.scoring.isAward(e)){
-    if(!R.scoring.isShared(prices)||!validAward(e,true)||e.waived||e.amount!==prices[e.kind]*e.factor)return false
+    if(!R.scoring.isShared(prices)||!validAward(e,true,r)||e.waived||e.amount!==prices[e.kind]*e.factor)return false
     if(e.source==='add'&&e.cover&&!r.lines[e.from].some(l=>l.kind==='played'&&l.cards.includes(e.cover)&&
      l.group.includes(e.card)&&r.lines[e.to].some(t=>t.kind==='played'&&t.cards.includes(e.card)&&t.group.includes(e.cover))))return false
     const key=awardKey(e),details=JSON.stringify([e.to,e.turn,e.source,e.card,e.cards,e.cover,e.factor])
@@ -70,7 +72,7 @@ const Session=(R=>{
   const shared=R.scoring.isShared(s.prices),seen=new Set()
   for(const g of s.groups){
    if(g.spetoTurn!==undefined&&(!integer(g.spetoTurn)||g.spetoTurn<1||g.spetoTurn>s.turn||
-    g.spetoLink===undefined||(s.dealer+g.spetoTurn-1)%s.hands.length!==g.owners[g.cards.indexOf(g.spetoLink)]))return false
+    g.spetoLink===undefined||R.offset(s,s.dealer,g.spetoTurn-1)!==g.owners[g.cards.indexOf(g.spetoLink)]))return false
    if(g.spetoLink===undefined)continue
    const target=R.scoring.linkTarget(g.spetoLink),j=g.cards.indexOf(g.spetoLink)
    if(!shared||!target||j<0||R.rank(g.cards[0])===R.rank(g.cards[1])||
@@ -90,11 +92,11 @@ const Session=(R=>{
    if(!integer(e.turn)||!cards(e.cards))return false
    if(shared&&R.scoring.isAward(e)){
     const key=awardKey(e)
-    if(!validAward(e,false)||seen.has(key))return false
+    if(!validAward(e,false,s)||seen.has(key))return false
     if(e.source==='add'&&e.cover&&!s.groups.some(g=>g.spetoLink===e.cover&&g.cards.includes(e.card)&&
      g.owners[g.cards.indexOf(e.cover)]===e.from))return false
     if(e.kind==='reveal'){
-     if(e.cards.some(c=>s.stock.includes(c)||s.head===c)||e.to!==(s.dealer+e.turn-1)%4||e.turn>s.turn+1||
+     if(e.cards.some(c=>s.stock.includes(c)||s.head===c)||e.to!==R.offset(s,s.dealer,e.turn-1)||e.turn>s.turn+1||
       e.turn>s.turn&&(s.phase!=='pick'||s.seat!==e.to||!e.cards.every(c=>s.hands[e.to].includes(c))))return false
     }else if(e.turn>s.turn||e.kind==='publicHead'&&e.card!==s.head||
      !s.groups.some(g=>e.cards.every(c=>g.owners[g.cards.indexOf(c)]===e.to)))return false
@@ -116,6 +118,8 @@ const Session=(R=>{
   try{
    const data=JSON.parse(storage.getItem(key)),s=data.state
    const {first=0}=s
+   if(s.randomSeats===undefined?s.order!==undefined:typeof s.randomSeats!=='boolean'||!validOrder(s.order)||
+    !s.randomSeats&&s.order.some((id,i)=>id!==i))return null
    if((data.version===2?!validTable(data,s):data.version!==1||s.prices!==undefined||![1,2,3,4].includes(s.round))||
     !['en','th'].includes(data.locale)||!seat(s.seat)||!seat(s.dealer)||
     !seat(first)||s.dealer!==(first+s.round-1)%4||
@@ -146,9 +150,9 @@ const Session=(R=>{
    if(data.version===2){
     const prev=s.pickup||s.winningPickup
     if(prev&&((s.pickup&&s.phase!=='play')||(s.winningPickup&&!s.down)||
-     prev.i!==(s.seat+3)%4||!s.groups.some(g=>g.opener===s.seat&&g.cards.includes(prev.card))))return null
+     prev.i!==R.offset(s,s.seat,-1)||!s.groups.some(g=>g.opener===s.seat&&g.cards.includes(prev.card))))return null
     if(s.lastDiscard&&(s.phase==='play'||s.lastDiscard.card!==s.discard.at(-1)||
-     s.lastDiscard.i!==(s.phase==='end'?s.seat:(s.seat+3)%4)))return null
+     s.lastDiscard.i!==(s.phase==='end'?s.seat:R.offset(s,s.seat,-1))))return null
     if(s.phase==='end'&&JSON.stringify(data.history.at(-1))!==JSON.stringify(R.scoring.receipt(s)))return null
    }
    for(const field of ['lastDiscard','pickup','winningPickup']){

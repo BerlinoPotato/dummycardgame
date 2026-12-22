@@ -1,5 +1,6 @@
 const test=require('node:test'),a=require('node:assert/strict')
 const R=require('../src/rules'),choose=require('../src/bots')
+const S=require('../src/session')
 const rates={win:30,head:0,full:0,link:0,assist:0,speto:0,fool:0,hold:0,dark:1,both:1,suit:1,darkSuit:1,stack:true}
 
 for(const [n,size,stock] of [[3,9,24],[4,7,23]])for(let first=0;first<n;first++){
@@ -55,4 +56,97 @@ test('last robot avoids a risky discard when seat zero has two left',()=>{
  const v={seat:2,hand:['2♠','10♠'],groups:[],discard:[],remaining:8,phase:'play'}
  a.equal(choose({...v,counts:[7,7,2]}).card,'10♠')
  a.equal(choose({...v,counts:[2,7,2]}).card,'2♠')
+})
+for(const [n,order] of [[3,[0,2,1]],[4,[0,3,2,1]]]){
+ test(n+' seats deal and play in shuffled order, rotating the dealer by identity',()=>{
+  const old=R.deal(R.deck,null,n-1,R.scoring.sharedDefaults,n,true)
+  old.phase='end';old.totals=n===3?[10,15,-25]:[10,15,-25,0]
+  let s=R.deal(R.deck,old,undefined,undefined,n,undefined,max=>max-1)
+  a.deepEqual(s.order,order)
+  a.deepEqual(s.totals,old.totals)
+  a.equal(s.dealer,0)
+  for(const [j,i] of order.entries()){
+   a.equal(s.seat,i)
+   a.equal(s.hands[i][0],R.deck[j])
+   const v=R.view(s,i)
+   a.deepEqual(v.order,order)
+   v.order.reverse()
+   s=R.apply(R.apply(s,{type:'draw'}),{type:'discard',card:v.hand[0]})
+  }
+  a.equal(s.seat,0)
+  const next=R.deal(R.deck,{...s,phase:'end'},undefined,undefined,n)
+  a.equal(next.dealer,1)
+  a.notDeepEqual(next.order,order)
+ })
+ test(n+' seats use the shuffled predecessor for pickup, cover and winning discard',()=>{
+  let s=R.deal(R.deck,null,1,R.scoring.sharedDefaults,n,true)
+  s.order=order;s.phase='play';s.turn=1
+  s.hands=[['3♣','4♣','A♣'],['2♣','5♥'],['Q♠'],['9♥']].slice(0,n)
+  s=R.apply(s,{type:'discard',card:'2♣'})
+  a.equal(s.seat,0)
+  s=R.apply(s,{type:'turn',moves:[{type:'take',index:1,cards:['2♣','3♣','4♣']},{type:'knock'}]})
+  a.equal(s.winningPickup.i,1)
+  const r=R.scoring.receipt(s)
+  a.deepEqual(r.order,order)
+  a.deepEqual(r.transfers.filter(e=>e.kind==='publicSpeto').map(e=>[e.from,e.to,e.amount]),[[1,0,50*(n-1)]])
+  a.ok(r.transfers.some(e=>e.kind==='fool'&&e.from===1&&e.to===0))
+ })
+}
+test('advice evaluates the next player in shuffled order',()=>{
+ const v={seat:2,hand:['2♠','10♠'],groups:[],discard:[],remaining:8,phase:'play',order:[0,2,1]}
+ a.equal(choose({...v,counts:[7,2,2]}).card,'2♠')
+ a.equal(choose({...v,counts:[2,7,2]}).card,'10♠')
+})
+test('Solo persists seating, rejects corrupt orders, and leaves fixed and old agreements unchanged',()=>{
+ const data={locale:'en',aliases:['A','B','C','D']}
+ const store={getItem(){return JSON.stringify(data)}}
+ S.start(data,R.deck,1,R.scoring.sharedDefaults,data.aliases)
+ a.equal(data.state.randomSeats,true)
+ data.state.order=[0,3,2,1]
+ data.state=R.apply(R.apply(data.state,{type:'draw'}),{type:'discard',card:R.deck[0]})
+ a.deepEqual(S.restore(store),data)
+ for(const bad of [[0,1,2,2],[0,2,1],[0,2,1,4],null,[0,1,2,3]]){
+  data.state.order=bad
+  a.equal(S.restore(store),null)
+ }
+ S.start(data,R.deck,1,R.scoring.sharedDefaults,data.aliases,false)
+ const fixed=S.restore(store).state
+ fixed.phase='end'
+ a.deepEqual(R.deal(R.deck,fixed).order,[0,1,2,3])
+ delete data.state.order;delete data.state.randomSeats
+ const legacy=S.restore(store).state
+ legacy.phase='end'
+ a.equal(R.deal(R.deck,legacy).order,undefined)
+})
+test('reveal, link and covered pickup validate against the order of the hand that earned them',()=>{
+ const data={locale:'th'},names=['Bee','Pim','Nok','Bank']
+ const store={setItem(k,v){this.v=v},getItem(){return this.v}}
+ S.start(data,R.deck,0,R.scoring.sharedDefaults,names)
+ const s=data.state
+ s.order=[0,3,2,1]
+ s.groups=[{cards:['8♠','9♠','10♠'],owners:[3,3,3],opener:3}]
+ s.hands=[['9♣','A♦'],['3♥'],['3♣','4♣','A♣'],['Q♠','2♣','J♠','6♦']]
+ s.stock=R.deck.filter(c=>![s.head,...s.hands.flat(),...s.groups[0].cards].includes(c))
+ function step(action){
+  data.state=R.apply(data.state,action)
+  S.save(store,data)
+  a.deepEqual(S.restore(store),data)
+ }
+ step({type:'draw'})
+ step({type:'discard',card:'9♣'})
+ step({type:'reveal'})
+ step({type:'draw'})
+ step({type:'add',card:'J♠',index:0})
+ step({type:'discard',card:'2♣'})
+ step({type:'take',index:2,cards:['2♣','3♣','4♣']})
+ step({type:'knock'})
+ a.equal(data.history[0].transfers.find(e=>e.kind==='publicSpeto').from,3)
+ S.start(data,R.deck,1,R.scoring.sharedDefaults,names,false)
+ S.save(store,data)
+ a.deepEqual(S.restore(store),data)
+ const archive=data.archives[0]
+ a.deepEqual(archive.history[0].order,[0,3,2,1])
+ archive.history[0].order=[0,1,2,3]
+ S.save(store,data)
+ a.equal(S.restore(store),null)
 })

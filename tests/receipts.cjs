@@ -9,6 +9,8 @@ async function check(){
  await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
  const click=id=>p.click('#'+id)
  assert(await p.isVisible('#rates'))
+ assert(await p.isChecked('#opening #randomSeats'))
+ await p.uncheck('#opening #randomSeats')
  assert.equal(await p.locator('#rates [data-common]').count(),1,'common price')
  assert.doesNotMatch(await p.innerText('#rates'),/฿|บาท|baht/i)
  for(const rate of ['65','50']){
@@ -25,6 +27,7 @@ async function check(){
   await p.setViewportSize({width,height:844})
   for(let i=0;i<2;i++){
    await click('setupLang')
+   assert.equal(await p.isChecked('#opening #randomSeats'),false)
    assert.equal(await p.inputValue(choice),'all')
    assert.equal(await p.inputValue('#opening [name=fool]'),'85')
    assert(await p.locator(choice).evaluate(x=>x.closest('dialog').scrollWidth<=x.closest('dialog').clientWidth))
@@ -43,6 +46,9 @@ async function check(){
   Session.shuffle=()=>{Session.shuffle=()=>R.deck.slice();return ['A♠','3♥','4♦','2♠']}})
  await click('drawNow');await click('drawNow')
  await click('menu');await click('lockedRules')
+ assert(await p.isDisabled('#panel #randomSeats'))
+ assert.equal(await p.isChecked('#panel #randomSeats'),false)
+ assert.equal(await p.evaluate(()=>state.randomSeats),false)
  assert.equal(await p.inputValue('#panel input[name=win]'),'75')
  assert(await p.isDisabled('#panel input[name=win]'))
  assert(await p.isDisabled('#panel [name=foolAll]'))

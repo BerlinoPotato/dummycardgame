@@ -7,6 +7,7 @@ const {openRooms}=require('../server/rooms')
 const game=require('../server/game'),R=require('../src/rules')
 // Keep normal commands, projections and settlement. Give seat 2 a reproducible first turn.
 function applyCommand(room,me,cmd,now){
+ const previous=room.state
  const result=game.applyCommand(room,me,cmd,now)
  if(cmd.action.type==='start'&&room.state.round===1){
   const n=room.seats.length
@@ -14,17 +15,17 @@ function applyCommand(room,me,cmd,now){
   const head=n===3?'J♠':'9♠'
   const rest=R.deck.filter(c=>!hand.includes(c)&&c!==head)
   const deck=hand.flatMap(c=>[c,...rest.splice(0,n-1)]).concat(head,rest)
-  room.state=R.deal(deck,null,1,room.prices,n)
+  room.state=R.deal(deck,null,1,room.prices,n,room.randomSeats)
  }
  if(cmd.action.type==='start'&&room.state.round===2&&room.seats.length===4){
   const deck=['2♣',...R.deck.slice(0,3),'Q♠',...R.deck.slice(3).filter(c=>!R.scoring.special(c))]
-  room.state=R.deal(deck,{...room.state,round:1,dealer:1,phase:'end'},1,room.prices,4)
+  room.state=R.deal(deck,previous,1,room.prices,4,room.randomSeats,max=>max-1)
  }
  if(cmd.action.type==='start'&&room.state.round===2&&room.seats.length===3){
   // Advance only the absence clock. The real server still controls every move.
   room.turnStart=room.seats[2].seen=now-61000
   // Round 2 starts at seat 3. Avoid a random immediate WIN by the substitute.
-  room.state=R.deal(R.deck,{...room.state,round:1,dealer:1,phase:'end'},1,room.prices,3)
+  room.state=R.deal(R.deck,previous,1,room.prices,3,room.randomSeats,max=>max-1)
  }
  return result
 }
@@ -98,6 +99,7 @@ async function test(){
   const choice='#room [name=foolAll]'
   assert.equal(await h.locator(choice).count(),1)
   await h.click('#room details:has(#rates) summary')
+  assert(await h.isChecked('#room #randomSeats'))
   assert.equal(await h.locator('#rates [data-common]').count(),1)
   await h.selectOption(choice,'all')
   await h.click('#saveRules')
@@ -118,6 +120,7 @@ async function test(){
   await g.waitForSelector(choice,{state:'attached'})
   assert.equal(await g.inputValue(choice),'all')
   assert(await g.isDisabled(choice))
+  assert(await g.isChecked('#room #randomSeats')&&await g.isDisabled('#room #randomSeats'))
   await g.click('#ready')
   await h.waitForFunction(()=>Room.current.seats[1].ready)
   await h.click('#roomBack')
@@ -340,11 +343,22 @@ async function test(){
    assert.match(rows[2],locale==='en'?/Som · Public Speto Q♠/:/Som เกิดสเปโต แหม่ใหญ่ Q♠/)
    assert.match(rows[3],locale==='en'?/Winning discard fine\s*Bee pays Mint/:/จ่ายค่าทิ้งโง่\s*Bee จ่ายให้Mint/)
   }
+  const positions=p=>p.evaluate(()=>[...document.querySelectorAll('.station')].map(node=>[
+   node.querySelector('.seat b').textContent,node.querySelector('.seat img').src]))
+  const beforeSeats=await Promise.all(pages.map(positions))
+  const beforeTotals=await g.evaluate(()=>state.totals)
   await readyAll(pages)
   await g.click('#seeTable')
   if(n===3)await o.goto('about:blank')
   await h.click('#dealRoom')
   await g.waitForFunction(()=>state.round===2)
+  for(const [i,p] of pages.entries()){
+   if(i===2&&n===3)continue
+   await p.waitForFunction(()=>state.round===2)
+   assert.deepEqual(await positions(p),[...beforeSeats[i]].reverse(),'portrait and name move together')
+   assert.equal(await p.evaluate(()=>name(0)),['Bee','Som','Mint'][i])
+  }
+  assert.deepEqual(await g.evaluate(()=>state.totals),beforeTotals)
   assert(!await g.isVisible('#seeResult'))
   if(n===3){
    await h.waitForSelector('#robot')
@@ -358,7 +372,8 @@ async function test(){
    await h.waitForFunction(()=>Room.current.game.covered[2])
    await o.click('#together')
    await o.waitForFunction(()=>Room.current?.game?.round===2)
-   for(const p of [h,g]){
+   assert.deepEqual(await positions(o),beforeSeats[2].reverse())
+   for(const p of [g,h]){
     if(await p.isVisible('#resumeTable'))await p.click('#resumeTable')
     await p.click('.back',{timeout:12000})
     await p.waitForFunction(()=>state.phase==='play')

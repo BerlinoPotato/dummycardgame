@@ -8,7 +8,24 @@ const Rules=(()=>{
   const draws=cards.map(rank),high=Math.max(...draws)
   return seats.filter((seat,i)=>draws[i]===high)
  }
- function deal(cards,prev,first=0,prices=prev?.prices,count=4){
+ // Player IDs index hands, totals, membership and receipts. Only order changes.
+ function offset(s,i,steps=1){
+  const n=s.order?.length??s.hands?.length??s.counts?.length??s.scores.length
+  return s.order?s.order[(s.order.indexOf(i)+steps+n)%n]:(i+steps+n)%n
+ }
+ function roundOrder(count,prev,randomSeats,randomInt){
+  const ids=Array.from({length:count},(_,i)=>i)
+  if(!randomSeats||!prev)return ids
+  // With player 0 at the bottom there are just two or six distinct circles.
+  const previous=prev.order??ids,choices=[]
+  function place(order,remaining){
+   if(!remaining.length&&order.some((id,j)=>id!==previous[j]))choices.push(order)
+   for(const id of remaining)place([...order,id],remaining.filter(i=>i!==id))
+  }
+  place([0],ids.slice(1))
+  return choices[randomInt(choices.length)]
+ }
+ function deal(cards,prev,first=0,prices=prev?.prices,count=4,randomSeats=prev?.randomSeats,randomInt=n=>Math.floor(Math.random()*n)){
   if(![3,4].includes(count)||prev&&prev.hands.length!==count)throw Error('Invalid seat count')
   if(count===3){
    if(prices===undefined)prices=scoring.winOnly()
@@ -18,9 +35,11 @@ const Rules=(()=>{
   if(prev)first=prev.first??0
   if(!Number.isInteger(first)||first<0||first>=count)throw Error('Invalid starting seat')
   const dealer=prev?(prev.dealer+1)%count:first
+  const seating=randomSeats===undefined?{}:{randomSeats,order:roundOrder(count,prev,randomSeats,randomInt)}
   const hands=Array.from({length:count},()=>[]),dealt=count===3?27:28
-  cards.slice(0,dealt).forEach((c,i)=>hands[(dealer+i)%count].push(c))
-  return {...(prev?.pointsPay===true?{pointsPay:true}:{}),hands,stock:cards.slice(dealt+1),discard:[cards[dealt]],groups:[],seat:dealer,dealer,first,
+  const table={hands,...seating}
+  cards.slice(0,dealt).forEach((c,i)=>hands[offset(table,dealer,i)].push(c))
+  return {...(prev?.pointsPay===true?{pointsPay:true}:{}),...table,stock:cards.slice(dealt+1),discard:[cards[dealt]],groups:[],seat:dealer,dealer,first,
    ...(prices?{prices:{...prices},events:[],turn:0,head:cards[dealt],wasDark:false}:{}),
    phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:Array(count).fill(0),down:null,winner:null}
  }
@@ -31,6 +50,7 @@ const Rules=(()=>{
    s.hands[i].includes('2♣')&&s.hands[i].includes('Q♠')
   const prev=s.lastDiscard
   return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
+    ...(s.order?{order:s.order}:{}),
     ...(shared?{head:s.head,prices:s.prices,revealed,canReveal}:{}),
     ...(shared&&s.spetoPickups?{spetoPickups:s.spetoPickups}:{}),
     ...(shared&&prev&&prev.card===s.discard.at(-1)?{lastDiscard:{i:prev.i,card:prev.card}}:{}),
@@ -109,7 +129,7 @@ const Rules=(()=>{
   for(const g of s.groups)g.cards.forEach((c,j)=>result[g.owners[j]]+=points(c))
   return result
  }
- const scoring=(typeof module==='undefined'?tableScoring:require('./scoring'))({groups,rank,sum,played})
+ const scoring=(typeof module==='undefined'?tableScoring:require('./scoring'))({groups,rank,sum,played,offset})
  const score=s=>s.prices?scoring.score(s):played(s).map((n,i)=>n-sum(s.hands[i])+(s.winner===i?50:0))
  const players=s=>s.totals.flatMap((n,i)=>n===Math.max(...s.totals)?[i]:[])
  function apply(input,action){
@@ -134,7 +154,7 @@ const Rules=(()=>{
   const remove=c=>h.splice(h.indexOf(c),1)
   if(a.type==='take'||a.type==='draw'){
    const prev=s.lastDiscard
-   if(prev&&i===(prev.i+1)%s.hands.length&&a.cards?.includes(prev.card)&&prev.card===s.discard.at(-1))s.pickup=prev
+   if(prev&&i===offset(s,prev.i)&&a.cards?.includes(prev.card)&&prev.card===s.discard.at(-1))s.pickup=prev
    else delete s.pickup
    delete s.lastDiscard
   }
@@ -170,10 +190,10 @@ const Rules=(()=>{
    delete s.pickup
    if(s.down||!s.stock.length){
     s.phase='end';s.totals=score(s).map((n,j)=>s.totals[j]+n)
-   }else{s.phase='pick';s.seat=(i+1)%s.hands.length}
+   }else{s.phase='pick';s.seat=offset(s,i)}
   }
   return s
  }
- return {deck,deal,rank,leaders,groups,view,legal,fits,privateLinks,opened,apply,applyTurn,score,played,players,points,sum,scoring}
+ return {deck,deal,offset,rank,leaders,groups,view,legal,fits,privateLinks,opened,apply,applyTurn,score,played,players,points,sum,scoring}
 })()
 if(typeof module!=='undefined')module.exports=Rules

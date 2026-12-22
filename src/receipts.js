@@ -64,31 +64,36 @@ function readRates(container){
  }
  return values
 }
-function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scoring.sharedDefaults){
+function seatingOption(randomSeats,locked=false){
+ return '<label>'+t('Shuffle seats between hands','สลับที่นั่งทุกตา')+
+  '<input id="randomSeats" type="checkbox"'+(randomSeats?' checked':'')+(locked?' disabled':'')+'></label>'
+}
+function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scoring.sharedDefaults,randomSeats=true){
  const d=el('opening')
  const drawHTML=d.innerHTML
  d.classList.add('sheet')
  d.innerHTML='<h2 id="drawTitle">'+t('Table rules','กติกาโต๊ะ')+'</h2><form><div class="buttons"><span>'+t('0 = off','0 = ปิด')+'</span><button type="button" id="setupLang">'+t('ไทย','EN')+'</button></div>'+
-  displaySettings()+rates(prices)+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
+  displaySettings()+seatingOption(randomSeats)+rates(prices)+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
  const form=d.querySelector('form')
+ const shuffle=form.querySelector('#randomSeats')
  d.oncancel=e=>e.preventDefault()
  el('setupLang').onclick=()=>{
   if(!form.reportValidity())return
   const values=readRates(form)
-  data.locale=t('th','en');d.close();d.innerHTML=drawHTML;setupTable(values)
+  data.locale=t('th','en');d.close();d.innerHTML=drawHTML;setupTable(values,shuffle.checked)
  }
  form.onsubmit=e=>{
   e.preventDefault()
   const values=readRates(form)
   if(!R.scoring.valid(values))return
-  d.close();d.classList.remove('sheet');d.innerHTML=drawHTML;openingDraw(values)
+  d.close();d.classList.remove('sheet');d.innerHTML=drawHTML;openingDraw(values,shuffle.checked)
  }
  Room.entry(d.querySelector('.buttons'))
  d.showModal();d.scrollTop=0
 }
-function showRates(d,prices,back){
+function showRates(d,prices,back,randomSeats=state.randomSeats){
  d.classList.add('sheet')
- d.innerHTML='<h2>'+t('Table rules','กติกาโต๊ะ')+'</h2>'+rates(prices,true)+'<div class="buttons"></div>'
+ d.innerHTML='<h2>'+t('Table rules','กติกาโต๊ะ')+'</h2>'+seatingOption(randomSeats,true)+rates(prices,true)+'<div class="buttons"></div>'
  button(t('Back','กลับ'),back,d.lastChild).id='returnMenu'
  d.scrollTop=0
 }
@@ -105,7 +110,7 @@ function tableHistory(d,back,archive=null){
   }).join('')+'</table><div class="buttons"></div><div class="hands"></div>'
  const controls=d.querySelector('.buttons'),list=d.lastChild
  button(t('Back','กลับ'),back,controls)
- button(t('Rules','กติกา'),()=>showRates(d,prices,again),controls)
+ button(t('Rules','กติกา'),()=>showRates(d,prices,again,archive===null?state.randomSeats:book.randomSeats===true),controls)
  for(const r of history.slice().reverse()){
   const label=t('Hand ','ตาที่ ')+r.round+' · '+r.winners.map(i=>names[i]).join(' & ')+(r.dark?' · '+t('Dark','มืด'):'')
   const current=archive===null&&d===el('results')&&r.round===state.round

@@ -25,7 +25,7 @@ function create(cmd){
  const {count,robots}=cmd
  check([3,4].includes(count)&&Number.isInteger(robots)&&robots>=0&&robots<count)
  return {id:randomUUID(),title:label(cmd.title),version:0,auto:false,locked:false,invites:[],
-  pointsPay:true,prices:scoring.sharedDefaults,
+  pointsPay:true,randomSeats:true,prices:scoring.sharedDefaults,
   seats:Array.from({length:count},(_,i)=>vacancy(i>=count-robots?'robot':'open',i))}
 }
 function claim(room,i,name,now){
@@ -59,6 +59,10 @@ function edit(room,me,cmd,now){
  check(me===0,'forbidden')
  check(!room.locked||cmd.type==='invite','locked')
  if(cmd.type==='settings'){
+  if(cmd.randomSeats!==undefined){
+   check(typeof cmd.randomSeats==='boolean')
+   room.randomSeats=cmd.randomSeats
+  }
   if(cmd.auto!==undefined){
    check(typeof cmd.auto==='boolean')
    room.auto=cmd.auto
@@ -86,7 +90,7 @@ function openRooms({file,key,game=require('./game')}={}){
  function project(room,me,now){
   const {id,title,version,auto,locked,prices}=room
   const seats=room.seats.map(({kind,name,ready})=>({kind,name,ready}))
-  const view={id,title,version,auto,locked,prices,seats,me,awaitingReady:!!room.awaitingReady}
+  const view={id,title,version,auto,locked,prices,seats,me,randomSeats:room.randomSeats===true,awaitingReady:!!room.awaitingReady}
   if(me!==null&&game)view.game=game.viewFor(room,me,now)
   return view
  }
