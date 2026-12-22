@@ -39,7 +39,7 @@ async function test(){
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})
- assert.equal(await p.title(),'Dummy · 0.24.0')
+ assert.equal(await p.title(),'Dummy · 0.25.0')
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')
@@ -82,6 +82,12 @@ async function test(){
  async function drag(from,to,cancel=false){
   const xy=async sel=>{const b=p.locator(sel),r=await b.boundingBox()
    if(sel===from&&sel.startsWith('#hand '))return {x:r.x+10,y:r.y+24}
+   if(sel.startsWith('#hand '))return b.evaluate(card=>{
+    const r=card.getBoundingClientRect(),y=r.top+24
+    const visible=[]
+    for(let x=r.left;x<r.right;x++)if(card.contains(document.elementFromPoint(x,y)))visible.push(x)
+    return {x:visible[Math.floor(visible.length*.75)],y}
+   })
    return {x:r.x+r.width*.7,y:r.y+r.height*.5}}
   for(const [type,touchPoints] of [['touchStart',[await xy(from)]],['touchMove',[await xy(to)]],[cancel?'touchCancel':'touchEnd',[]]])
    await touch.send('Input.dispatchTouchEvent',{type,touchPoints})
@@ -106,15 +112,16 @@ async function test(){
  await p.setViewportSize({width:667,height:375})
  await fixture(R.deck.slice(0,9),['J♦'])
  await p.evaluate(()=>setAside(state.hands[0].slice(0,8)))
- const shelf=await p.locator('#shelf').boundingBox()
- const point=i=>({x:shelf.x+shelf.width*(.85-.11*i),y:shelf.y+14})
- for(let i=0;i<8;i++)await touch.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[point(i)]})
- await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
- await p.waitForTimeout(400)
- console.log('legacy group, pickup, shelf scroll',heading,hint,await p.evaluate(()=>el('shelf').scrollLeft))
+ console.log('legacy group, pickup, fitted shelf',heading,hint)
  assert.match(heading,/Nok/)
  assert.match(hint,/Keep J♥ K♦$/)
- assert(await p.evaluate(()=>el('shelf').scrollLeft>0))
+ assert(await p.evaluate(()=>{
+  const shelf=el('shelf'),bounds=shelf.getBoundingClientRect()
+  return shelf.children.length===8&&[...shelf.children].every(card=>{
+   const r=card.getBoundingClientRect()
+   return r.left>=bounds.left&&r.right<=bounds.right&&card.contains(document.elementFromPoint(r.left+6,r.top+14))
+  })
+ }),'all eight private cards fit and can be tapped without scrolling')
  await p.locator('#shelf button:last-child').click()
  await click('#pull')
  for(const [width,height] of [[667,375],[844,390],[932,430],[740,360],[915,412],[1133,666],[1133,744],[1366,1024],[390,844]]){
@@ -142,9 +149,8 @@ async function test(){
  await p.locator('.back').press('Enter');assert.equal(await p.locator('#hand .card').count(),15)
  assert.equal(await p.locator('dialog[open]').count(),0);await click('#organize')
  assert(await p.isVisible('#builder'));await click('#back12')
- assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.offsetTop)).size),1)
- assert(await p.evaluate(()=>el('hand').scrollWidth>el('hand').clientWidth&&document.documentElement.scrollWidth<=innerWidth))
- await p.locator('#hand button').last().scrollIntoViewIfNeeded()
+ assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.dataset.row)).size),1)
+ assert(await p.evaluate(()=>el('hand').scrollWidth<=el('hand').clientWidth&&document.documentElement.scrollWidth<=innerWidth))
  assert(await p.evaluate(()=>el('hand').lastChild.getBoundingClientRect().right<=innerWidth))
  await p.setViewportSize({width:915,height:412})
  await p.evaluate(()=>localStorage.clear());await p.reload()

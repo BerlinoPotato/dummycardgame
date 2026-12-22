@@ -1,4 +1,4 @@
-# Dummy 0.24.0
+# Dummy 0.25.0
 
 Open each hand by taking a discard into a group with at least one card already in your hand. You also take every newer discard. Once opened, you may meld and add to public groups, even on that same turn. Grouping privately or showing both Spetos leaves you unopened.
 
@@ -6,7 +6,9 @@ If you draw from the stock before opening, you can only expose your first group 
 
 ## At the table
 
-- Select cards in order and choose **Group**. Drag one or more selected cards onto another card to join it, or into a gap to separate them. Hold near an edge to scroll a long hand. Use **Alt+Left** or **Alt+Right** to move a focused card and **Alt+S** to separate it. Tap a grouped card and choose **Split** to separate just that card. **↔** separates all groups. Private arrangements stay on this device across reloads.
+- Select cards in order and choose **Group**. Drag a card or selection onto another card to join it, or into a gap to separate it. Hold a grouped card briefly before dragging to move its whole fan. Drop near the bottom of the hand to start a second row. Cards overlap to fit without scrolling.
+- Use **Alt+Left** or **Alt+Right** to reorder cards, **Alt+Up** or **Alt+Down** to switch rows and **Alt+S** to separate cards. Tap a grouped card and choose **Split** to separate just that card. **↔** separates all groups.
+- Drag the boundary between public and private sets to resize them. Drag to an edge to hide a panel and back to reopen it. With the boundary focused, use **Left** or **Right** to adjust it, **Home** to hide public sets or **End** to hide private sets. Arrangements and panel sizes stay on this device across reloads, separately for Solo and Play Together.
 - After opening, tap a grouped card and choose **Meld** or drag a legal group to the public area. Confirming makes the group public. To end a turn, select a card and choose **Discard** (ทิ้ง) on the left, or drag it to the pile. **Keep** or Escape cancels.
 - New tables shuffle positions between hands. Turn off **Shuffle seats between hands** in table rules for fixed positions. Your seat stays at the bottom. The starting player rotates in roster order. Names, portraits, points and room access stay with each player.
 - Open **Replay** from the menu or results to play, step through or seek within the latest completed hand. You see your own cards, public moves and point changes in the original seating order. Exit returns to the live table. Older hands without a recording have no replay.
