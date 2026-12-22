@@ -54,7 +54,7 @@ function viewFor(room,me,now=Date.now()){
 function receiptFor(state){
  const {round,winners,dark,scores,net,transfers}=R.scoring.receipt(state)
  if(net.reduce((a,b)=>a+b,0)!==0)throw Error('Unbalanced receipt')
- return {round,winners,dark,scores,net,transfers:transfers.map(({kind,from,to,amount,factor,waived,source,card,cover})=>
+ return {round,winners,dark,scores,net,...(state.winner===null?{pointsDecision:true}:{}),transfers:transfers.map(({kind,from,to,amount,factor,waived,source,card,cover})=>
   ({kind,from,to,amount,factor,waived,
    ...(kind==='publicSpeto'&&R.scoring.special(card)?{card,...(source==='add'&&cover?{source,cover}:{})}:{})}))}
 }

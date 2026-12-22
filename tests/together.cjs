@@ -98,6 +98,7 @@ async function test(){
   const choice='#room [name=foolAll]'
   assert.equal(await h.locator(choice).count(),1)
   await h.click('#room details:has(#rates) summary')
+  assert.equal(await h.locator('#rates [data-common]').count(),1)
   await h.selectOption(choice,'all')
   await h.click('#saveRules')
   await h.waitForFunction(()=>Room.current.prices.foolAll===true)
@@ -272,8 +273,9 @@ async function test(){
    assert(await p.isDisabled(choice))
    assert.equal(await p.locator('.settlement').count(),1)
    const summary=await p.innerText('.settlement')
-   assert.match(summary,/pts · Pay ฿/)
-   assert.match(summary,/pts · Receive ฿/)
+   assert.doesNotMatch(summary,/pts ·/)
+   assert.match(summary,/Net\s+Pay ฿/)
+   assert.match(summary,/Net\s+Receive ฿/)
    assert.match(summary,/Who pays whom/)
    assert.match(summary,/Bee pays Som/)
   }
@@ -324,7 +326,7 @@ async function test(){
    assert.match(rows[0],/฿50 × 2 = ฿100/)
    assert.match(rows[1],locale==='en'?/Bee · Speto assist/:/Bee ตีปี้สเปโต/)
    assert.match(rows[2],locale==='en'?/Som · Public Speto Q♠/:/Som เกิดสเปโต แหม่ใหญ่ Q♠/)
-   assert.match(rows[3],locale==='en'?/Bee discarded to Som for the win\s*Bee pays Mint/:/Bee ทิ้งให้Somน็อค\s*Bee จ่ายให้Mint/)
+   assert.match(rows[3],locale==='en'?/Winning discard fine\s*Bee pays Mint/:/จ่ายค่าทิ้งโง่\s*Bee จ่ายให้Mint/)
   }
   await readyAll(pages)
   await g.click('#seeTable')

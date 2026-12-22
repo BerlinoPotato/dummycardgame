@@ -9,6 +9,12 @@ async function check(){
  await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
  const click=id=>p.click('#'+id)
  assert(await p.isVisible('#rates'))
+ assert.equal(await p.locator('#rates [data-common]').count(),1,'common price')
+ for(const rate of ['65','50']){
+  await p.fill('#rates [data-common]',rate)
+  for(const k of ['win','publicHead','publicSpeto','link','full'])assert.equal(await p.inputValue('#rates [name='+k+']'),rate)
+  assert.equal(await p.inputValue('#rates [name=hold]'),'100')
+ }
  const choice='#opening [name=foolAll]'
  assert.equal(await p.locator(choice).count(),1)
  assert.equal(await p.inputValue(choice),'winner')
@@ -71,7 +77,9 @@ async function check(){
  assert.equal(await p.evaluate(()=>state.prices.foolAll),true)
  assert.equal(await p.evaluate(()=>data.history.length),1)
  assert.match(await p.innerText('#receipt .balance'),/ได้รับ ฿/)
- assert.equal(await p.innerText('#receipt h3:last-of-type'),'ใครจ่ายให้ใคร')
+ assert.deepEqual(await p.locator('#receipt h3').allTextContents(),['สรุปการจ่าย'])
+ assert.equal(await p.locator('#receipt .balance b').count(),3)
+ assert.equal(await p.evaluate(()=>paymentText({kind:'fool',from:1,to:0},[1],['คุณ','Pim']).cause),'จ่ายค่าทิ้งโง่')
  assert(await p.locator('#receipt h3 span').first().evaluate(e=>parseFloat(getComputedStyle(e).borderRadius)>10))
  assert.equal(await p.locator('#receipt summary').first().evaluate(e=>getComputedStyle(e,'::before').content),'none')
  assert.equal(await p.evaluate(()=>netLabel(0)),'เท่าทุน ฿0')
@@ -131,6 +139,12 @@ async function check(){
  let sawTen=false
  assert(await p.locator('#receipt summary .receiptCard').first().evaluate(c=>c.children.length===2),'rank and raised suit')
  assert(await p.locator('#receipt h3:last-of-type ~ details summary .receiptCard').evaluateAll(cards=>cards.some(c=>c.textContent==='Q♠')),'held Speto payment')
+ // Card values are now shown only when the stock decides the hand.
+ await p.evaluate(()=>{
+  const s={...state,winner:null,stock:[],hands:state.hands.map(h=>h.slice())}
+  s.hands[0]=['10♦','4♣','5♥','7♠']
+  receipt(el('results'),R.scoring.receipt(s),tableSeats.map(name),()=>{})
+ })
  for(let i=0;i<4;i++){
   await p.locator('#receipt .people button').nth(i).click()
   const tokens=await p.locator('#receipt details').evaluateAll(rows=>rows.flatMap(row=>{
@@ -166,6 +180,7 @@ async function check(){
    const report=R.scoring.receipt(s)
    const d=document.createElement('div')
    receipt(d,report,['Bee','Nok','Pim','Bank'],()=>{},0)
+   if(!d.querySelector('h3 ~ details ~ h3'))throw Error('missing points after payments')
    return [...d.querySelectorAll('summary')].find(x=>x.querySelector('small')).textContent
   },locale)
   assert.match(summary,locale==='en'?/Bee added J♠.*Nok linked Q♠.*Bee pays Nok.*Pay ฿150/:/Bee ฝาก J♠.*Nok ฝาก แหม่ใหญ่ Q♠.*Bee จ่ายให้Nok.*จ่าย ฿150/)

@@ -160,8 +160,8 @@ const Lobby=(()=>{
   node('h3','WIN · '+receipt.winners.map(who).join(', ')+' · '+receipt.round,card)
   const names=r.seats.map(s=>s.name)
   receipt.net.forEach((n,i)=>{
-   const line=node('p',who(i)+' · '+receipt.scores[i]+t(' pts · ',' แต้ม · '),card)
-   node('b',netLabel(n),line,moneyClass(n))
+   node('b',who(i),card)
+   card.insertAdjacentHTML('beforeend',paymentBalance(receipt,i))
   })
   if(receipt.transfers.length)node('h4',t('Who pays whom','ใครจ่ายให้ใคร'),card)
   for(const x of receipt.transfers){
@@ -169,6 +169,10 @@ const Lobby=(()=>{
    const line=node('p',cause,card,'payment')
    const shares=x.source==='add'&&x.cover&&x.factor>1?'฿'+x.amount/x.factor+' × '+x.factor+' = ':''
    node('small',direction+' · '+(x.waived?t('Waived','ยกเว้น'):shares+'฿'+x.amount),line)
+  }
+  if(receipt.pointsDecision){
+   node('h4',t('Card points','คะแนนไพ่'),card)
+   receipt.scores.forEach((s,i)=>node('p',who(i)+' · '+s,card))
   }
  }
  function presence(g,i){

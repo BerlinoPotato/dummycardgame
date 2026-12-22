@@ -851,7 +851,7 @@ body.readable #builder [data-new]::after{max-width:70%;line-height:1.3}
 #receipt summary span,#room .settlement{min-width:0;overflow-wrap:anywhere}
 #receipt summary small,#room .payment small{display:block;font-size:16px;color:#41584e;margin-top:2px;text-wrap:balance}
 #results:has(#receiptDetails) #receipt h3:last-of-type~details summary{padding:8px 0;gap:5px}
-#results:has(#receiptDetails) #receipt h3:last-of-type~details summary b{font-size:18px}
+#results:has(#receiptDetails) #receipt h3:first-of-type~details summary b{font-size:var(--number)}
 #receipt .debit,#room .debit{color:#af232a}
 #receipt .credit,#room .credit{color:#136440}
 #receipt .even,#room .even{color:#384943}
@@ -1120,3 +1120,12 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
  #table16 footer:has(#groupHand) #private #privateTitle{left:-14px}
  #table16 footer .moves.grouping:has(#win16) button{min-width:32px;padding-inline:2px}
 }
+
+#rates .commonPrice{background:#e3f1e9;padding:8px;border-radius:10px}
+#rates .foolRate{flex-wrap:wrap}
+#rates .foolRate>span:first-child{width:100%}
+#rates .foolRate select{font-size:17px}
+#rates label,#rates h3{line-height:1.45}
+.sheet .balance small{display:block;font-size:14px;color:#41584e}
+.sheet .balance b{overflow-wrap:anywhere}
+#room .settlement .balance{margin:4px 0 12px}
