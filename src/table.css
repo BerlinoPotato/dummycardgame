@@ -1161,7 +1161,7 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
 .displaySettings select{font:inherit;min-width:78px;padding:7px}
 @media(orientation:portrait) and (max-width:600px){
  #table16 footer #hand.grouped{overflow:auto;max-height:39dvh;scrollbar-width:thin}
- #table16 #hand [data-order]:after{content:attr(data-order);position:absolute;top:33%;left:2%;width:19px;line-height:19px;font:600 13px/19px system-ui;color:white;background:#104d3c;border-radius:50%}
+
  #table16 #hand.grouped .card.target{background:#c6efd8;outline:none;box-shadow:none}
  #table16 footer #hand.grouped .card:focus-visible{outline:1px solid Highlight}
 }

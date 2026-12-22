@@ -1,4 +1,4 @@
-# Dummy 0.23.0
+# Dummy 0.23.1
 
 Select two or more cards and choose Group to arrange a private fan. Tap a member to split the group, or push the group up and confirm Meld to play it immediately. You can also tap a member and choose Meld. Only a legal set can be exposed. The ↔ button separates all groups. Grouping stays on this device and survives a reload.
 
@@ -15,7 +15,7 @@ Keep test data private. Room records persist in `rooms.sqlite` beside the key. P
 
 On a portrait phone, tap the upper-left stock to draw. Discards fan seven across and rise as the pile fills, up to 25 cards. Tap an exposed rank or use the magnifier to see all discards, oldest first. Tap a name for public sets, a +N badge for more sets or the eye for all sets. Amber marks one card left. Your private cards stay under the lock.
 
-In Game choose three or four groups per row. Tap cards in order and choose Group. Tap one grouped card and choose Split to release its group. Drag a fan within the hand to dock it or use Alt and the arrow keys on a focused group. Drag it above the hand to review a legal meld. Arrangements are private to this browser. Display preferences also include notice duration from 1 to 60 seconds, initially 3. Close a notice with × to advance the queue.
+On phones, choose three or four short groups per row in Game. Each group of four or more cards gets one continuous fan, including 12-card groups. Selected cards lift without numbers. Tap cards in order and choose Group. Tap one grouped card and choose Split to release its group. Drag a fan within the hand to dock it or use Alt and the arrow keys on a focused group. Drag it above the hand to review a legal meld. Arrangements are private to this browser. Display preferences also include notice duration from 1 to 60 seconds, initially 3. Close a notice with × to advance the queue.
 
 Drag a hand card to the middle pile to preview a discard. Use the magnifier to check older discards. Keep or Escape cancels, and Discard ends the turn. When a legal finish exists, tap WIN to preview the plays and choose a face-down card. Check the win payments before fines, then confirm once. Back leaves the turn unchanged. Hiding an optional play may turn a win into an ordinary discard. For a reversible public play on a phone, choose Review turn in the meld or link dialog, then select a discard. Confirming a meld or link directly makes it public immediately.
 

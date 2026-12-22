@@ -62,20 +62,33 @@ function privateColumns(h){
  for(const b of h.children){
   const g=fanOf(b.dataset.card)
   let block=blocks.at(-1)
-  if(!block||block.group!==g||block.nodes.length===3){
+  if(!block||block.group!==g||(!g&&block.nodes.length===3)){
    block={group:g,nodes:[]};blocks.push(block)
   }
   block.nodes.push(b)
  }
- const pending=new Set(blocks)
+ // Reserve a whole row for each long fan. Ignore old anchors for its fragments.
+ const wide=blocks.filter(b=>b.nodes.length>3)
+ const pending=new Set(blocks.filter(b=>b.nodes.length<=3))
  if(Array.isArray(docks)&&docks.length===count)cols.forEach((col,i)=>{
   if(!Array.isArray(docks[i]))return
   for(const id of docks[i]){
-   const block=blocks.find(b=>b.group&&b.nodes.some(n=>n.dataset.card===id))
-   if(block&&pending.delete(block))col.push(block)
+   if(Number.isInteger(id?.row)&&id.row>=0){
+    const block=wide.find(b=>b.group.includes(id.card))
+    if(block){block.row=id.row;block.col=i}
+   }else{
+    const block=blocks.find(b=>b.group?.includes(id))
+    if(pending.delete(block))col.push(block)
+   }
   }
  })
  for(const b of pending)cols.reduce((a,b)=>a.length<=b.length?a:b).push(b)
+ wide.forEach((b,i)=>{b.row??=i;b.col??=0})
+ const height=Math.max(...cols.map(c=>c.length))
+ for(const col of cols)while(col.length<height)col.push(null)
+ wide.sort((a,b)=>a.row-b.row).forEach(b=>{
+  cols.forEach((col,x)=>col.splice(b.row,0,x===b.col?b:null))
+ })
  return cols
 }
 function dockHand(h){
@@ -86,15 +99,19 @@ function dockHand(h){
  const scale=size/96,step=Math.min(81*scale,Math.max(47*scale,(innerHeight*.38-size*1.7)/Math.max(1,rows-1)))
  const inset=(count===3?35:26)*scale,stride=(h.clientWidth-size-inset*2)/(count-1)
  h.style.height=Math.ceil(size*1.71+(rows-1)*step)+'px'
- cols.forEach((col,x)=>col.forEach(({nodes},y)=>{
+ cols.forEach((col,x)=>col.forEach((block,y)=>{
+  if(!block)return
+  const {nodes}=block,n=nodes.length,wide=n>3
+  const pitch=Math.min(40*scale,(h.clientWidth-size-18)/(n-1||1))
+  const arc=wide?Math.min(6,26/(n-1),pitch/4):count===3?10:8
+  const gap=wide?pitch-2*scale*arc:scale*(count===3?10:5)
+  const center=wide?(h.clientWidth-size)/2:inset+x*stride
   nodes.forEach((b,i)=>{
-   const d=i-(nodes.length-1)/2,n=selected.indexOf(b.dataset.card)
+   const d=i-(n-1)/2
    b.dataset.row=y;b.dataset.col=x
-   if(n>=0)b.dataset.order=n+1
-   else delete b.dataset.order
-   const top=12+(count===4&&x%2?8:0)+5*Math.abs(d)-(n>=0?9:0)
-   Object.assign(b.style,{width:size+'px',left:inset+x*stride+d*scale*(count===3?10:5)+'px',
-    top:top*scale+y*step+'px',rotate:d*(count===3?10:8)+'deg',zIndex:1+y*20+x*4+i})
+   const top=(wide?14:12+(count===4&&x%2?8:0))+(wide?3:5)*Math.abs(d)-(selected.includes(b.dataset.card)?9:0)
+   Object.assign(b.style,{width:size+'px',left:center+d*gap+'px',
+    top:top*scale+y*step+'px',rotate:d*arc+'deg',zIndex:1+y*52+x*4+i})
   })
  }))
 }
@@ -110,11 +127,21 @@ function dockTarget(a,e){
 function dockGroup(b,x,y){
  const col=+b.dataset.col,row=+b.dataset.row
  if(!dockView[x]||!dockView[col]?.[row]?.group)return
- const group=dockView[col][row].group
- const moving=dockView.flat().filter(a=>a.group===group)
- const columns=dockView.map(c=>c.filter(a=>a.group!==group))
- columns[x].splice(Math.max(0,y),0,...moving)
- docks=columns.map(c=>c.filter(a=>a.group).map(a=>a.nodes[0].dataset.card))
+ const moving=dockView[col][row],columns=dockView.map(c=>c.slice())
+ if(moving.nodes.length>3){
+  columns.forEach((c,i)=>{
+   c.splice(row,1)
+   c.splice(Math.max(0,y),0,i===x?moving:null)
+  })
+ }else{
+  columns[col].splice(row,1)
+  columns[x].splice(Math.max(0,y),0,moving)
+ }
+ docks=columns.map(c=>c.flatMap((a,i)=>{
+  if(!a?.group)return []
+  const card=a.nodes[0].dataset.card
+  return [a.nodes.length>3?{card,row:i}:card]
+ }))
  clear();persist();render()
  el('hand').querySelector('[data-card="'+b.dataset.card+'"]')?.focus({preventScroll:true})
 }
@@ -129,7 +156,7 @@ function layoutFans(h){
  if(phone.matches&&state.phase!=='end'&&h.children.length){
   h.classList.add('grouped');dockHand(h);return true
  }
- for(const b of h.children){delete b.dataset.col;delete b.dataset.order}
+ for(const b of h.children)delete b.dataset.col
  h.classList.toggle('grouped',!!fans.length&&state.phase!=='end')
  if(!h.classList.contains('grouped')){h.style.height='';return false}
  const blocks=[]

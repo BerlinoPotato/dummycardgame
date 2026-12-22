@@ -13,7 +13,10 @@ async function test(){
   async function corner(c){
    const r=await card(c).boundingBox()
    const a=await card(c).evaluate(b=>parseFloat(b.style.rotate)*Math.PI/180)
-   return [r.x+10+Math.max(0,r.height*.81*Math.sin(a)),r.y+14+Math.max(0,-r.width*.7*Math.sin(a))]
+   // Rotate the center of the printed rank around the card center.
+   const [w,h]=await card(c).evaluate(b=>[b.offsetWidth,b.offsetHeight])
+   const dx=-.39*w,dy=-.40*h
+   return [r.x+r.width/2+dx*Math.cos(a)-dy*Math.sin(a),r.y+r.height/2+dx*Math.sin(a)+dy*Math.cos(a)]
   }
   const tap=async c=>p.touchscreen.tap(...await corner(c))
   async function sample(n){
@@ -36,6 +39,51 @@ async function test(){
    await p.mouse.move(x,y);await p.mouse.down()
    await p.mouse.move(x,(await p.locator('#hand').boundingBox()).y-65,{steps:8});await p.mouse.up()
   }
+  await sample(6)
+  const twelve=groups.flat().slice(0,12).reverse()
+  for(const c of twelve)await tap(c)
+  assert.deepEqual(await p.evaluate(()=>selected),twelve)
+  await p.tap('#groupHand')
+  const longRow=()=>p.evaluate(cs=>{
+   const nodes=[...el('hand').children].filter(b=>cs.includes(b.dataset.card))
+   return [...new Set(nodes.map(b=>b.dataset.row+','+b.dataset.col))]
+  },twelve)
+  assert.equal((await longRow()).length,1,'one continuous fan')
+  for(const width of [320,390,430]){
+   await p.setViewportSize({width,height:width===320?568:844});await p.waitForTimeout(220)
+   for(const c of twelve)await tap(c)
+   assert.deepEqual(await p.evaluate(()=>selected),twelve)
+   assert.equal(await p.locator('#hand [data-order]').count(),0)
+   assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.offsetWidth)).size),1)
+   await p.tap('#groupHand')
+   assert.deepEqual(await p.evaluate(()=>fans[0]),twelve)
+  }
+  const [sx,sy]=await corner(twelve[0]),[dx,dy]=await corner(groups.flat()[12])
+  await p.mouse.move(sx,sy);await p.mouse.down();await p.mouse.move(dx,dy,{steps:8});await p.mouse.up()
+  assert.match((await longRow())[0],/^1,/)
+  await p.reload()
+  assert.deepEqual(await p.evaluate(()=>fans[0]),twelve)
+  assert.match((await longRow())[0],/^1,/)
+  await card(twelve[0]).press('Alt+ArrowUp')
+  assert.match((await longRow())[0],/^0,/)
+  await tap(twelve[0]);await p.tap('#groupHand')
+  assert.deepEqual(await p.evaluate(()=>fans),[])
+  await p.setViewportSize({width:390,height:844});await p.waitForTimeout(220)
+  await sample(6)
+  const hand=groups.flat()
+  await p.evaluate(()=>{state.hands[0].push(state.stock.pop());persist();render()})
+  hand.push(await p.evaluate(()=>state.hands[0].at(-1)))
+  for(const part of [hand.slice(0,4),hand.slice(4,9),hand.slice(9)]){
+   for(const c of part)await tap(c)
+   await p.tap('#groupHand')
+  }
+  await p.reload()
+  assert.deepEqual(await p.evaluate(()=>fans.map(g=>g.length)),[4,5,7])
+  for(const c of hand){
+   const xy=await corner(c)
+   assert.equal(await p.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-card]')?.dataset.card,xy),c)
+  }
+  await p.tap('#splitAll')
   await sample(4)
   for(const c of groups[3])await tap(c)
   const [jx,jy]=await corner('J♠'),top=(await p.locator('#hand').boundingBox()).y
