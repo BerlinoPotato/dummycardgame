@@ -152,6 +152,11 @@ async function test(){
    assert.equal(await p.locator('#hand button').count(),n===3?9:7)
    assert.equal(await p.locator('.station').count(),n-1)
    assert.equal(await p.textContent('.back strong'),n===3?'24':'23')
+   assert.equal(await p.evaluate(()=>{
+    announceBills([],[{kind:'publicSpeto',from:state.hands.slice(1).map((_,i)=>i+1),to:[0],amount:50}],name)
+    const text=el('bill').querySelector('strong').textContent
+    clearBills();return text.endsWith('+'+50*(state.hands.length-1)+' points from everyone')
+   }),true)
    assert.equal(await p.locator('#private').isVisible(),false)
    await p.getByRole('button',{name:'Public sets 0'}).click()
    await p.click('.closeSets')

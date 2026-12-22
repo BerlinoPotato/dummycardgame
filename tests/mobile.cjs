@@ -68,11 +68,12 @@ async function test(){
  assert(await p.isHidden('#score'),'points only at stock exhaustion')
  assert(await p.evaluate(()=>{
   const stock=document.querySelector('.back').getBoundingClientRect()
-  return stock.x<20&&stock.width>=86&&stock.y<20
- }),'large upper-left stock')
+  return stock.x<20&&stock.width>=44&&stock.y<20&&stock.bottom+4<el('seat2').getBoundingClientRect().top
+ }),'stock clears player name')
  await p.evaluate(()=>{state.groups.forEach(g=>{g.owners.fill(1);g.opener=1});render()})
  await p.waitForSelector('.east .moreSets')
- await tap('.east .moreSets');await tap('.east .moreSets')
+ const pages=await p.locator('.east .rack').evaluate(r=>Math.ceil(r.scrollHeight/r.clientHeight))
+ for(let i=1;i<pages&&await p.isVisible('.east .moreSets');i++)await tap('.east .moreSets')
  await p.waitForSelector('.east .moreSets',{state:'hidden'})
  await tap('#seat0');assert.equal(await p.locator('#zoom .fullSet').count(),6);await tap('#zoom .closeSets')
  for(let n=1;n<=25;n++){
@@ -80,7 +81,7 @@ async function test(){
    state.discard=R.deck.slice(0,n);render()
    return [...el('cards').children].filter((b,i)=>{
     const r=b.getBoundingClientRect(),a=parseFloat(b.style.rotate)*Math.PI/180
-    return b.offsetWidth!==96||!b.contains(document.elementFromPoint(r.x+10+Math.max(0,118*Math.sin(a)),r.y+15+Math.max(0,-80*Math.sin(a))))||
+    return b.offsetWidth<44||!b.contains(document.elementFromPoint(r.x+10+Math.max(0,1.2*b.offsetWidth*Math.sin(a)),r.y+15+Math.max(0,-.84*b.offsetWidth*Math.sin(a))))||
      (i>=7&&b.offsetTop<=el('cards').firstChild.offsetTop)
    }).map(b=>b.dataset.card)
   },n)
@@ -90,19 +91,27 @@ async function test(){
   await p.setViewportSize({width,height})
   for(const locale of ['en','th']){
    await sample(locale)
-   for(const count of [9,25]){
+   for(let count=1;count<=25;count++){
     const bounds=await p.evaluate(count=>{
      const discard=state.discard
      if(count!==discard.length){state.discard=R.deck.slice(0,count);render()}
+     const pile=()=>JSON.stringify([...el('cards').children].map(c=>c.getBoundingClientRect()))
+     const before=pile(),deck=document.querySelector('.back').getBoundingClientRect()
      botLine={i:1,msg:'Bank discards',cards:['7']};showTurn()
+     const stable=before===pile()&&deck.bottom+4<el('seat2').getBoundingClientRect().top
      const r=el('turn').getBoundingClientRect()
      const last=Math.max(...[...el('cards').children].map(c=>c.getBoundingClientRect().bottom))
      const controls=el('openTitle').getBoundingClientRect().top
+     announceBills([],[{kind:'publicSpeto',from:[0,2,3],to:[1],amount:50}],name)
+     const notice=el('bill').getBoundingClientRect()
+     const clearNotice=notice.top>=last&&notice.bottom<=controls&&before===pile()&&
+      getComputedStyle(el('turn')).visibility==='hidden'
+     clearBills()
      const hand=el('hand').getBoundingClientRect().bottom
      botLine=null;state.discard=discard;render()
-     return {last,top:r.top,bottom:r.bottom,controls,hand}
+     return {last,top:r.top,bottom:r.bottom,controls,hand,stable,clearNotice,noticeTop:notice.top}
     },count)
-    assert(bounds.last<=bounds.top&&bounds.bottom<=bounds.controls&&bounds.hand<=height+1,
+    assert(bounds.stable&&bounds.clearNotice&&bounds.last<=bounds.top&&bounds.bottom<=bounds.controls&&bounds.hand<=height+1,
      width+' last play clears '+count+' cards '+JSON.stringify(bounds))
    }
    await p.evaluate(()=>{state.hands[1].push(...state.hands[3].splice(1));render()})
@@ -154,11 +163,16 @@ async function test(){
     return items.every(c=>{
      const r=c.getBoundingClientRect()
      const a=parseFloat(c.style.rotate)*Math.PI/180
-     return c.offsetWidth===faceWidth&&c.contains(document.elementFromPoint(r.x+9+Math.max(0,faceWidth*1.2*Math.sin(a)),r.y+12+Math.max(0,-faceWidth*.84*Math.sin(a))))
+     return c.offsetWidth>=44&&c.offsetWidth<=faceWidth&&c.contains(document.elementFromPoint(r.x+9+Math.max(0,c.offsetWidth*1.2*Math.sin(a)),r.y+12+Math.max(0,-c.offsetWidth*.84*Math.sin(a))))
     })&&el('hand').getBoundingClientRect().bottom<=innerHeight+1
    },faceWidth),width+' dense pile corners and hand fit at '+n)
   }
-  await p.locator('#cards [data-card="7♠"]').tap({position:{x:9,y:34}})
+  const seven=p.locator('#cards [data-card="7♠"]')
+  const rank=await seven.evaluate(c=>{
+   const r=c.getBoundingClientRect(),a=parseFloat(c.style.rotate)*Math.PI/180
+   return [r.x+9,r.y+12-c.offsetWidth*.84*Math.sin(a)]
+  })
+  await p.touchscreen.tap(...rank)
   assert.equal(await p.locator('#confirm .pickup .card').count(),12)
   await tap('#cancel')
   await sample('th')

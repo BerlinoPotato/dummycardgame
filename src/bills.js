@@ -24,37 +24,48 @@ function clearBills(){
 function nextBill(){
  clearInterval(billTick);el('bill')?.remove()
  if(!billQueue.length)return
- const [title,body]=billQueue.shift(),box=document.createElement('section')
+ const {players,change,source}=billQueue.shift(),box=document.createElement('section')
  box.id='bill';box.setAttribute('role','status')
- box.innerHTML='<button type="button">×</button><strong></strong><div></div><progress max="1" value="1"></progress>'
+ box.innerHTML='<button type="button"><svg aria-hidden="true" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" pathLength="1" stroke-dasharray="1"/></svg>×</button><strong></strong>'
+ const ring=box.querySelector('circle')
  box.firstChild.setAttribute('aria-label',t('Close','ปิด'))
  box.firstChild.onclick=nextBill
- box.children[1].textContent=title
- box.children[2].textContent=body
+ const label=box.lastChild
+ label.textContent=players+change+source
+ // Preserve the full accessible text when wide names would cover the cards.
+ const full=label.textContent
  const start=performance.now(),ms=duration()*1000
  const mount=()=>{
-  const parent=document.querySelector('dialog[open]:modal')||document.body
-  if(box.parentNode!==parent)parent.append(box)
+  const parent=document.querySelector('dialog[open]:modal')||(phone.matches?main.querySelector('.felt'):document.body)
+  if(box.parentNode!==parent){
+   parent.append(box)
+   label.textContent=full
+   if(label.offsetHeight>42){
+    const part=text=>{const span=document.createElement('span');span.textContent=text;return span}
+    label.replaceChildren(part(players),change,part(source))
+    label.setAttribute('aria-label',full)
+   }
+  }
  }
  mount()
  billTick=setInterval(()=>{
   const left=1-(performance.now()-start)/ms
   if(left<=0)return nextBill()
-  mount();box.lastChild.value=left
+  mount();ring.setAttribute('stroke-dashoffset',1-left)
  },50)
 }
-function announceBills(before,after,who){
- const prior=before.map(x=>JSON.stringify(x)),labels=ruleLabels()
+function announceBills(before,after,who,seats=state.hands.length){
+ const prior=before.map(x=>JSON.stringify(x))
  for(const row of after){
   const index=prior.indexOf(JSON.stringify(row))
   if(index!==-1){prior.splice(index,1);continue}
-  const {kind,from,to,amount}=row
-  const win=['win','dark','both','suit','darkSuit'].includes(kind)
-  const action={link:t('Dummy discard','ทิ้งดัมมี่'),full:t('Full set discard','ทิ้งเต็มชุด')}[kind]||labels[kind]
-  const title=win?to.map(who).join(', ')+' · '+action:action
-  const body=from.map(i=>who(i)+' '+signedPoints(-amount*to.length))
-   .concat(to.map(i=>who(i)+' '+signedPoints(amount*from.length))).join(' · ')
-  billQueue.push([title,body])
+  const {from,to,amount}=row
+  const everyone=to.length===1&&from.length===seats-1&&!from.includes(to[0])
+  const source=everyone?t('everyone','ทุกคน'):from.map(who).join(', ')
+  const points=amount*from.length
+  const each=to.length>1?t(' each','ต่อคน'):''
+  const connector=points?t(' from ',everyone?'จาก':'จาก '):''
+  billQueue.push({players:to.map(who).join(', '),change:' '+signedPoints(points)+each+connector,source:points?source:''})
  }
  if(!el('bill'))nextBill()
 }
