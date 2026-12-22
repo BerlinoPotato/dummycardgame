@@ -1289,7 +1289,7 @@ body #table16 header #menu{
 }
 #table16 #menu:focus-visible{outline:2px solid white;outline-offset:2px}
 @media(orientation:portrait) and (max-width:600px){
- body:not(.together) #table16 header #menu{width:60px;height:60px;margin:5px 4px 0 0}
+ body:not(.together) #table16 header:not(:has(#seeResult)) #menu{width:60px;height:60px;margin:5px 4px 0 0}
 }
 @media(forced-colors:active){
  #table16 .felt::after{display:none}

@@ -125,6 +125,8 @@ async function check(){
  })
  await p.tap('#seeTable')
  assert.equal(await p.innerText('#seeResult'),'สรุปผล')
+ assert(await p.evaluate(()=>el('menu').getBoundingClientRect().bottom<=el('seeResult').getBoundingClientRect().top),
+  'logo menu clears Summary on finished table')
  assert(!await p.isVisible('#results'))
  assert(await p.isDisabled('.back'))
  await p.tap('#openTitle')
