@@ -59,4 +59,8 @@ Keep card sizes, stock count, card backs, game rules and saved hands unchanged. 
 
 Build 110697a passed 162 Node tests and six headless Edge suites covering table, mobile, receipts, rooms, turns and readability. Offline reload and an upgrade from a saved two-row 0.25.2 hand passed. Two builds matched. Independent review caught an overlap with Summary. The new regression test failed before the fix and passed with the smaller menu button on the finished table.
 
-Delivered locally in index.html. GitHub Pages publication was not selected for this version.
+Delivered locally in index.html.
+
+## Production delivery on 2026-12-22
+
+After approval, Solo release fc4b2d4 deployed to [GitHub Pages](https://berlinopotato.github.io/dummycardgame/). All nine live files matched the verified build and headless Edge reloaded 0.25.3 offline. Play Together and the iPad landscape preview remain local.
