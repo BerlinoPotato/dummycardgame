@@ -1147,6 +1147,9 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
 #bill strong span{overflow:hidden;text-overflow:ellipsis}
 #bill button{order:1;pointer-events:auto;display:grid;place-items:center;position:relative;min-width:42px;min-height:42px;background:transparent;color:#d3e7dc;box-shadow:none;padding:0;font:16px/1 system-ui}
 #bill svg{position:absolute;width:26px;height:26px;transform:rotate(-90deg);opacity:.56}
+#table16 .felt{position:relative}
+#table16 .felt #bill{position:absolute;bottom:0}
+#table16 .felt:has(#bill) :is(#turn,#status){visibility:hidden}
 @media(prefers-reduced-motion:no-preference){#bill{animation:quietIn .17s ease-out}@keyframes quietIn{from{opacity:0}to{opacity:1}}}
 @media(forced-colors:active){#bill svg{opacity:1}}
 
@@ -1227,7 +1230,6 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
  #table16 .felt #cards:has(.card:nth-child(22)){--face:min(96px,24.6154vw,8.8dvh)}
  #table16 .felt .side .rack{max-height:19dvh}
  #table16 .felt #turn:not([hidden]){grid-area:3/1/4/-1;position:static;transform:none;max-width:92%;margin:6px 0 0;pointer-events:none}
- #table16 .felt:has(#bill) #turn{visibility:hidden}
  #table16 .felt #bill{grid-area:3/1/4/-1;position:static;transform:none;justify-self:center;max-width:98%;background:#072a2196}
 }
 #table16 footer #zones :is(#publicArea,#private){display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;padding:0;gap:0;overflow:visible;background:none}

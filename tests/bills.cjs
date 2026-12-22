@@ -41,6 +41,27 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),proc
    assert(await p.locator('#bill').evaluate(b=>b.offsetHeight<=46&&b.scrollWidth<=b.clientWidth),'long names fit notice row')
    await p.click('#bill button')
   }
-  console.log('PASS local preference, queue, close, timeout and duplicate suppression')
+  for(const [width,height] of [[844,390],[1024,768],[1366,768]]){
+   await p.setViewportSize({width,height})
+   for(const count of [9,25]){
+    const ok=await p.evaluate(count=>{
+     clearTimeout(timer);state.discard=R.deck.slice(0,count)
+     botLine={i:1,msg:'Pim discards',cards:['3♦']};render()
+     const position=()=>JSON.stringify(el('cards').getBoundingClientRect())
+     const before=position()
+     announceBills([],[{kind:'publicSpeto',from:[0,2,3],to:[1],amount:50}],name)
+     const r=el('bill').getBoundingClientRect()
+     const overlaps=[...document.querySelectorAll('#hand .card,#cards .card')].some(c=>{
+      const b=c.getBoundingClientRect()
+      return b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top
+     })
+     const result=[!overlaps,before===position(),r.bottom<=el('hand').getBoundingClientRect().top]
+     clearBills()
+     return result
+    },count)
+    assert.deepEqual(ok,[true,true,true],width+' notice clears hand and '+count+' discards')
+   }
+  }
+  console.log('PASS queue, expiry, names and notice clearance')
  }finally{await b.close()}
 })()

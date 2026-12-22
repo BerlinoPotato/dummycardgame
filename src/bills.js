@@ -36,7 +36,7 @@ function nextBill(){
  const full=label.textContent
  const start=performance.now(),ms=duration()*1000
  const mount=()=>{
-  const parent=document.querySelector('dialog[open]:modal')||(phone.matches?main.querySelector('.felt'):document.body)
+  const parent=document.querySelector('dialog[open]:modal')||main.querySelector('.felt')
   if(box.parentNode!==parent){
    parent.append(box)
    label.textContent=full
