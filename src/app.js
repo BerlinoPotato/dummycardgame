@@ -29,7 +29,7 @@ function persist(){
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
  if(Room.active)return Room.save()
  if(aliases.some(Boolean)||data.aliases)data.aliases=aliases
- data.state=state;data.side={aside,bundles,link,pairPassed,fans};data.sound=sound;data.voices=voices
+ data.state=state;data.side={aside,bundles,link,pairPassed,fans,positions};data.sound=sound;data.voices=voices
  saved=Session.save(store,data)
 }
 function clear(){
@@ -113,6 +113,7 @@ function returnToSummary(){
  if(previous.body!==undefined)d.querySelector('#receipt').scrollTop=previous.body
 }
 function render(){
+ cancelDrag()
  normalizeFans()
  el('groupHand')?.remove();el('splitAll')?.remove()
  const s=state,live=human(),draw=s.phase==='pick',end=s.phase==='end',a=selectedMove()
@@ -303,8 +304,6 @@ function commitMove(action){
   const newGroup=document.querySelector('[data-seat="0"][data-group="'+(a.type==='add'?a.index:state.groups.length-1)+'"]')
   const target=a.type==='draw'?el('hand').lastElementChild:a.type==='discard'?el('cards').lastElementChild:newGroup?.querySelector('.card[aria-label="'+moving+'"]')
   if(a.type==='draw'){
-   if(phone.matches)target.scrollIntoView({block:'nearest'})
-   else el('hand').scrollLeft=el('hand').scrollWidth
    target.classList.add('fresh')
    target.dataset.originalLabel=target.getAttribute('aria-label')
    target.setAttribute('aria-label',t('New ','ใหม่ ')+target.dataset.originalLabel)
@@ -392,7 +391,9 @@ main.addEventListener('click',e=>{if(suppress&&e.detail){e.stopImmediatePropagat
 main.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return
  suppress=false
- const b=e.target.closest('#hand button,#cards button,#shelf button,.felt>.back')
+ // Touch adjustment may snap a narrow exposed corner to the adjacent card.
+ const hit=e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand button')
+ const b=hit||e.target.closest('#hand button,#cards button,#shelf button,.felt>.back')
  if(!b||b.disabled||(!human()&&!b.closest('#hand,#shelf')))return
  b.setPointerCapture(e.pointerId)
  const rect=b.getBoundingClientRect()
@@ -400,14 +401,21 @@ main.addEventListener('pointerdown',e=>{
  if(b.parentNode.id==='hand'){
   drag.group=selected.length>1&&selected.includes(drag.c)?selected:undefined
   drag.meld=drag.group||fanOf(drag.c)
+  const a=drag
+  if(a.meld&&!a.group)a.hold=setTimeout(()=>{
+   if(drag!==a||a.ghost||!b.isConnected)return
+   a.group=a.meld.slice()
+   for(const node of el('hand').children)if(a.group.includes(node.dataset.card))node.classList.add('heldFan')
+  },360)
  }
 })
-function unmark(){document.querySelectorAll('.push,.shift').forEach(b=>b.classList.remove('push','shift'));main.querySelectorAll('.over,.target').forEach(b=>b.classList.remove('over','target'))}
+function unmark(){el('hand').classList.remove('newRow');document.querySelectorAll('.push,.shift').forEach(b=>b.classList.remove('push','shift'));main.querySelectorAll('.over,.target').forEach(b=>b.classList.remove('over','target'))}
 main.addEventListener('pointermove',e=>{
  if(!drag||drag.id!==e.pointerId)return
  const a=drag
  if(!a.ghost){
   if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<6)return
+  clearTimeout(a.hold)
   suppress=true;a.ghost=a.group?fanGhost(a):a.b.cloneNode(true);cue('lift');a.ghost.classList.add('ghost')
   Object.assign(a.ghost.style,{width:a.rect.width+'px',margin:'0'})
   document.body.append(a.ghost);a.b.classList.add('source')
@@ -422,19 +430,34 @@ main.addEventListener('pointermove',e=>{
  }
  if(dst&&dst!==a.b)dst.classList.add(dst.matches('.card')?'target':'over')
 })
+function cancelDrag(){
+ if(drag)drop({pointerId:drag.id,type:'pointercancel'})
+}
+window.addEventListener('blur',cancelDrag)
+window.addEventListener('resize',cancelDrag)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDrag()})
 function drop(e){
  if(!drag||drag.id!==e.pointerId)return
  const a=drag;drag=null
- if(!a.ghost)return
+ clearTimeout(a.hold)
+ if(e.type!=='pointerup'||a.hold&&a.group)suppress=true
+ for(const b of el('hand').children)b.classList.remove('heldFan')
+ if(!a.ghost){
+  if(!suppress&&e.pointerType==='touch'&&a.b.parentNode?.id==='hand'){
+   suppress=true
+   a.b.click()
+  }
+  return
+ }
  a.ghost.remove();a.b.classList.remove('source');unmark();main.classList.remove('pushing')
  if(e.type!=='pointerup'||!a.b.isConnected)return
  const slot=handDrop(a,e.clientX,e.clientY)
- if(slot)return placeHand(a.group||[a.c],slot.at,slot.target?.dataset.card)
+ if(slot)return placeHand(a.group||[a.c],slot)
  const dst=document.elementFromPoint(e.clientX,e.clientY)
  if(!dst)return
  const hand=dst.closest('#hand'),pack=dst.closest('.pack')
  if(a.hand&&dst.closest('#private,#privateTitle')){
-  if(!a.side)setAside(selected.includes(a.c)?selected:[a.c])
+  if(!a.side)setAside(a.group||(selected.includes(a.c)?selected:[a.c]))
  }else if(a.side&&hand){pull(a.c)}
  else if(a.meld&&!pack&&!dst.closest('#cards')&&a.y-e.clientY>42&&e.clientY<el('hand').getBoundingClientRect().top){
   const meld=human()&&fanMove(a.meld)
@@ -950,7 +973,7 @@ function finishDeal(){
 el('skipDeal').onclick=finishDeal
 async function beginDeal(){
  clearBills()
- fans=[];el('hand').scrollLeft=0
+ fans=[];positions={}
  pairPassed=false
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches
  lastSeat=instant?-1:state.seat

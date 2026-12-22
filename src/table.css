@@ -1099,15 +1099,14 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
 @media(max-height:450px){
  body.readable #confirm.discardOnly button{min-height:48px}
 }
-#table16 footer #hand.grouped{position:relative;display:flex;isolation:isolate;overflow:auto hidden;justify-content:safe center;gap:14px;padding:18px 20px 12px;scrollbar-width:thin;overscroll-behavior-x:contain}
-#table16 footer #hand.grouped::-webkit-scrollbar{display:block;height:6px}
-#table16 footer #hand.grouped .card{position:relative;transition:none;translate:none;z-index:auto}
-#table16 footer #hand.grouped .card.joined{margin-left:calc(max(26px,var(--face)*.35) - var(--face) - 14px)!important}
-#table16 footer #hand.grouped .card.shift{translate:5px 0}
+#table16 footer #hand.grouped{display:block;padding:0;position:relative;isolation:isolate;min-width:0;overflow:visible;touch-action:none}
+#table16 footer #hand.grouped .card{position:absolute;transition:none;margin:0!important;transform-origin:50% 85%;touch-action:none;translate:none;transform:none}
+#hand.newRow::before{content:'';position:absolute;bottom:0;left:2%;right:2%;height:26px;background:#ffffff21;border-radius:12px}
+#table16 footer #hand.grouped .card.heldFan{background:#d8f6df}
 #table16 footer #hand.grouped .card.target{background:#c6efd8;filter:none;box-shadow:none}
 #table16 footer #hand:not(.grouped) .card[aria-pressed=true]{z-index:auto}
 #table16 :is(#cards,#hand,.strip) .card,#table16 .indexMark{transform-origin:50% 90%}
-#table16 footer #hand.grouped .card[aria-pressed=true]{background:#fff0bc;box-shadow:0 1px 8px #07181233;outline:none;translate:0 -12px;z-index:auto}
+#table16 footer #hand.grouped .card[aria-pressed=true]{background:#fff0bc;box-shadow:0 1px 8px #07181233;outline:none;translate:0 -10px;z-index:auto}
 #table16 footer #hand.grouped .card:focus-visible{outline:1px solid Highlight}
 #table16.pushing #publicArea{background:#e3ffdb38;border-radius:12px}
 .fanGhost.ghost{z-index:100;transform:none!important}
@@ -1203,7 +1202,4 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
  #table16 footer:has(.throw) #openTitle{left:86px}
  #table16 footer:has(.throw) #private #privateTitle{left:0}
  .together #table16 footer:has(.throw) .line{padding-left:86px}
-}
-@media(orientation:landscape) and (max-height:400px){
- #table16 footer #hand.grouped{padding-block:15px 5px}
 }

@@ -43,7 +43,7 @@ const Room=(()=>{
  const key=()=>[current.id,current.me,current.game.round].join('.')
  function save(){
   write('locale',data.locale);write('sound',sound);write('voices',voices)
-  if(current?.game)saved=write(key(),{order:state.hands[0],aside,bundles,link,pairPassed,fans})
+  if(current?.game)saved=write(key(),{order:state.hands[0],aside,bundles,link,pairPassed,fans,positions})
  }
  function project(r){
   const v=r.game,n=r.seats.length
@@ -115,7 +115,7 @@ const Room=(()=>{
  function resetInput(){
   closeDiscard()
   for(const id of ['confirm','builder','zoom'])el(id).close()
-  drag?.ghost?.remove();drag=null;main.classList.remove('pushing');unmark();clear()
+  cancelDrag();clear()
  }
  function disconnect(){
   if(offline)return

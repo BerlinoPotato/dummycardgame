@@ -10,13 +10,33 @@ async function test(){
   await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
   const groups=['7♠ 8♠ 9♠','Q♥ Q♦ Q♣','4♣ 5♣','J♣ J♦ J♠','3♥ 4♥','8♥ 9♥'].map(g=>g.split(' '))
   const card=c=>p.locator('#hand [data-card="'+c+'"]')
-  async function corner(c){
-   await card(c).scrollIntoViewIfNeeded()
-   const r=await card(c).boundingBox()
-   return [r.x+12,r.y+20]
+  // Rotate the printed index with its card, independent of the layout algorithm.
+  const corner=c=>card(c).evaluate(b=>{
+   const r=b.getBoundingClientRect(),a=(parseFloat(getComputedStyle(b).rotate)||0)*Math.PI/180
+   const x=-.35*b.offsetWidth,y=-.31*b.offsetHeight
+   return [r.left+r.width/2+x*Math.cos(a)-y*Math.sin(a),r.top+r.height/2+x*Math.sin(a)+y*Math.cos(a)]
+  })
+  async function checkHand(rows){
+   const cards=await order()
+   const points=await Promise.all(cards.map(corner))
+   const result=await p.evaluate(points=>{
+    const h=el('hand'),r=h.getBoundingClientRect(),cs=[...h.children]
+    const missed=cs.filter((b,i)=>{
+     const box=b.getBoundingClientRect()
+     return box.left<r.left-1||box.right>r.right+1||box.bottom>innerHeight+1||
+      !b.contains(document.elementFromPoint(...points[i]))
+    })
+    return [new Set(cs.map(b=>b.dataset.row)).size,missed.map(b=>b.dataset.card),
+     cs.some(b=>parseFloat(getComputedStyle(b).rotate)),h.scrollWidth<=h.clientWidth+1]
+   },points)
+   assert.deepEqual(result,[rows,[],true,true],JSON.stringify([p.viewportSize(),cards,result]))
   }
   const tap=async c=>p.touchscreen.tap(...await corner(c))
-  async function sample(n,opened=false){
+  async function resize(width,height){
+   await p.setViewportSize({width,height})
+   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+  }
+  async function sample(n,opened=false,count=15){
    await p.evaluate(({hand,opened})=>{
     el('opening').close();clearTimeout(timer);clear();main.style.visibility=''
     state=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
@@ -29,8 +49,8 @@ async function test(){
     state.stock=rest;aside=[];bundles=[];link={}
     data.history=[];data.archives=[];data.version=2
     if(opened)state.groups[0].owners[2]=0
-    fans=[];persist();render();el('hand').scrollLeft=0
-   },{hand:groups.slice(0,n).flat(),opened})
+    restoreFans({});persist();render()
+   },{hand:groups.slice(0,n).flat().slice(0,count),opened})
   }
   async function drag(c,to){
    const [x,y]=await corner(c)
@@ -50,6 +70,42 @@ async function test(){
    const b=await card(c).boundingBox()
    return [b.x+dx,b.y+28]
   }
+  for(const n of [4,9,12,15]){
+   await sample(6,false,n)
+   for(const width of [320,390,430,1280]){
+    await resize(width,width===320?568:800)
+    await checkHand(1)
+   }
+  }
+  await p.setViewportSize({width:390,height:844})
+  await sample(6,false,12)
+  await group(groups[0])
+  await p.setViewportSize({width:320,height:568})
+  await p.tap('#splitAll')
+  await checkHand(1)
+  await group(groups[0])
+  const bottom=async()=>{
+   const r=await p.locator('#hand').boundingBox()
+   return [r.x+r.width*.7,r.y+r.height-9]
+  }
+  for(const cancel of [true,false]){
+   await p.mouse.move(...await corner('8♠'));await p.mouse.down()
+   await p.waitForTimeout(405)
+   await p.mouse.move(...await bottom())
+   if(cancel)await p.evaluate(()=>window.dispatchEvent(new Event('blur')))
+   await p.mouse.up()
+   await checkHand(cancel?1:2)
+   assert.deepEqual((await order()).sort(),groups.flat().slice(0,12).sort())
+   assert.deepEqual(await p.evaluate(()=>fans),[groups[0]])
+   assert.equal(await p.locator('.ghost,.heldFan,.newRow').count(),0)
+  }
+  await p.reload()
+  await checkHand(2)
+  assert.deepEqual(await p.locator('#hand [data-row="1"]').evaluateAll(bs=>bs.map(b=>b.dataset.card)),groups[0])
+  for(const c of groups[0])await tap(c)
+  await card('7♠').press('Alt+ArrowUp')
+  await checkHand(1)
+  await p.setViewportSize({width:390,height:844})
   await sample(1)
   await group(groups[0])
   const edges=[]
@@ -72,28 +128,33 @@ async function test(){
   assert.deepEqual(await p.evaluate(()=>fans),[['7♠','8♠','Q♥','9♠']],'join the visible raised card')
   await sample(6)
   const hand=groups.flat()
-  assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.offsetTop)).size),1,'one continuous row')
+  await checkHand(1)
   await group(groups[0])
   await push('8♠')
   assert(!await p.isVisible('#confirm'),'unopened player cannot expose a private group')
   assert.equal(await p.locator('#mine .card').count(),0)
-  await drag('8♠',at('Q♥',-6))
+  const separate=async()=>{
+   const r=await p.locator('#hand').boundingBox()
+   return [(await corner('Q♥'))[0],r.y+4]
+  }
+  await drag('8♠',separate)
   assert.deepEqual(await p.evaluate(()=>fans),[['7♠','9♠']])
   assert.deepEqual((await order()).slice(0,3),['7♠','9♠','8♠'])
-  await drag('8♠',at('9♠',8))
+  await drag('8♠',()=>corner('9♠'))
   assert.deepEqual(await p.evaluate(()=>fans),[groups[0]])
   await card('8♠').press('Alt+s')
-  assert.deepEqual(await p.evaluate(()=>fans),[])
+  assert.deepEqual(await p.evaluate(()=>fans),[['7♠','9♠']])
+  await card('8♠').press('Alt+ArrowLeft')
   assert.deepEqual(await order(),hand)
   await card('8♠').press('Alt+ArrowLeft')
   assert.deepEqual((await order()).slice(0,2),['8♠','7♠'])
   assert.equal(await p.evaluate(()=>document.activeElement.dataset.card),'8♠')
   await p.keyboard.press('Alt+ArrowRight')
   await tap('7♠');await tap('8♠')
-  await drag('7♠',at('9♠',8))
+  await drag('7♠',()=>corner('9♠'))
   assert.deepEqual(await p.evaluate(()=>fans),[groups[0]])
   await tap('8♠');await tap('9♠')
-  await drag('8♠',at('Q♥',-6))
+  await drag('8♠',separate)
   assert.deepEqual(await p.evaluate(()=>fans),[['8♠','9♠']])
   assert.deepEqual(await order(),hand)
   await p.reload()
@@ -102,7 +163,7 @@ async function test(){
   const twelve=hand.slice(0,12).reverse()
   await group(twelve)
   for(const width of [320,390,430]){
-   await p.setViewportSize({width,height:width===320?568:844})
+   await resize(width,width===320?568:844)
    for(const c of twelve)await tap(c)
    assert.deepEqual(await p.evaluate(()=>selected),twelve)
    assert.equal(await p.locator('#hand [data-order]').count(),0)
@@ -111,11 +172,7 @@ async function test(){
   }
   await p.reload()
   assert.deepEqual(await p.evaluate(()=>fans[0]),twelve)
-  const rail=await p.locator('#hand').boundingBox()
-  const [x,y]=await corner(twelve[0])
-  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(rail.x+rail.width-6,y)
-  await p.waitForFunction(()=>el('hand').scrollLeft>100)
-  await p.mouse.up()
+  await checkHand(1)
   assert.deepEqual((await order()).sort(),hand.slice().sort())
   assert(!await p.isVisible('#confirm'))
   await sample(4)
@@ -135,16 +192,8 @@ async function test(){
    assert(await p.isVisible('#hint')||await p.isVisible('#win16'),'grouping preserves suggestions or a win')
    for(const [width,height] of [[320,568],[390,844],[430,932],[844,390],[1280,720],[390,844]]){
     await p.setViewportSize({width,height});await p.waitForTimeout(180)
-    const layout=await p.evaluate(()=>{
-     const cs=[...el('hand').querySelectorAll('.card')]
-     const missed=cs.filter(c=>{
-      c.scrollIntoView({block:'nearest',inline:'nearest'})
-      const r=c.getBoundingClientRect()
-      return r.bottom>innerHeight+1||r.width<60||!c.contains(document.elementFromPoint(r.left+10,r.top+14))
-     })
-     return [new Set(cs.map(c=>c.offsetTop)).size,missed.map(c=>c.dataset.card),el('cards').querySelectorAll('.card').length]
-    })
-    assert.deepEqual(layout,[1,[],19],width+'px '+n+' groups '+JSON.stringify(layout))
+    await checkHand(1)
+    assert.equal(await p.locator('#cards .card').count(),19)
     assert.deepEqual(await order(),groups.slice(0,n).flat())
    }
    await push('4♣');assert(!await p.isVisible('#confirm'))

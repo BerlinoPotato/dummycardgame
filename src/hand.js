@@ -15,9 +15,24 @@ function handBlocks(){
  }
  return blocks
 }
+// Positions are local to a hand, keyed by card so removal of a fan leader
+// does not move the remaining cards. X is a fraction of the visible width.
+let positions={},placed=[],metrics={}
+function handRows(){
+ const groups=handBlocks().map(cards=>{
+  const pos=positions[cards[0]]
+  return {cards,row:pos?.row===1?1:0,x:Number.isFinite(pos?.x)&&pos.x>=0&&pos.x<=1?pos.x:undefined}
+ })
+ if(groups.every(g=>g.row))for(const g of groups)g.row=0
+ return groups.sort((a,b)=>a.row-b.row)
+}
+function rememberPositions(groups){
+ positions=Object.fromEntries(groups.flatMap(({cards,row,x})=>cards.map(c=>[c,{row,x}])))
+}
 function normalizeFans(){
  fans=Array.isArray(fans)?fans.filter(Array.isArray):[]
  fans=handBlocks().filter(g=>g.length>1)
+ rememberPositions(handRows())
 }
 function storeBlocks(blocks){
  fans=blocks.filter(g=>g.length>1)
@@ -28,6 +43,7 @@ function storeBlocks(blocks){
 // Read old column anchors once, left to right. Wide fans reserved a row.
 // Ignore stale anchors and retain every unplaced card in hand order.
 function restoreFans(local){
+ positions=local?.positions||{}
  fans=local?.fans
  normalizeFans()
  const cols=local?.docks
@@ -47,26 +63,33 @@ function restoreFans(local){
  for(const {row,block} of wide.sort((a,b)=>a.row-b.row))rows.splice(row,0,[block])
  storeBlocks([...rows.flat(),...pending])
 }
-function placeHand(cards,at,target){
- if(cards.includes(target))return
- const row=handBlocks(),flat=row.flat()
- if(!cards.length||cards.some(c=>!flat.includes(c)))return
- let pos=flat.slice(0,at).filter(c=>!cards.includes(c)).length
- const rest=row.map(g=>g.filter(c=>!cards.includes(c))).filter(g=>g.length)
+function placeHand(cards,{target,after,row,x,at}){
+ if(!cards.length||cards.includes(target)||new Set(cards).size!==cards.length)return
+ const groups=handRows(),all=groups.flatMap(g=>g.cards)
+ if(cards.some(c=>!all.includes(c)))return
+ for(const g of groups)g.cards=g.cards.filter(c=>!cards.includes(c))
  if(target){
-  const group=rest.find(g=>g.includes(target))
-  group.splice(group.indexOf(target)+Number(pos>rest.flat().indexOf(target)),0,...cards)
+  const g=groups.find(g=>g.cards.includes(target))
+  if(!g)return
+  g.cards.splice(g.cards.indexOf(target)+Number(after),0,...cards)
  }else{
-  let i=0
-  while(i<rest.length&&pos>=rest[i].length)pos-=rest[i++].length
-  if(pos)rest.splice(i,1,rest[i].slice(0,pos),cards,rest[i].slice(pos))
-  else rest.splice(i,0,cards)
+  const next=placed.find(p=>p.row===row&&(p.left+p.right)/2>x&&p.cards.some(c=>!cards.includes(c)))?.cards[0]
+  const i=groups.findIndex(g=>g.cards.includes(next))
+  groups.splice(at??(i<0?groups.length:i),0,{cards,row,x:x/metrics.w})
  }
- storeBlocks(rest)
+ const remaining=groups.filter(g=>g.cards.length).sort((a,b)=>a.row-b.row)
+ rememberPositions(remaining)
+ storeBlocks(remaining.map(g=>g.cards))
  cue(target?'insert':cards.length>1?'group':'split')
  clear();persist();render()
- const b=el('hand').querySelector('[data-card="'+cards[0]+'"]')
- b?.focus({preventScroll:true});b?.scrollIntoView({block:'nearest',inline:'nearest'})
+ el('hand').querySelector('[data-card="'+cards[0]+'"]')?.focus({preventScroll:true})
+}
+function separateCards(cards){
+ const p=placed.find(p=>p.cards.includes(cards[0]))
+ if(p){
+  const split=cards.length===1
+  placeHand(cards,{row:p.row,x:split?p.right+1:p.left,at:placed.indexOf(p)+Number(split)})
+ }
 }
 function handControls(){
  if(state.phase==='end'||pick>=0||choice)return
@@ -84,8 +107,7 @@ function handControls(){
  const group=fanOf(cards[0]),split=group&&cards.length===1
  if(!split&&cards.length<2)return
  button(split?t('Split','แยก'):t('Group','จัดกลุ่ม'),()=>{
-  const row=handBlocks().flat()
-  placeHand(cards,row.findIndex(c=>cards.includes(c)))
+  separateCards(cards)
  },bar).id='groupHand'
  const move=split&&human()&&fanMove(group)
  if(move){
@@ -108,50 +130,99 @@ function fanGhost(a){
 function handDrop(a,x,y){
  const h=el('hand'),r=h.getBoundingClientRect()
  if(!a.hand||a.side||x<r.left||x>r.right||y<r.top||y>r.bottom)return
- const nodes=[...h.children],left=x-r.left+h.scrollLeft
- // A raised card can be visible above the next card's horizontal slot.
- const target=document.elementFromPoint(x,y)?.closest('#hand button')
- const i=target?nodes.indexOf(target):nodes.findLastIndex(b=>b.offsetLeft<=left)
- if(i<0)return {at:0}
- const b=nodes[i],next=nodes[i+1]
- const span=next?Math.min(b.offsetWidth,next.offsetLeft-b.offsetLeft):b.offsetWidth
- return {at:i+Number(left-b.offsetLeft>span/2),target}
+ const xx=x-r.left,yy=y-r.top
+ let row=metrics.rows===1?Number(yy>r.height-30):Number(yy>metrics.step+14)
+ let target=document.elementFromPoint(x,y)?.closest('#hand button')
+ if(metrics.rows===1&&row===1)target=null
+ if(!target&&metrics.rows===2&&yy>metrics.step)row=1
+ if(target)row=Number(target.dataset.row)
+
+ // Compare against the exposed index, not the lower tip of a rotated card.
+ const next=target?.nextElementSibling
+ const start=b=>parseFloat(b.style.left)+Math.sin(parseFloat(b.style.rotate)*Math.PI/180)*metrics.height*.79
+ const span=target&&next?.dataset.row===target.dataset.row?start(next)-start(target):metrics.size
+ const after=target&&xx>start(target)+Math.min(metrics.size,Math.max(24,span))*.5
+ return {row,x:xx,target:target?.dataset.card,after}
 }
+
 function markHandDrop(a,x,y){
- cancelAnimationFrame(a.scroll)
  const slot=handDrop(a,x,y)
  if(!slot)return false
- const hand=el('hand'),r=hand.getBoundingClientRect()
- if(slot.target)slot.target.classList.add('target')
- else hand.children[slot.at]?.classList.add('shift')
- const step=x<r.left+26?-9:x>r.right-26?9:0
- if(step)a.scroll=requestAnimationFrame(()=>{
-  if(drag!==a||!a.b.isConnected)return
-  const prev=hand.scrollLeft
-  hand.scrollLeft+=step
-  if(prev!==hand.scrollLeft){unmark();markHandDrop(a,x,y)}
- })
+ const h=el('hand')
+ if(metrics.rows===1&&slot.row===1)h.classList.add('newRow')
+ if(slot.target)h.querySelector('[data-card="'+slot.target+'"]').classList.add('target')
  return true
 }
 document.addEventListener('keydown',e=>{
  const b=e.target.closest('#hand button')
- if(!b||!e.altKey||!['ArrowLeft','ArrowRight','s','S'].includes(e.key))return
+ if(!b||!e.altKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','s','S'].includes(e.key))return
  e.preventDefault()
- const c=b.dataset.card,hand=handBlocks().flat(),i=hand.indexOf(c)
- if((e.key==='ArrowLeft'&&i===0)||(e.key==='ArrowRight'&&i===hand.length-1))return
- placeHand([c],i+(e.key==='ArrowRight'?2:e.key==='ArrowLeft'?-1:0))
+ const c=b.dataset.card,p=placed.find(g=>g.cards.includes(c))
+ if(!p)return
+ const cards=selected.includes(c)&&selected.length>1?selected:[c]
+ if(e.key.toLowerCase()==='s')return separateCards(cards)
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+  const row=Number(e.key==='ArrowDown')
+  if(row!==p.row)placeHand(cards,{row,x:(p.left+p.right)/2})
+  return
+ }
+ const list=placed.filter(g=>g.row===p.row).flatMap(g=>g.cards)
+ const after=e.key==='ArrowRight',dir=after?1:-1
+ let i=list.indexOf(c)
+ while(cards.includes(list[i]))i+=dir
+ if(list[i])placeHand(cards,{target:list[i],after})
 })
 function layoutFans(h){
  const active=state.phase!=='end'&&!!h.querySelector('button')
  h.classList.toggle('grouped',active)
- if(!active)return false
+ if(!active){h.style.height='';return false}
  h.style.gridTemplateColumns=''
- const size=phone.matches?Math.min(96,innerHeight*96/770):Math.min(110,innerHeight*.167)
- h.style.setProperty('--face',Math.max(60,size)+'px')
- for(const b of h.children){
-  const group=fanOf(b.dataset.card)
-  b.classList.toggle('joined',!!group&&group[0]!==b.dataset.card)
-  b.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+S')
+ const groupsView=handRows()
+ const w=h.clientWidth,rows=groupsView.some(g=>g.row)?2:1
+ const max=rows===2?Math.min(86,innerHeight*.095):Math.min(101,innerHeight*.119)
+ const fit=[0,1].map(r=>{
+  const list=groupsView.filter(g=>g.row===r),n=list.flatMap(g=>g.cards).length
+  return n?(w-20)/(1+.315*(n-1)+.135*(list.length-1)):max
+ })
+ const size=Math.floor(Math.min(max,w*.255,...fit))
+ const height=Math.ceil(size*1.40),step=height*.73,strip=rows===1?29:7
+ h.style.setProperty('--face',size+'px')
+ h.style.height=Math.ceil(height+29+(rows-1)*step+strip)+'px'
+ metrics={rows,height,step,w,size}
+ placed=[]
+ for(let row=0;row<rows;row++){
+  const list=groupsView.filter(g=>g.row===row)
+  const units=list.reduce((n,g)=>n+g.cards.length-1,0)
+  const margin=10,count=list.length-1
+  const room=w-2*margin-size
+  const pitch=Math.min(size*.42,(room-count*size*.135)/Math.max(1,units+count))
+  const between=count?Math.min(size+14,(room-pitch*units)/count):size
+  const gap=between-size
+  const width=g=>size+pitch*(g.cards.length-1)
+  const total=list.reduce((n,g)=>n+width(g),0)+gap*(list.length-1)
+  let cursor=margin,origin=Math.max(margin,(w-total)/2)
+  const items=list.map(g=>{
+   const length=width(g)
+   const x=Math.max(cursor,g.x==null?origin:g.x*w-length/2)
+   cursor=x+length+gap;origin+=length+gap
+   return {g,x,length}
+  })
+  let bound=Math.max(w-margin,total+margin)
+  for(const p of items.slice().reverse()){p.x=Math.min(p.x,bound-p.length);bound=p.x-gap}
+  for(const {g,x,length} of items){
+   const n=g.cards.length,arc=Math.min(10,32/Math.max(1,n-1))
+   placed.push({row,left:x,right:x+length,cards:g.cards})
+   g.cards.forEach((c,i)=>{
+    const b=h.querySelector('[data-card="'+c+'"]');if(!b)return
+    const loose=units===0&&list.length>1
+    const k=i-(n-1)/2,a=loose?(list.indexOf(g)/(list.length-1)-.5)*28:k*arc,rad=a*Math.PI/180
+    const left=x+i*pitch-Math.sin(rad)*height*.79
+    const top=18+row*step+(loose?a*a*.055:Math.abs(a)*.28+(gap<0&&list.indexOf(g)%2?7:0))
+    b.dataset.row=row
+    Object.assign(b.style,{width:size+'px',left:left+'px',top:top+'px',rotate:a+'deg',zIndex:1+row*100+state.hands[0].indexOf(c)})
+    b.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowDown Alt+ArrowUp Alt+S')
+   })
+  }
  }
  return true
 }
