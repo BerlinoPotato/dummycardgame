@@ -211,10 +211,12 @@ function offerPair(){
 el('room').addEventListener('close',offerPair)
 function showPair(){
  el('shownPair')?.remove()
- const shown=R.view(state,0).revealed
+ const {revealed:shown,pairExpired}=R.view(state,0)
  if(!shown)return
  const tag=document.createElement('div')
  tag.id='shownPair'
+ // Keep the pile at the same height after the reminder disappears.
+ if(pairExpired)tag.style.visibility='hidden'
  tag.innerHTML='<span>'+name(shown.seat)+t(' showed',' โชว์')+'</span>'+face('Q♠',false)+face('2♣',false)
  el('cards').parentElement.prepend(tag)
 }

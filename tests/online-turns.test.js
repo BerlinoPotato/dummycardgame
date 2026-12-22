@@ -169,6 +169,19 @@ for(const count of [3,4])test(count+' seats expose only the pair and preserve ex
  assert.deepEqual(applyCommand(saved,1,cmd,0),result)
  assert.throws(()=>play(saved,1,'reveal'),/illegal/)
  play(saved,1,'draw')
+ for(let j=0;j<count;j++){
+  const i=saved.state.seat
+  if(j)play(saved,i,'draw')
+  assert.ok(!viewFor(saved,0).pairExpired)
+  play(saved,i,'discard',0,{card:saved.state.hands[i].at(-1)})
+ }
+ assert.equal(viewFor(saved,0).pairExpired,true)
+ const again=openStore(file)
+ again.save(saved)
+ const resumed=again.load(saved.id)
+ again.close()
+ assert.equal(viewFor(resumed,1).pairExpired,true)
+ assert.deepEqual(viewFor(resumed,0).revealed,{seat:1,cards:['2♣','Q♠']})
  assert.equal(R.scoring.receipt(saved.state).transfers.filter(e=>e.kind==='reveal').length,count-1)
 })
 test('restart, transfer after draw and retry WIN return one private balanced settlement',t=>{

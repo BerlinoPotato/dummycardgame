@@ -46,12 +46,16 @@ const Rules=(()=>{
  function view(s,i){
   const shared=scoring.isShared(s.prices),shown=shared&&s.events.find(e=>e.kind==='reveal')
   const revealed=shown?{seat:shown.to,cards:shown.cards}:s.revealed??null
+  // A reveal records the upcoming pick. The final opponent still plays after drawing.
+  const completed=s.turn-(s.phase==='play'?1:0)
+  const pairExpired=shown?completed>=shown.turn-1+s.hands.length:s.pairExpired
   const canReveal=shared&&!revealed&&i===s.seat&&s.phase==='pick'&&s.turn<s.hands.length&&
    s.hands[i].includes('2♣')&&s.hands[i].includes('Q♠')
   const prev=s.lastDiscard
   return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
     ...(s.order?{order:s.order}:{}),
     ...(shared?{head:s.head,prices:s.prices,revealed,canReveal}:{}),
+    ...(pairExpired?{pairExpired:true}:{}),
     ...(shared&&s.spetoPickups?{spetoPickups:s.spetoPickups}:{}),
     ...(shared&&prev&&prev.card===s.discard.at(-1)?{lastDiscard:{i:prev.i,card:prev.card}}:{}),
     discard:s.discard,remaining:s.stock.length,phase:i===s.seat?s.phase:'wait'})

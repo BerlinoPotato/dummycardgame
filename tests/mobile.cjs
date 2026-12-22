@@ -253,6 +253,21 @@ async function test(){
   assert(!await p.isVisible('#reveal'))
   await p.reload();assert(await p.isVisible('#shownPair'))
   assert.deepEqual(await p.locator('#shownPair .card').evaluateAll(cs=>cs.map(c=>c.ariaLabel)),['Q♠','2♣'])
+  const original=await p.evaluate(()=>{
+   const saved=structuredClone(state)
+   for(let j=0;j<4;j++){
+    const card=state.stock.at(-1)
+    state=R.apply(state,{type:'draw'})
+    if(j===3){render();if(!el('shownPair')?.offsetWidth)throw Error('early expiry')}
+    state=R.apply(state,{type:'discard',card})
+   }
+   persist();render();return saved
+  })
+  assert(!await p.isVisible('#shownPair'),'hide at the next pick')
+  await p.reload()
+  assert(!await p.isVisible('#shownPair'))
+  assert(!await p.isVisible('#reveal'))
+  await p.evaluate(s=>{state=s;persist();render()},original)
   await p.setViewportSize({width:667,height:375})
   await p.waitForFunction(()=>!phone.matches&&el('expandPile').closest('nav')!==null)
   assert(await p.evaluate(()=>{

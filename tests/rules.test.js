@@ -33,6 +33,26 @@ for(const n of [3,4])test(n+' seats can show the dealt pair once before their ow
  a.deepEqual(score(shown),score(next))
  a.deepEqual(scoring.receipt(shown).net,n===3?[100,-50,-50]:[150,-50,-50,-50])
  a.throws(()=>apply(shown,show),/Illegal/)
+ for(const order of [undefined,[0,...Array.from({length:n-1},(_,i)=>n-1-i)]]){
+  const first=structuredClone(start)
+  first.order=order
+  const holder=require('../src/rules').offset(first,first.dealer)
+  ;[first.hands[holder],first.hands[0]]=[first.hands[0],first.hands[holder]]
+  let lap=apply(pass(first),show)
+  const revealSeat=lap.seat
+  for(let j=0;j<n;j++){
+   a.ok(!view(lap,0).pairExpired)
+   const card=lap.stock.at(-1)
+   lap=apply(lap,{type:'draw'})
+   a.ok(!view(lap,0).pairExpired,'visible through the last draw')
+   lap=apply(lap,{type:'discard',card})
+  }
+  a.equal(lap.seat,revealSeat)
+  a.equal(view(lap,0).pairExpired,true,'expires before the next draw')
+  a.equal(view(lap,revealSeat).canReveal,false)
+  a.equal(view(apply(lap,{type:'draw'}),0).pairExpired,true)
+  a.equal(scoring.receipt(lap).transfers.filter(x=>x.kind==='reveal').length,n-1)
+ }
  a.throws(()=>apply(apply(next,{type:'draw'}),show),/Illegal/)
  let late=next
  for(let i=0;i<n;i++)late=pass(late)

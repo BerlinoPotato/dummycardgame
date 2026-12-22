@@ -416,6 +416,12 @@ async function test(){
     assert.equal(await p.locator('#shownPair .card').count(),2)
     assert.equal(await p.evaluate(()=>state.revealed.seat),2-i)
     assert.match(await p.innerText('#shownPair'),/Mint/)
+    assert(await p.evaluate(()=>{
+     state.pairExpired=true;showPair()
+     const hidden=!el('shownPair')||getComputedStyle(el('shownPair')).visibility==='hidden'
+     delete state.pairExpired;showPair()
+     return hidden
+    }),'projected expiry hides only the reminder')
    }
   }
   await checkSolo(g,before)
