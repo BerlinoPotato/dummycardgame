@@ -1,5 +1,6 @@
 const {randomInt}=require('node:crypto')
 const R=require('../src/rules')
+const Replay=require('../src/replay')
 const choose=require('../src/bots')
 const {RoomError}=require('./store')
 
@@ -27,6 +28,8 @@ function start(room,now){
  }
  room.state=R.deal(shuffle(),room.state,room.draws.at(-1).leaders[0],room.prices,n,room.randomSeats,randomInt)
  if(room.pointsPay===true)room.state.pointsPay=true
+ room.sounds=[['deal',1]]
+ delete room.recording
  room.covered=room.seats.map(()=>false)
  room.locked=true
  room.awaitingReady=false
@@ -48,6 +51,7 @@ function viewFor(room,me,now=Date.now()){
  const {phase,round,dealer,first,head,turn,totals}=room.state
  const {draws,receipts,covered}=room
  return {...R.view(room.state,me),phase,round,dealer,first,head,turn,
+  replay:Replay.project(room.latestReplay,me),sounds:structuredClone(room.sounds||[]),
   bills:R.scoring.bills(room.state),headBonus:R.scoring.bonus(room.state,me),wasDark:me===room.state.seat&&phase==='play'&&room.state.wasDark,
   ...structuredClone({totals,draws,receipts,covered}),...status(room,now)}
 }
@@ -64,6 +68,7 @@ function move(room,action,now){
   if(e.message==='Illegal move')throw new RoomError('illegal')
   throw e
  }
+ ;(room.sounds??=[]).push(...Replay.record(room,room.state,action,next))
  room.state=next
  room.nextBot=now+700
  if(next.phase==='end'){

@@ -198,6 +198,8 @@ const Lobby=(()=>{
   const host=r.me===0,waiting=!g||r.awaitingReady
   if(g){
    action('roomSound',el('sound').getAttribute('aria-label'),()=>{el('sound').click();home()})
+   soundButton(box())
+   replayButton(box())
    if(g.decision&&host)for(const [type,label] of [['wait',t('Wait','รอ')],['pause',t('Pause','พัก')],['robot',t('Use robot','ใช้หุ่นยนต์')]])action(type,label,()=>Room.game({type}))
    else if(g.paused&&host)action('resume',t('Resume','เล่นต่อ'),()=>Room.game({type:'resume'}))
    if(r.awaitingReady)settlement(r,g.receipts.at(-1))

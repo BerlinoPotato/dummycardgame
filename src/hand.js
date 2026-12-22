@@ -16,7 +16,7 @@ function handControls(){
  function refresh(){clear();persist();render()}
  if(!selected.length){
   if(fans.length){
-   const b=button('↔',()=>{fans=[];refresh()},bar)
+   const b=button('↔',()=>{fans=[];cue('split');refresh()},bar)
    b.id='splitAll';b.setAttribute('aria-label',t('Split all','แยกกลุ่มทั้งหมด'))
   }
   return
@@ -33,7 +33,7 @@ function handControls(){
    rest.splice(i,0,...cards);state.hands[0]=rest
    fans.push(cards)
   }
-  refresh()
+  cue(split?'split':'group');refresh()
  },bar).id='groupHand'
  const move=split&&human()&&fanMove(group)
  if(move){
@@ -151,7 +151,7 @@ function dockGroup(b,x,y){
   const level=targetWide||moving.nodes.length>3?i:Number(a.nodes[0].dataset.row)
   return [{card,row:level}]
  }))
- clear();persist();render()
+ cue('insert');clear();persist();render()
  el('hand').querySelector('[data-card="'+b.dataset.card+'"]')?.focus({preventScroll:true})
 }
 document.addEventListener('keydown',e=>{

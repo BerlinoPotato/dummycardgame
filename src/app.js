@@ -29,7 +29,7 @@ function persist(){
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
  if(Room.active)return Room.save()
  if(aliases.some(Boolean)||data.aliases)data.aliases=aliases
- data.state=state;data.side={aside,bundles,link,pairPassed,fans,docks};data.sound=sound
+ data.state=state;data.side={aside,bundles,link,pairPassed,fans,docks};data.sound=sound;data.voices=voices
  saved=Session.save(store,data)
 }
 function clear(){
@@ -290,14 +290,13 @@ function commitMove(action){
  const held=selected
  if(i)botLine=describe(i,a)
  state=R.apply(base,action);clear()
- if(action.type==='turn'&&action.moves.length>1)cue('meld',action.moves.slice(0,-1).reduce((n,m)=>n+(m.cards?.length||1),0))
+ for(const [type,n] of Replay.record(data,base,action,state))cue(type,n)
  if(i&&state.phase!=='end')selected=held
  for(const c of [...aside])if(!state.hands[0].includes(c))forget(c)
  if(i)notice=name(i)+verb[a.type]+card
  persist();render()
  announceBills(R.scoring.bills(base),R.scoring.bills(state),name)
- if(a.type==='reveal'){cue('open');schedule();return}
- if(a.type!=='knock')cue(a.type,a.cards?.length)
+ if(a.type==='reveal'){schedule();return}
  if(!i&&a.type==='take'&&!phone.matches)openBuilder()
  if(!i){
   const newGroup=document.querySelector('[data-seat="0"][data-group="'+(a.type==='add'?a.index:state.groups.length-1)+'"]')
@@ -378,6 +377,8 @@ el('menu').onclick=()=>{
  d.onclose=()=>{d.replaceChildren();schedule()}
  Room.entry(d.querySelector('.buttons'))
  button(t('Names','ชื่อผู้เล่น'),()=>{d.close();editNames()},d.querySelector('.buttons')).id='editNames'
+ soundButton(d.querySelector('.buttons'))
+ replayButton(d.querySelector('.buttons'))
  el('restart').onclick=()=>{
   el('restart').textContent=state.prices?t('Archive and restart?','เก็บประวัติแล้วเริ่มใหม่?'):t('Replace saved match?','แทนที่เกมที่บันทึกไว้?')
   el('restart').onclick=()=>{d.close();begin(null)}
@@ -470,30 +471,19 @@ function drop(e){
  }
 }
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])main.addEventListener(ev,drop)
-let sound=data.sound!==false,ctx
+let sound=data.sound!==false,ctx,voices=soundChoices(data.voices)
 function unlock(){
  if(!sound)return
- try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch{}
+ try{
+  ctx??=new (window.AudioContext||window.webkitAudioContext)()
+  if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{})
+ }catch{}
 }
 document.addEventListener('pointerdown',unlock,{capture:true})
 document.addEventListener('keydown',unlock,{capture:true})
 function cue(type,count){
  if(!sound||!ctx)return
- if(melodies[type])return melody(type)
- if(['deal','draw','take','meld'].includes(type))return paper(type,count)
- const spec={discard:[550,130,.12],add:[930,1440,.14],knock:[870,1660,.35],insert:[380,210,.075],select:[620,470,.048],keep:[610,890,.12],zoom:[530,710,.09]}
- const [lo,hi,len]=spec[type]||spec.select
- const time=ctx.currentTime,gain=ctx.createGain(),osc=ctx.createOscillator()
- gain.gain.setValueAtTime(.0001,time);gain.gain.exponentialRampToValueAtTime(.055,time+.009);gain.gain.exponentialRampToValueAtTime(.0001,time+len)
- osc.type='triangle';osc.frequency.setValueAtTime(lo,time);osc.frequency.exponentialRampToValueAtTime(hi,time+len)
- osc.connect(gain);gain.connect(ctx.destination);osc.start(time);osc.stop(time+len)
- if(['discard','insert'].includes(type)){
-  const buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*len),ctx.sampleRate),arr=buf.getChannelData(0)
-  for(let i=0;i<arr.length;i++)arr[i]=(Math.random()-.5)*1.5
-  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
-  src.buffer=buf;filter.type='bandpass';filter.frequency.value=hi*2
-  src.connect(filter);filter.connect(gain);src.start(time)
- }
+ try{playSound(type,count)}catch{} // Audio support is optional.
 }
 function flyCard(c,from,to){
  if(!from||!to||matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -586,7 +576,11 @@ function decorate(){
 }
 el('scroll').oninput=e=>el('hand').scrollLeft=+e.target.value
 el('hand').onscroll=()=>el('scroll').value=el('hand').scrollLeft
-el('sound').onclick=()=>{sound=!sound;persist();unlock();cue('select');render()}
+el('sound').onclick=()=>{
+ sound=!sound
+ if(!sound&&ctx){try{ctx.close().catch(()=>{})}catch{}ctx=null}
+ persist();unlock();cue('open');render()
+}
 window.addEventListener('resize',resizeBar)
 function slot(x,c,y){
  if(phone.matches){
@@ -982,7 +976,8 @@ async function beginDeal(){
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches
  lastSeat=instant?-1:state.seat
  persist();render()
- if(instant){cue('deal');schedule();return}
+ cue('deal')
+ if(instant){schedule();return}
  const id=++dealRun,targets=[...document.querySelectorAll('#hand .card')]
  const racks=[targets,...[0,1,2].map(i=>[...el('seat'+i).querySelectorAll('.fan img')])]
  main.inert=true;el('skipDeal').hidden=false;el('skipDeal').textContent=t('Skip','ข้าม')
@@ -1006,7 +1001,6 @@ async function beginDeal(){
  f.className='air';f.dataset.seat=i
  Object.assign(f.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',transformOrigin:'top left'})
  document.body.append(f)
- cue('deal')
  const anim=f.animate([{transform:'translate(0,0)'},{transform:'translate('+(z.left-a.left)+'px,'+(z.top-a.top)+'px) scale('+z.width/a.width+')'}],{duration:225,easing:'ease-out'})
  await anim.finished;f.remove()
  if(id!==dealRun)return

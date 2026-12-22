@@ -29,7 +29,8 @@ const Room=(()=>{
   active=true
   document.body.classList.add('together')
   data.locale=read('locale')||data.locale
-  sound=read('sound')??sound
+  sound=read('sound')!==false
+  voices=soundChoices(read('voices'))
   const token=location.hash.startsWith('#invite=')?location.hash.slice(8):null
   history.replaceState(null,'','#together')
   if(token)Lobby.preview({token})
@@ -41,7 +42,7 @@ const Room=(()=>{
  }
  const key=()=>[current.id,current.me,current.game.round].join('.')
  function save(){
-  write('locale',data.locale);write('sound',sound)
+  write('locale',data.locale);write('sound',sound);write('voices',voices)
   if(current?.game)saved=write(key(),{order:state.hands[0],aside,bundles,link,pairPassed,fans,docks})
  }
  function project(r){
@@ -135,6 +136,7 @@ const Room=(()=>{
    ['paused','decision','actingRobot','deadline'].some(k=>v?.[k]!==old?.[k])
   offline=false
   current=r
+  if(prev&&(prev.id!==r?.id||prev.me!==r.me))el('playback')?.close()
   if(!changed){
    if(v?.away.some((away,i)=>away!==old.away[i]))Lobby.refreshPresence(v)
    status();return
@@ -155,6 +157,9 @@ const Room=(()=>{
   }
   if(!old||old.round!==v.round||r.id!==prev.id)clearBills()
   else announceBills(old.bills||[],v.bills||[],i=>r.seats[i].name)
+  if(prev?.id===r.id&&prev.me===r.me&&!reconnecting){
+   for(const [type,n] of Replay.newSounds(old,v))cue(type,n)
+  }
   project(r)
   if(el('roomError'))el('roomError').textContent=''
   main.style.visibility=''

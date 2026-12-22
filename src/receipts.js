@@ -237,7 +237,10 @@ function receipt(d,r,names,back,seat=r.winners[0]){
  if(back)button(t('Back','กลับ'),back,controls)
  else{
   setupReceiptActions(d,controls)
-  if(d===el('results'))addTableButton(d,d.querySelector('h2'))
+  if(d===el('results')){
+   addTableButton(d,d.querySelector('h2'))
+   replayButton(d.querySelector('h2'))
+  }
   button(t('History','ประวัติ'),()=>tableHistory(d,()=>tableResults()),controls).id='history'
   button(t('Next hand','ตาถัดไป'),()=>{d.close();d.replaceChildren();begin(state)},controls,'primary').id='next'
  }
@@ -247,5 +250,5 @@ function tableResults(){
  const d=el('results')
  d.className='sheet';d.oncancel=e=>e.preventDefault()
  receipt(d,data.history[state.round-1]||R.scoring.receipt(state),tableSeats.map(name))
- if(!d.open){d.showModal();cue(state.winningPickup?'oops':'victory')}
+ if(!d.open)d.showModal()
 }

@@ -13,6 +13,8 @@ const Session=(R=>{
   state.pointsPay=true
   const archives=data.archives||[]
   if(data.version===2&&data.history.length)archives.push({names:[...names],prices:data.state.prices,randomSeats:data.state.randomSeats===true,history:data.history})
+  delete data.recording
+  delete data.latestReplay
   Object.assign(data,{version:2,state,history:[],archives,side:{aside:[],bundles:[],link:{}}})
  }
  function save(storage,data){
