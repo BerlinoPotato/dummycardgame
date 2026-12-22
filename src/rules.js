@@ -59,7 +59,9 @@ const Rules=(()=>{
   if(rank(first)===rank(last))return rank(card)===rank(first)
   return card.at(-1)===first.at(-1)&&(rank(card)===rank(first)-1||rank(card)===rank(last)+1)
  }
- function legal(v){
+ const opened=v=>v.groups.some(g=>g.owners.includes(v.seat))
+ function legal(v){return options(v,false)}
+ function options(v,finishing){
   const h=v.hand,out=[]
   if(v.phase==='pick'){
    if(v.remaining)out.push({type:'draw'})
@@ -71,8 +73,8 @@ const Rules=(()=>{
    })
   }else if(v.phase==='play'){
    if(h.length===1)return [{type:'knock'}]
-   for(const cards of groups(h))if(cards.length<h.length)out.push({type:'meld',cards})
-   if(v.groups.some(g=>g.owners.includes(v.seat))){
+   if(finishing||opened(v))for(const cards of groups(h))if(cards.length<h.length)out.push({type:'meld',cards})
+   if(opened(v)){
     v.groups.forEach(({cards},index)=>{
      for(const card of h)if(fits(cards,card))out.push({type:'add',card,index})
     })
@@ -111,7 +113,21 @@ const Rules=(()=>{
  const score=s=>s.prices?scoring.score(s):played(s).map((n,i)=>n-sum(s.hands[i])+(s.winner===i?50:0))
  const players=s=>s.totals.flatMap((n,i)=>n===Math.max(...s.totals)?[i]:[])
  function apply(input,action){
-  const a=legal(view(input,input.seat)).find(x=>JSON.stringify(x)===JSON.stringify(action))
+  return action?.type==='turn'?applyTurn(input,action.moves):step(input,action,false)
+ }
+ function applyTurn(input,moves){
+  if(!Array.isArray(moves)||!moves.length||moves.length>52)throw Error('Illegal move')
+  const finishing=moves.at(-1)?.type==='knock'
+  let next=input
+  for(const [i,a] of moves.entries()){
+   const final=a?.type==='discard'||a?.type==='knock'
+   if(a?.type==='draw'||final!==(i===moves.length-1))throw Error('Illegal move')
+   next=step(next,a,finishing)
+  }
+  return next
+ }
+ function step(input,action,finishing){
+  const a=options(view(input,input.seat),finishing).find(x=>JSON.stringify(x)===JSON.stringify(action))
   if(!a)throw Error('Illegal move')
   const s=structuredClone(input),i=s.seat,h=s.hands[i]
   if(s.prices)scoring.record(s,a)
@@ -158,6 +174,6 @@ const Rules=(()=>{
   }
   return s
  }
- return {deck,deal,rank,leaders,groups,view,legal,fits,privateLinks,apply,score,played,players,points,sum,scoring}
+ return {deck,deal,rank,leaders,groups,view,legal,fits,privateLinks,opened,apply,applyTurn,score,played,players,points,sum,scoring}
 })()
 if(typeof module!=='undefined')module.exports=Rules

@@ -2,13 +2,14 @@ const choose=((R)=>{
  const triples=R.groups(R.deck).filter(g=>g.length===3)
  const matches=new Map(R.deck.map(c=>[c,triples.filter(g=>g.includes(c))]))
  const next=v=>(v.seat+1)%v.counts.length
- function finish(v){
+ function rankedFinishes(v){
   const plans=(typeof module==='undefined'?finishPlans:require('./finish'))(v)
   // Every other card becomes public, so minimize the award left face down.
   const missed=({card})=>(v.head===card?v.prices.publicHead:0)+(R.scoring.special(card)?v.prices.publicSpeto:0)
   if(v.prices)plans.sort((a,b)=>missed(a)-missed(b))
-  return plans[0]
+  return plans
  }
+ const finish=v=>rankedFinishes(v)[0]
 
  function risks(v,card){
   const unavailable=new Set([...v.hand,...v.groups.flatMap(g=>g.cards)])
@@ -125,7 +126,7 @@ const choose=((R)=>{
   if(legal.length<=1)return legal[0]
   if(v.phase==='play'){
    const plan=finish(v)
-   if(plan)return plan.steps[0]
+   if(plan)return R.opened(v)?plan.steps[0]:{type:'turn',moves:[...plan.steps,{type:'knock'}]}
   }
   if(v.canReveal&&pairAdvice(v,legal).show)return legal.find(m=>m.type==='reveal')
   let best=v.phase==='pick'?{score:0,move:legal[0]}:discard(v)
@@ -139,6 +140,7 @@ const choose=((R)=>{
   }
   return best.move
  }
+ choose.rankedFinishes=rankedFinishes
  choose.risks=risks
  choose.pairAdvice=pairAdvice
  return choose

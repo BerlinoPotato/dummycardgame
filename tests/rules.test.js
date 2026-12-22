@@ -73,20 +73,21 @@ test('claim with at least one held card and newer discards, choose among groups'
  s=go(s,'take');a.ok(s.hands[0].includes('9♥'));a.equal(s.discard.length,0)
 })
 test('only valid groups with a discard reserved',()=>{
+ const open=hand=>({...state(hand,[],'play'),groups:[{cards:['6♦','7♦','8♦'],owners:[0,0,0],opener:0}]})
  for(const h of [['A♥','2♥','3♥','J♠'],['4♥','5♥','6♣','7♥'],['Q♥','K♥','A♥']])
- a.ok(!moves(state(h,[],'play')).some(x=>x.type==='meld'))
- a.ok(go(state(['Q♥','K♥','A♥','2♠'],[],'play'),'meld'))
+ a.ok(!moves(open(h)).some(x=>x.type==='meld'))
+ a.ok(go(open(['Q♥','K♥','A♥','2♠']),'meld'))
 })
 test('layoffs credit contributor after opening',()=>{
- let s=state(['8♥','9♣','4♠','4♥','4♦','4♣','2♦'],[],'play')
+ let s=state(['8♥','9♣','4♠','4♥','4♦','2♦'],['4♣'])
  s.groups=[{cards:['5♥','6♥','7♥'],owners:[1,1,1]},{cards:['9♠','9♥','9♦'],owners:[2,2,2]}]
- a.ok(!moves(s).some(x=>x.type==='add'))
- s=go(s,'meld',x=>x.cards.length===4);s=go(go(s,'add'),'add')
+ a.ok(!moves({...s,phase:'play'}).some(x=>x.type==='add'))
+ s=go(s,'take',x=>x.cards.length===4);s=go(go(s,'add'),'add')
  a.deepEqual(score(s),[25,15,15,0])
 })
 test('opening seat survives three additions to low end',()=>{
- let s=state(['5♥','6♥','7♥','2♣'],[],'play')
- s=go(s,'meld');s.seat=1;s.hands[1]=['2♥','3♥','4♥','J♣']
+ let s=state(['5♥','6♥','2♣'],['7♥'])
+ s=go(s,'take');s.seat=1;s.hands[1]=['2♥','3♥','4♥','J♣']
  s.groups.push({cards:['9♠','9♥','9♦'],owners:[1,1,1],opener:1})
  for(let i=0;i<3;i++)s=go(s,'add')
  a.equal(s.groups[0].opener,0)

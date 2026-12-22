@@ -3,8 +3,8 @@
 function finishPlans(view){
  if(view.phase!=='play'||!view.hand.length)return []
  const rules=typeof module==='undefined'?Rules:require('./rules')
- const {hand,groups,seat}=view
- const opened=groups.some(g=>g.owners.includes(seat))
+ const {hand,groups}=view
+ const opened=rules.opened(view)
  const options=rules.groups(hand).map(cards=>({cards,steps:[{type:'meld',cards}],opens:true}))
  // A link using a bridge must include all intervening cards, nearest first.
  // Extensions of new groups are already covered by the longer meld options.

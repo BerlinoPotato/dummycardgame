@@ -141,6 +141,7 @@ function render(){
  let line=notice||(!live?name(s.seat)+t(' is playing',' กำลังเล่น'):draw?t('Draw or choose a discard.','จั่วหรือเก็บไพ่'):t('Play a group or discard one card.','เกิดหรือทิ้งไพ่หนึ่งใบ'))
  if(live&&pick>=0)line=(choice?t('Take ','เก็บ '):t('Choose a group · ','เลือกชุด · '))+s.discard.slice(pick).join(' ')
  else if(live&&a?.type==='knock')line=t('Discard face down to WIN.','คว่ำไพ่ใบสุดท้ายเพื่อ WIN')
+ else if(live&&!draw&&!R.opened(R.view(s,0)))line=t('Keep sets private until you take a discard or win.','เก็บชุดไว้จนกว่าจะเก็บไพ่จากกองทิ้งหรือน็อค')
  else if(live&&selected.length>1&&!a)line=t('Select equal ranks or a suited run. Keep a discard.','เลือกตองหรือเรียงดอกเดียวกัน และเหลือไพ่ทิ้ง')
  else if(live&&options.length&&selected.length&&!choice)line=t('Tap a group to add, or discard.','แตะชุดเพื่อฝาก หรือทิ้งไพ่')
  el('status').textContent=end?t('Hand complete','จบตา'):line
@@ -161,7 +162,12 @@ function render(){
   el('announce').hidden=true
   if(selected.length||pick>=0||choice)clear()
   else{
-   const suggestion=choose(R.view(s,0))
+   const view=R.view(s,0)
+   if(view.phase==='play'&&!R.opened(view)){
+    const paths=choose.rankedFinishes(view)
+    if(paths.length)return reviewFinish(paths,paths[0])
+   }
+   const suggestion=choose(view)
    if(suggestion.type==='reveal')return perform(suggestion)
    choice=suggestion
    selected=choice.cards?.filter(c=>s.hands[0].includes(c))||[choice.card].filter(Boolean)
@@ -272,8 +278,9 @@ function clearDrawGlow(card){
  delete card.dataset.originalLabel
 }
 
-function commitMove(a,base=state){
- if(Room.active)return Room.game(a)
+function commitMove(action){
+ if(Room.active)return Room.game(action)
+ const base=state,a=action.type==='turn'?action.moves.at(-1):action
  const i=state.seat
  const previews=new Map([...el('cards').querySelectorAll('[data-card]')].map(b=>[b.dataset.card,b.getBoundingClientRect()]))
  const moving=a.type==='draw'?state.stock.at(-1):a.type==='take'?state.discard[a.index]:a.card||a.cards?.[0]||state.hands[i][0]
@@ -282,7 +289,8 @@ function commitMove(a,base=state){
  const card=a.type==='take'?state.discard[a.index]:a.card||a.cards?.join(' ')||''
  const held=selected
  if(i)botLine=describe(i,a)
- state=R.apply(state,a);clear()
+ state=R.apply(base,action);clear()
+ if(action.type==='turn'&&action.moves.length>1)cue('meld',action.moves.slice(0,-1).reduce((n,m)=>n+(m.cards?.length||1),0))
  if(i&&state.phase!=='end')selected=held
  for(const c of [...aside])if(!state.hands[0].includes(c))forget(c)
  if(i)notice=name(i)+verb[a.type]+card
@@ -718,17 +726,22 @@ function offerFinish(){
  const win=button('WIN',()=>reviewFinish(paths,paths[0]),document.querySelector('.moves'),'primary')
  win.id='win16'
 }
-function reviewFinish(paths,path){
+function reviewFinish(paths,path,pickup){
+ if(pickup||!R.opened(R.view(state,0))){
+  const steps=pickup?[pickup,...path.steps]:path.steps
+  return reviewTurn({type:'knock',card:path.card},steps,paths,true)
+ }
  const plan=path.steps.map(a=>a.type==='add'?{...a,target:a.index}:a)
  reviewTurn({type:'discard',card:path.card},plan,paths)
 }
-function reviewTurn(action,plan=[],paths=null){
+function reviewTurn(action,plan=[],paths=null,complete=false){
  const base=state
  const discard=action.card||state.hands[0][0]
  let projected=state
  // Indexes shift when a proposed group is hidden. Identify it by its original meld.
  const targets=state.groups.map((_,i)=>i),accepted=[]
- for(const move of plan){
+ if(complete)accepted.push(...plan)
+ else for(const move of plan){
   const legal=R.legal(R.view(projected,0)).find(m=>move.type==='add'
    ? m.type==='add'&&m.card===move.card&&targets[m.index]===move.target
    : m.type==='meld'&&same(m.cards,move.cards))
@@ -737,9 +750,11 @@ function reviewTurn(action,plan=[],paths=null){
   if(legal.type==='meld')targets.push(legal.cards.join(' '))
   accepted.push(legal.type==='add'?{...legal,target:move.target}:legal)
  }
- const legal=R.legal(R.view(projected,0))
- const final=legal.find(m=>m.type==='knock'||m.type==='discard'&&m.card===discard)
- const after=R.apply(projected,final),knock=final.type==='knock'
+ const legal=complete?[]:R.legal(R.view(projected,0))
+ const final=complete?{type:'knock'}:legal.find(m=>m.type==='knock'||m.type==='discard'&&m.card===discard)
+ const batch={type:'turn',moves:[...accepted.map(({target,...move})=>move),final]}
+ const after=R.applyTurn(base,batch.moves),knock=final.type==='knock'
+ if(complete)projected=after
  const scroll=el('confirm').querySelector('.reviewList')?.scrollTop||0
  const {d,list,controls}=dialog(t('Review turn','ตรวจสอบก่อนจบตา'),'<div class="summary">'+face(discard,false)+'<div><b>'+(knock?t('WIN · face down','WIN · คว่ำไพ่'):t('Discard ','ทิ้ง ')+discard)+'</b><small>'+t('Still hidden · ','ไพ่ที่ยังซ่อน · ')+after.hands[0].length+'</small>'+chips(after.hands[0],after.hands[0])+'</div></div>')
  d.classList.add('review')
@@ -751,7 +766,7 @@ function reviewTurn(action,plan=[],paths=null){
   options.className='finishChoices'
   options.textContent=t('Face down','ไพ่คว่ำ')
   for(const path of paths){
-   const b=button(path.card,()=>reviewFinish(paths,path),options,'finishChoice')
+   const b=button(path.card,()=>reviewFinish(paths,path,accepted.find(m=>m.type==='take')),options,'finishChoice')
    b.setAttribute('aria-pressed',path.card===discard)
   }
   list.append(options)
@@ -767,7 +782,10 @@ function reviewTurn(action,plan=[],paths=null){
  const heading=m=>m.type==='add'?name(publicOwner(projected.groups[m.index]))+' · '+m.card:R.rank(m.cards[0])===R.rank(m.cards[1])?t('Set','ชุด'):t('Run','เรียง')
  for(const [i,m] of accepted.entries()){
   const cards=m.cards||[m.card]
-  row(heading(m),chips(cards,[],cards),true,()=>reviewTurn(action,accepted.filter((_,j)=>j!==i)))
+  if(complete){
+   const title=m.type==='take'?t('Take ','เก็บ ')+base.discard[m.index]:heading(m)
+   list.insertAdjacentHTML('beforeend','<div class="option on"><div><b>'+title+'</b>'+chips(cards,[],cards)+'</div></div>')
+  }else row(heading(m),chips(cards,[],cards),true,()=>reviewTurn(action,accepted.filter((_,j)=>j!==i)))
  }
  for(const m of legal){
   if(!['add','meld'].includes(m.type)||(m.cards||[m.card]).includes(discard))continue
@@ -791,12 +809,7 @@ function reviewTurn(action,plan=[],paths=null){
   ok.disabled=true
   d.close()
   // Replay against the unchanged turn, then publish once.
-  let verified=base
-  for(const {target,...move} of accepted)verified=R.apply(verified,move)
-  if(Room.active)return Room.game({type:'turn',moves:[...accepted.map(({target,...move})=>move),final]})
-  state=verified
-  if(accepted.length)cue('meld',accepted.reduce((n,a)=>n+(a.cards?.length||1),0))
-  commitMove(final,base)
+  commitMove(batch)
  },controls,'primary')
  ok.id='ok'
 }
@@ -863,6 +876,10 @@ function ask(a){
   ok.disabled=!pending
   const preview=document.createElement('div')
   const showGroup=cards=>{
+   el('pickupWin')?.remove()
+   const pickup=options.find(m=>same(m.cards,cards))
+   const paths=finishPlans(R.view(R.apply(state,pickup),0))
+   if(paths.length)button('WIN',()=>reviewFinish(paths,paths[0],pickup),controls).id='pickupWin'
    const left=state.discard.slice(a.index+1).filter(c=>!cards.includes(c))
    return mini(cards)+(left.length?'<p>'+t('Into your hand · ','เข้ามือ · ')+left.join(' ' )+'</p>':'')
   }

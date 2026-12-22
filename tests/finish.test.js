@@ -9,10 +9,10 @@ function plans(hand,groups=[],phase='play'){
  const paths=solve(v)
  assert.deepEqual(v,before)
  for(const {card,steps} of paths){
-  let p=s
-  for(const m of steps)p=R.apply(p,m)
-  assert.deepEqual(p.hands[0],[card])
-  assert.equal(R.apply(p,{type:'knock'}).winner,0)
+  const p=R.applyTurn(s,[...steps,{type:'knock'}])
+  assert.deepEqual(p.hands[0],[])
+  assert.equal(p.down,card)
+  assert.equal(p.winner,0)
  }
  return paths.map(p=>p.card).sort()
 }

@@ -28,19 +28,20 @@ function play(cards,pile='7♥',extra={}){
 }
 const group=cards=>({cards:cards.split(' '),owners:[1,1,1],opener:1})
 
+const opening={cards:['2♦','3♦','4♦'],owners:[0,0,0],opener:0}
 test('protect an open-ended run until time runs short or both ends are blocked',()=>{
- const v=play('5♥ 6♥ 7♥ 3♣ 9♠ 10♠ 4♦ K♦','10♦')
+ const v=play('5♥ 6♥ 7♥ 3♣ 9♠ 10♠ 6♦ K♦','10♦',{groups:[opening]})
  a.equal(choose(v).type,'discard')
  a.equal(choose({...v,remaining:1}).type,'meld')
  const blocked=[group('4♠ 4♥ 4♣'),group('8♠ 8♥ 8♣')]
- a.equal(choose({...v,groups:blocked}).type,'meld')
- a.equal(choose(play('7♣ 7♦ 7♠ 7♥ 4♠ 9♣ 10♣ K♦','10♦')).cards.length,4)
+ a.equal(choose({...v,groups:[opening,...blocked]}).type,'meld')
+ a.equal(choose(play('7♣ 7♦ 7♠ 7♥ 4♠ 9♣ 10♣ K♦','10♦',{groups:[opening]})).cards.length,4)
 })
 
 test('prioritize paid Speto melds and show the pair only for a reward',()=>{
- const v=play('2♣ Q♠ 3♣ 4♣ 6♥ 8♦ K♦','10♦')
+ const v=play('2♣ Q♠ 3♣ 4♣ 6♥ 8♦ K♦','10♦',{groups:[opening]})
  a.equal(choose(v).type,'meld')
- const pick={...v,phase:'pick',canReveal:true}
+ const pick={...v,groups:[],phase:'pick',canReveal:true}
  a.equal(choose(pick).type,'reveal')
  a.equal(choose({...pick,prices:{...prices,reveal:0}}).type,'draw')
 })
@@ -57,7 +58,7 @@ test('pair advice weighs the guaranteed reward against unfinished groups',()=>{
 })
 test('winning plans expose the paid Speto and still knock',()=>{
  const v=play('Q♠ J♠ 10♠ 9♠')
- a.deepEqual(choose(v),{type:'meld',cards:['10♠','J♠','Q♠']})
+ a.deepEqual(choose(v),{type:'turn',moves:[{type:'meld',cards:['10♠','J♠','Q♠']},{type:'knock'}]})
  a.deepEqual(choose(play('Q♠')),{type:'knock'})
 })
 
@@ -73,7 +74,7 @@ test('a carried queen moves the known assist risk without changing who showed it
 
 test('a winning partition takes precedence over a longer run or an expensive pickup',()=>{
  const v=play('3♥ 4♥ 5♥ 6♥ 6♦ 6♠ K♣','J♣')
- a.equal(choose(v).cards.length,3)
+ a.equal(choose(v).moves[0].cards.length,3)
  const pick=play('3♥ 4♥ Q♦ K♦','5♥ A♦ 2♣',{phase:'pick'})
  a.deepEqual(choose(pick),{type:'take',index:0,cards:['3♥','4♥','5♥']})
 })

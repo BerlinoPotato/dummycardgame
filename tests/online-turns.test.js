@@ -262,3 +262,14 @@ test('public bills wait for the winning pickup and exclude private evidence and 
  assert.ok(!JSON.stringify(rows).includes('♠'))
  assert.deepEqual(viewFor(r,2).bills,rows)
 })
+
+test('room rejects a partial stock opening atomically',()=>{
+ const r=table()
+ r.state.hands[1]=['5♥','6♥','7♥','K♦']
+ play(r,1,'draw')
+ const before=structuredClone(r)
+ const meld={type:'meld',cards:['5♥','6♥','7♥']}
+ assert.throws(()=>play(r,1,'turn',0,{moves:[meld,{type:'discard',card:'K♦'}]}),/illegal/)
+ assert.throws(()=>play(r,1,'meld',0,{cards:meld.cards}),/illegal/)
+ assert.deepEqual(r,before)
+})

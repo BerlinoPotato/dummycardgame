@@ -100,7 +100,7 @@ for(const [run,card] of [[['9♠','10♠','J♠'],'Q♠'],[['3♣','4♣','5♣'
  test('an original meld ending beside '+card+' leaves ordinary shares on a later link',()=>{
   let s=shared(3)
   s.phase='play';s.turn=1;s.head='A♦';s.discard=[s.head]
-  s.groups=[group(['6♥','7♥','8♥'],1)]
+  s.groups=[group(['6♥','7♥','8♥'],1),group(['5♦','6♦','7♦'],0)]
   s.hands=[[...run,'9♦','10♦'],[card,'K♥'],['J♥']]
   s.stock=['K♦','K♣']
   s=play(play(play(s,'meld'),'discard','9♦'),'draw')

@@ -43,6 +43,7 @@ async function checkDependencies(){
   clearTimeout(timer);clear();botLine=null;main.style.visibility=''
   state=R.deal(R.deck)
   state.phase='play'
+  state.groups=[{cards:['2♦','3♦','4♦'],owners:[0,0,0],opener:0}]
   state.hands[0]=['5♥','6♥','7♥','8♠','8♦','8♣','8♥','K♠','3♣']
   aside=[];link={};bundles=[];render()
  })
@@ -66,6 +67,29 @@ async function checkDependencies(){
    aside=['5♥','6♥','7♥'];bundles=[aside.slice()];persist();pull('6♥')
  })
  assert(await p.evaluate(()=>aside.includes('5♥')&&aside.includes('7♥')&&link['7♥']===0&&link['5♥']===undefined),'Former bundle stays private after linking')
+}
+for(const middle of [false,true]){
+ await fixture(2)
+ const before=await p.evaluate(middle=>{
+  state=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
+  state.hands[0]=['5♥','6♥','K♠']
+  state.discard=[middle?'7♥':'9♣'];state.head=state.discard[0]
+  state.stock=middle?['A♣']:['A♣','7♥']
+  if(!middle)state=R.apply(state,{type:'draw'})
+  clear();aside=[];link={};bundles=[];render()
+  return JSON.stringify(state)
+ },middle)
+ await p.click('#hint')
+ if(middle){await p.click('#action');await p.click('#pickupWin')}
+ assert.equal(await p.innerText('#ok'),'Confirm WIN')
+ await p.click('#cancel')
+ assert.equal(await p.evaluate(()=>JSON.stringify(state)),before)
+ if(!middle){
+  await p.click('#win16')
+  await p.evaluate(()=>{const ok=el('ok');state=structuredClone(state);ok.click()})
+  assert.equal(await p.evaluate(()=>JSON.stringify(state)),before)
+  await p.click('#cancel')
+ }
 }
 await checkDependencies()
  await fixture(0)

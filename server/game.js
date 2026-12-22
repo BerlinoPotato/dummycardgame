@@ -58,19 +58,11 @@ function receiptFor(state){
   ({kind,from,to,amount,factor,waived,
    ...(kind==='publicSpeto'&&R.scoring.special(card)?{card,...(source==='add'&&cover?{source,cover}:{})}:{})}))}
 }
-const finish=a=>a?.type==='discard'||a?.type==='knock'
 function move(room,action,now){
- const batch=action.type==='turn'
- const moves=batch?action.moves:[action]
- check(Array.isArray(moves)&&moves.length>0&&moves.length<=52,'illegal')
- let next=room.state
- for(const [i,a] of moves.entries()){
-  // Drawing reveals a private card, so it must commit before any review.
-  if(batch)check(a?.type!=='draw'&&finish(a)===(i===moves.length-1),'illegal')
-  try{next=R.apply(next,a)}catch(e){
-   if(e.message==='Illegal move')throw new RoomError('illegal')
-   throw e
-  }
+ let next
+ try{next=R.apply(room.state,action)}catch(e){
+  if(e.message==='Illegal move')throw new RoomError('illegal')
+  throw e
  }
  room.state=next
  room.nextBot=now+700
