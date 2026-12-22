@@ -1,4 +1,4 @@
-# Dummy 0.25.0
+# Dummy 0.25.1
 
 Open each hand by taking a discard into a group with at least one card already in your hand. You also take every newer discard. Once opened, you may meld and add to public groups, even on that same turn. Grouping privately or showing both Spetos leaves you unopened.
 
@@ -12,7 +12,7 @@ If you draw from the stock before opening, you can only expose your first group 
 - After opening, tap a grouped card and choose **Meld** or drag a legal group to the public area. Confirming makes the group public. To end a turn, select a card and choose **Discard** (ทิ้ง) on the left, or drag it to the pile. **Keep** or Escape cancels.
 - New tables shuffle positions between hands. Turn off **Shuffle seats between hands** in table rules for fixed positions. Your seat stays at the bottom. The starting player rotates in roster order. Names, portraits, points and room access stay with each player.
 - Open **Replay** from the menu or results to play, step through or seek within the latest completed hand. You see your own cards, public moves and point changes in the original seating order. Exit returns to the live table. Older hands without a recording have no replay.
-- In **Action sounds**, choose Wood, Paper, Bell or Off separately for Hand, Play, Alerts and Menu. Mute all silences the game. These choices stay on this device.
+- In **Action sounds**, choose Wood, Paper, Bell or Off separately for Hand, Play, Alerts and Menu. Each card in an animated Solo deal uses the Play sound. Skip stops it. An instant deal plays one cue. Mute all silences the game. These choices stay on this device.
 
 ## Play Together on this computer
 
@@ -27,7 +27,7 @@ Keep test data private. Room records persist in `rooms.sqlite` beside the key. P
 
 On a portrait phone, tap the upper-left stock to draw. Discards fan seven across and rise as the pile fills, up to 25 cards. Tap an exposed rank or use the magnifier to see all discards, oldest first. Tap a name for public sets, a +N badge for more sets or the eye for all sets. Amber marks one card left. Your private cards stay under the lock.
 
-Cards stay in one horizontal row. Display preferences include notice duration from 1 to 60 seconds, initially 3. Close a notice with × to advance the queue.
+Your hand fits in one or two curved rows. On portrait phones, the last play and score notices share a space below the discard pile so the cards stay still. A notice shows the player's total increase and where it came from. The ring around × shows the time remaining. Tap × to advance to the next notice. Display preferences let you set the duration from 1 to 60 seconds, initially 3.
 
 To review a public play on a phone, choose **Review turn** in the meld or link dialog, then select a discard. Check the plays before confirming. Back leaves the turn unchanged.
 
