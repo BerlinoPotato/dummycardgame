@@ -50,6 +50,26 @@ async function test(){
    const b=await card(c).boundingBox()
    return [b.x+dx,b.y+28]
   }
+  await sample(1)
+  await group(groups[0])
+  const edges=[]
+  for(const [c,key] of [['7♠','Alt+ArrowLeft'],['9♠','Alt+ArrowRight']]){
+   await card(c).focus()
+   const focused=await card(c).elementHandle()
+   await p.keyboard.press(key)
+   edges.push([await order(),await p.evaluate(()=>fans),await focused.evaluate(b=>document.activeElement===b)])
+  }
+  assert.deepEqual(edges,[[groups[0],[groups[0]],true],[groups[0],[groups[0]],true]],'outward shortcuts preserve order, group and focus')
+  await sample(2)
+  await group(groups[0])
+  await tap('8♠')
+  await drag('Q♥',async()=>{
+   const raised=await card('8♠').boundingBox(),next=await card('9♠').boundingBox()
+   const point=[next.x+12,(raised.y+next.y)/2]
+   assert.equal(await p.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('button')?.dataset.card,point),'8♠')
+   return point
+  })
+  assert.deepEqual(await p.evaluate(()=>fans),[['7♠','8♠','Q♥','9♠']],'join the visible raised card')
   await sample(6)
   const hand=groups.flat()
   assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.offsetTop)).size),1,'one continuous row')

@@ -109,15 +109,13 @@ function handDrop(a,x,y){
  const h=el('hand'),r=h.getBoundingClientRect()
  if(!a.hand||a.side||x<r.left||x>r.right||y<r.top||y>r.bottom)return
  const nodes=[...h.children],left=x-r.left+h.scrollLeft
- const i=nodes.findLastIndex(b=>b.offsetLeft<=left)
+ // A raised card can be visible above the next card's horizontal slot.
+ const target=document.elementFromPoint(x,y)?.closest('#hand button')
+ const i=target?nodes.indexOf(target):nodes.findLastIndex(b=>b.offsetLeft<=left)
  if(i<0)return {at:0}
  const b=nodes[i],next=nodes[i+1]
- const span=next?next.offsetLeft-b.offsetLeft:b.offsetWidth
- const delta=left-b.offsetLeft
- // Use the exposed part of the card, not its obscured full width.
- const card=b.getBoundingClientRect()
- const hit=delta<Math.min(span,b.offsetWidth)&&y>=card.top&&y<card.bottom
- return {at:i+Number(delta>span/2),target:hit?b:undefined}
+ const span=next?Math.min(b.offsetWidth,next.offsetLeft-b.offsetLeft):b.offsetWidth
+ return {at:i+Number(left-b.offsetLeft>span/2),target}
 }
 function markHandDrop(a,x,y){
  cancelAnimationFrame(a.scroll)
@@ -139,8 +137,9 @@ document.addEventListener('keydown',e=>{
  const b=e.target.closest('#hand button')
  if(!b||!e.altKey||!['ArrowLeft','ArrowRight','s','S'].includes(e.key))return
  e.preventDefault()
- const c=b.dataset.card,i=handBlocks().flat().indexOf(c)
- placeHand([c],Math.max(0,i+(e.key==='ArrowRight'?2:e.key==='ArrowLeft'?-1:0)))
+ const c=b.dataset.card,hand=handBlocks().flat(),i=hand.indexOf(c)
+ if((e.key==='ArrowLeft'&&i===0)||(e.key==='ArrowRight'&&i===hand.length-1))return
+ placeHand([c],i+(e.key==='ArrowRight'?2:e.key==='ArrowLeft'?-1:0))
 })
 function layoutFans(h){
  const active=state.phase!=='end'&&!!h.querySelector('button')
