@@ -1104,6 +1104,9 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
 @media(max-height:450px){
  body.readable #confirm.discardOnly button{min-height:48px}
 }
+@media(orientation:landscape){
+ body:has(#confirm.discardOnly[open]) #table16 :is(#empty,#openEmpty){visibility:hidden}
+}
 #table16 footer #hand.grouped{display:block;padding:0;position:relative;isolation:isolate;min-width:0;overflow:visible;touch-action:none}
 #table16 footer #hand.grouped .card{position:absolute;transition:none;margin:0!important;transform-origin:50% 85%;touch-action:none;translate:none;transform:none}
 #hand.newRow::before{content:'';position:absolute;bottom:0;left:2%;right:2%;height:26px;background:#ffffff21;border-radius:12px}
