@@ -69,13 +69,20 @@ const Session=(R=>{
  function validEvents(s){
   const shared=R.scoring.isShared(s.prices),seen=new Set()
   for(const g of s.groups){
+   if(g.spetoTurn!==undefined&&(!integer(g.spetoTurn)||g.spetoTurn<1||g.spetoTurn>s.turn||
+    g.spetoLink===undefined||(s.dealer+g.spetoTurn-1)%s.hands.length!==g.owners[g.cards.indexOf(g.spetoLink)]))return false
    if(g.spetoLink===undefined)continue
    const target=R.scoring.linkTarget(g.spetoLink),j=g.cards.indexOf(g.spetoLink)
    if(!shared||!target||j<0||R.rank(g.cards[0])===R.rank(g.cards[1])||
     (target==='Q♠'?j:g.cards.length-1-j)<3)return false
    const k=g.cards.indexOf(target)
-   if(k>=0&&g.owners[j]!==g.owners[k]&&!s.events.some(e=>e.kind==='publicSpeto'&&e.source==='add'&&
-    e.card===target&&e.cover===g.spetoLink&&e.from===g.owners[j]))return false
+   if(k>=0&&g.owners[j]!==g.owners[k]){
+    const award=s.events.find(e=>e.kind==='publicSpeto'&&e.source==='add'&&e.card===target)
+    if(!award)return false
+    // Old saves can contain either settled cover or an undated link played after upgrade.
+    if(g.spetoTurn!==undefined&&(award.turn<=g.spetoTurn||
+     award.from!==R.scoring.linkPayer(g,target,award.turn,s.hands.length)))return false
+   }
   }
   if(s.spetoPickups!==undefined&&(!shared||!s.spetoPickups||typeof s.spetoPickups!=='object'||
    Array.isArray(s.spetoPickups)||Object.entries(s.spetoPickups).some(([c,i])=>!R.scoring.special(c)||!seat(i))))return false

@@ -135,7 +135,8 @@ for(const count of [3,4])for(let humans=1;humans<=count;humans++){
   const {run,create,edit,host}=fixture(t),people=[host]
   let r=create(count,count-humans)
   assert.equal(r.seats.length,count)
-  assert.equal(r.prices.hold,100)
+  assert.equal(r.prices.win,100)
+  assert.equal(r.prices.hold,50)
   for(let seat=1;seat<humans;seat++){
    const {invite}=edit(r,'invite',{seat})
    people.push({})

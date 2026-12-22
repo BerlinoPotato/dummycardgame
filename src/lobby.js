@@ -120,7 +120,7 @@ const Lobby=(()=>{
   const url=location.origin+'/#invite='+a.token
   node('h3',a.seat===null?t('Open seats','ที่นั่งว่าง'):r.seats[a.seat].name+' · '+(a.seat+1))
   const art=node('div');art.id='qr'
-  node('p',r.seats.length+t(' players · Win ',' คน · ชนะ ')+r.prices.win+t(' · Until ',' · ถึง ')+new Date(a.expires).toLocaleTimeString())
+  node('p',r.seats.length+t(' players · Win ',' คน · ชนะ ')+signedPoints(r.prices.win)+t(' · Until ',' · ถึง ')+new Date(a.expires).toLocaleTimeString())
   field('code',t('Invite code','รหัสเชิญ'),a.code).readOnly=true
   field('pin','PIN',a.pin).readOnly=true
   field('inviteLink',t('Link','ลิงก์'),url).readOnly=true
@@ -135,7 +135,7 @@ const Lobby=(()=>{
  }
  function prices(r,editable){
   const p=r.prices
-  node('p',ruleLabels().win+' ฿'+p.win+t(' each · ',' ต่อคน · ')+(r.auto?t('Auto robot','แทนอัตโนมัติ'):t('Host decides','เจ้าบ้านเลือก'))+' · 60s')
+  node('p',ruleLabels().win+' '+signedPoints(p.win)+t(' each · ',' ต่อคน · ')+(r.auto?t('Auto robot','แทนอัตโนมัติ'):t('Host decides','เจ้าบ้านเลือก'))+' · 60s')
   const full=r.seats.length===4||R.scoring.isShared(p)
   if(!editable&&!full)return
   const details=node('details')
@@ -167,8 +167,8 @@ const Lobby=(()=>{
   for(const x of receipt.transfers){
    const {cause,direction}=paymentText(x,[x.from],names,receipt.winners[0])
    const line=node('p',cause,card,'payment')
-   const shares=x.source==='add'&&x.cover&&x.factor>1?'฿'+x.amount/x.factor+' × '+x.factor+' = ':''
-   node('small',direction+' · '+(x.waived?t('Waived','ยกเว้น'):shares+'฿'+x.amount),line)
+   const shares=x.source==='add'&&x.cover&&x.factor>1?signedPoints(x.amount/x.factor)+' × '+x.factor+' = ':''
+   node('small',direction+' · '+(x.waived?t('Waived','ยกเว้น'):shares+signedPoints(x.amount)),line)
   }
   if(receipt.pointsDecision){
    node('h4',t('Card points','คะแนนไพ่'),card)
@@ -210,7 +210,7 @@ const Lobby=(()=>{
   prices(r,host&&!r.locked)
   r.seats.forEach((s,i)=>{
    const row=node('div','',box(),'roomBar')
-   const label=node('span',(i+1)+' · '+(s.name||t('Open','ว่าง'))+(i===r.me?t(' (you)',' (คุณ)'):'')+(waiting&&s.ready?' ✓':'')+(g?' · '+amount(g.totals[i]):''),row)
+   const label=node('span',(i+1)+' · '+(s.name||t('Open','ว่าง'))+(i===r.me?t(' (you)',' (คุณ)'):'')+(waiting&&s.ready?' ✓':'')+(g?' · '+signedPoints(g.totals[i]):''),row)
    if(g)node('span',presence(g,i),label).id='presence'+i
    if(i&&host){
     if(!r.locked)action('edit'+i,t('Edit','แก้ไข'),()=>edit(i),row)

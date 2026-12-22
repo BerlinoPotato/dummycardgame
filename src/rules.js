@@ -157,7 +157,7 @@ const Rules=(()=>{
    remove(a.card);g.cards[side](a.card);g.owners[side](i)
    // The owner alone can't distinguish a later extension from an original meld.
    const target=scoring.linkTarget(a.card)
-   if(target&&scoring.isShared(s.prices)&&fits(g.cards,target))g.spetoLink=a.card
+   if(target&&scoring.isShared(s.prices)&&fits(g.cards,target)){g.spetoLink=a.card;g.spetoTurn=s.turn}
   }
   if(a.type==='knock'||a.type==='discard'){
    if(a.type==='knock'){

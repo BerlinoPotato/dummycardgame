@@ -159,7 +159,7 @@ async function test(){
  for(const locale of ['en','th']){
   await sample(locale)
   await p.evaluate(()=>{
-   const h='2♣ Q♠ 6♥ 8♥ J♦ 5♠ K♦'.split(' '),head='7♥'
+   const h='2♣ Q♠ 6♥ 8♥ J♦ 3♣ 4♣'.split(' '),head='7♥'
    const rest=R.deck.filter(c=>!h.includes(c)&&c!==head)
    Session.start(data,h.flatMap(c=>[c,...rest.splice(0,3)]).concat(head,rest),0,R.scoring.sharedDefaults,tableSeats.map(name))
    state=data.state
@@ -167,12 +167,12 @@ async function test(){
   })
   assert.equal(await p.locator('#cards .headCard').count(),1)
   assert(await p.isVisible('#confirm .pairAdvice'))
-  assert.match(await p.innerText('#confirm'),/฿300/)
+  assert.match(await p.innerText('#confirm'),/\+150 (points|คะแนน)/)
   await tap('#cancel')
   await p.reload()
   assert(!await p.isVisible('#confirm'))
   assert.equal(await p.locator('#shownPair').count(),0)
-  await tap('#hint');assert.match(await p.innerText('#confirm'),/฿100/);await tap('#cancel')
+  await tap('#hint');assert.match(await p.innerText('#confirm'),/\+50 (points|คะแนน)/);await tap('#cancel')
   await tap('#reveal');await tap('#ok')
   assert.equal(await p.evaluate(()=>state.hands[0].length),7)
   assert(!await p.isVisible('#reveal'))

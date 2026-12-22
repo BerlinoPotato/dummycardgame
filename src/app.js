@@ -799,9 +799,9 @@ function reviewTurn(action,plan=[],paths=null,complete=false){
   // Only preview public win factors. Holding fees stay private until settlement.
   const transfers=R.scoring.receipt(after).transfers.filter(x=>['win','dark','both','suit','darkSuit'].includes(x.kind))
   const labels=ruleLabels()
-  list.insertAdjacentHTML('beforeend','<h3>'+t('Win before fines · ฿','ยอดชนะก่อนค่าปรับ · ฿')+'</h3>'+
-   transfers.map(x=>'<p class="priceRow"><span>'+name(x.from)+' · '+labels[x.kind]+'</span><b>'+after.prices.win+' × '+x.factor+' = '+x.amount+'</b></p>').join('')+
-   '<p class="priceRow"><span>'+t('Total','รวม')+'</span><b>'+transfers.reduce((n,x)=>n+x.amount,0)+'</b></p>')
+  list.insertAdjacentHTML('beforeend','<h3>'+t('Win before fines','ยอดชนะก่อนค่าปรับ')+'</h3>'+
+   transfers.map(x=>'<p class="priceRow"><span>'+name(x.from)+' · '+labels[x.kind]+'</span><b>'+signedPoints(after.prices.win)+' × '+x.factor+' = '+signedPoints(x.amount)+'</b></p>').join('')+
+   '<p class="priceRow"><span>'+t('Total','รวม')+'</span><b>'+signedPoints(transfers.reduce((n,x)=>n+x.amount,0))+'</b></p>')
  }
  list.scrollTop=scroll
  const ok=button(knock?t('Confirm WIN','ยืนยัน WIN'):t('End turn','จบตา'),()=>{
@@ -824,7 +824,7 @@ function ask(a){
    show?t('The bonus is worth revealing your cards.','รางวัลคุ้ม แม้คู่แข่งจะรู้ไพ่สองใบ'):
    t('Opponents may hold back cards you need.','ยังรอไพ่เข้าชุด โชว์แล้วคู่แข่งอาจเลี่ยงทิ้งให้')
   const {d,controls}=dialog(t('Show both Spetos?','โชว์สเปโตคู่ไหม?'),mini(['Q♠','2♣'],'single')+
-   '<div class="pairPay">'+t('Get','รับ')+' ฿'+rate*n+' <small>฿'+rate+' × '+n+t(' players',' คน')+'</small></div>'+
+   '<div class="pairPay">'+t('Get','รับ')+' '+signedPoints(rate*n)+' <small>'+signedPoints(rate)+' × '+n+t(' players',' คน')+'</small></div>'+
    '<p class="pairAdvice"><b>'+(show?t('Suggested · Show','แนะนำให้โชว์'):t('Suggested · Keep private','แนะนำให้เก็บไว้'))+'</b><br>'+reason+'</p>'+
    '<p class="rule">'+t('Everyone sees both cards. Keep them in hand and stay dark.','ทุกคนจะเห็นไพ่ทั้งสองใบ<br>ไพ่ยังอยู่ในมือและยังมืดอยู่')+'</p>')
   d.classList.add('askPair')

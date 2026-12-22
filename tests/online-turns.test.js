@@ -225,7 +225,7 @@ test('restart, transfer after draw and retry WIN return one private balanced set
  assert.deepEqual(receipts[0],accepted.result.receipt)
  assert.equal(receipts[0].net.reduce((a,b)=>a+b,0),0)
  assert.deepEqual(receipts[0].transfers.filter(t=>t.kind==='hold'),[1,2,3].map(to=>
-  ({kind:'hold',from:0,to,amount:100,factor:1,waived:false})))
+  ({kind:'hold',from:0,to,amount:50,factor:1,waived:false})))
  for(const transfer of receipts[0].transfers)
   assert.deepEqual(Object.keys(transfer).sort(),['amount','factor','from','kind','to','waived'])
  assert.ok(end.awaitingReady)

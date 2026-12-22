@@ -1,12 +1,16 @@
 function tableScoring({groups,rank,sum,played}){
  const defaults=Object.freeze({win:50,head:50,full:50,link:50,assist:50,speto:50,fool:100,hold:100,dark:2,both:4,suit:2,darkSuit:4,stack:true})
- const sharedDefaults=Object.freeze({win:50,head:50,publicHead:50,publicSpeto:50,reveal:100,full:50,link:50,fool:100,hold:100,dark:2,both:4,suit:2,darkSuit:4,stack:true})
+ const sharedDefaults=Object.freeze({win:100,head:50,publicHead:50,publicSpeto:50,reveal:50,full:50,link:50,fool:50,hold:50,dark:2,both:4,suit:2,darkSuit:4,stack:true})
  const isShared=p=>!!p&&Object.hasOwn(p,'publicHead')
  const baseRates={head:0,full:0,link:0,assist:0,speto:0,fool:0,hold:0,dark:1,both:1,suit:1,darkSuit:1}
  const winOnly=(win=defaults.win)=>({win,...baseRates,stack:true})
  const isWinOnly=p=>Object.keys(baseRates).every(k=>p[k]===baseRates[k])
  const special=c=>c==='2♣'||c==='Q♠'
  const linkTarget=c=>c==='J♠'?'Q♠':c==='3♣'?'2♣':null
+ function linkPayer(g,card,turn,count){
+  const elapsed=turn-g.spetoTurn
+  return linkTarget(g.spetoLink)===card&&elapsed>=0&&elapsed<count?g.owners[g.cards.indexOf(g.spetoLink)]:null
+ }
  const valid=(p)=>{
   const keys=Object.keys(isShared(p)?sharedDefaults:defaults)
   const choice=isShared(p)&&Object.hasOwn(p,'foolAll')
@@ -36,7 +40,7 @@ function tableScoring({groups,rank,sum,played}){
    const cards=a.cards||[a.card]
    function award(kind,card){
     const g=kind==='publicSpeto'&&a.type==='add'&&s.groups[a.index]
-    const payer=g&&linkTarget(g.spetoLink)===card?g.owners[g.cards.indexOf(g.spetoLink)]:null
+    const payer=g?linkPayer(g,card,s.turn,s.hands.length):null
     const linked=payer!==null&&payer!==i
     s.events.push({kind,card,cards:[...cards],source:a.type,turn:s.turn,to:i,
      from:linked?payer:covered?prev.i:null,cover:linked?g.spetoLink:covered?prev.card:null})
@@ -142,6 +146,6 @@ function tableScoring({groups,rank,sum,played}){
   if(unpaid.length)list.push({kind:'win',from:[],to:unpaid,amount:0})
   return list
  }
- return {bills,defaults,sharedDefaults,isShared,isAward,special,linkTarget,winOnly,isWinOnly,valid,record,score,receipt,bonus}
+ return {bills,defaults,sharedDefaults,isShared,isAward,special,linkTarget,linkPayer,winOnly,isWinOnly,valid,record,score,receipt,bonus}
 }
 if(typeof module!=='undefined')module.exports=tableScoring

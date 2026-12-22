@@ -21,11 +21,11 @@ for(const [count,shares] of [[3,100],[4,150]]){
   s.prices.foolAll=false
   a.deepEqual(receipt(),original)
   s.prices.foolAll=true
-  a.deepEqual(fines().map(e=>[e.from,e.to,e.amount]),Array.from({length:count-1},(_,i)=>[0,i+1,100]))
+  a.deepEqual(fines().map(e=>[e.from,e.to,e.amount]),Array.from({length:count-1},(_,i)=>[0,i+1,50]))
   a.deepEqual(receipt().scores,original.scores)
-  a.deepEqual(receipt().net,original.net.map((v,i)=>v+(i===0?-(count-2)*100:i===1?0:100)))
+  a.deepEqual(receipt().net,original.net.map((v,i)=>v+(i===0?-(count-2)*50:i===1?0:50)))
   s.events.unshift({...s.events.find(e=>e.kind==='fool'),kind:'full',to:null})
-  s.prices.stack=false
+  s.prices.full=49;s.prices.stack=false
   a.ok(fines().every(e=>!e.waived))
   s.prices.full=101
   a.ok(fines().every(e=>e.waived))
@@ -180,7 +180,7 @@ test('points pay one base rate per loser with stable remainder and legacy opt-ou
   s.phase='end';s.hands=[['2?'],['K?'],['Q?'],['10?']].slice(0,count)
   a.deepEqual(R.scoring.receipt(s).net,Array(count).fill(0))
   s.pointsPay=true;s.wasDark=true
-  a.deepEqual(R.scoring.receipt(s).net,count===4?[150,-50,-50,-50]:[100,-50,-50])
+  a.deepEqual(R.scoring.receipt(s).net,count===4?[300,-100,-100,-100]:[200,-100,-100])
   s.prices.win=51;s.hands[1]=['3?']
   a.deepEqual(R.scoring.receipt(s).net,count===4?[52,50,-51,-51]:[26,25,-51])
   s.prices.win=1
@@ -189,4 +189,33 @@ test('points pay one base rate per loser with stable remainder and legacy opt-ou
   s.prices.win=50;s.hands=s.hands.map((_,i)=>[R.deck[i]])
   a.deepEqual(R.scoring.receipt(s).transfers,[])
  }
+})
+
+test('shared rates pay 100 per loser on knock and 50 for each other base event',()=>{
+ const s=shared()
+ for(const key of ['publicHead','publicSpeto','full','link','hold','reveal','fool'])a.equal(s.prices[key],50,key)
+ s.phase='end';s.winner=0;s.down='7♣';s.hands=[[],['3♦'],['5♦'],['6♦']]
+ s.groups=[group(['3♠','3♥','3♣'],0)]
+ a.deepEqual(R.scoring.receipt(s).net,[300,-100,-100,-100])
+})
+for(const count of [3,4])test(count+' seats expire each run after one lap and ignore undated links',()=>{
+ let s=shared(count)
+ s.phase='play';s.turn=1;s.head='A♦';s.discard=[s.head]
+ s.groups=[group(['4♣','5♣','6♣'],0),group(['8♠','9♠','10♠'],1)]
+ s.hands=[['3♣','J♠','7♦'],['2♣','Q♠','8♦'],['A♥'],['K♦']].slice(0,count)
+ s=play(s,'add','3♣')
+ s.turn+=count
+ s=play(s,'add','J♠')
+ s.seat=1
+ const covered=count===4?[-150,150,0,0]:[-100,100,0]
+ const ordinary=count===4?[-50,150,-50,-50]:[-50,100,-50]
+ const net=c=>R.scoring.receipt(play(s,'add',c)).net
+ a.deepEqual(net('2♣'),ordinary)
+ s.turn+=count-1
+ a.deepEqual(net('Q♠'),covered)
+ s.turn++
+ a.deepEqual(net('Q♠'),ordinary)
+ s.turn--
+ delete s.groups[1].spetoTurn
+ a.deepEqual(net('Q♠'),ordinary)
 })

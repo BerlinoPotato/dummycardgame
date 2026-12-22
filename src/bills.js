@@ -60,8 +60,8 @@ function announceBills(before,after,who){
   const payer=from.map(who).join(', '),receiver=to.map(who).join(', ')
   const title=win?receiver+' · '+action:action
   const count=from.length*to.length
-  const body=!amount?'':payer+t(' pays ฿',' จ่าย ฿')+amount+
-   (count>1?' × '+count+' = ฿'+amount*count:'')+t(' to ',' ให้ ')+receiver
+  const body=!amount?'':payer+t(' pays ',' จ่าย ')+signedPoints(amount)+
+   (count>1?' × '+count+' = '+signedPoints(amount*count):'')+t(' to ',' ให้ ')+receiver
   billQueue.push([title,body])
  }
  if(!el('bill'))nextBill()

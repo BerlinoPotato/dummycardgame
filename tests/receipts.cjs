@@ -10,10 +10,11 @@ async function check(){
  const click=id=>p.click('#'+id)
  assert(await p.isVisible('#rates'))
  assert.equal(await p.locator('#rates [data-common]').count(),1,'common price')
+ assert.doesNotMatch(await p.innerText('#rates'),/฿|บาท|baht/i)
  for(const rate of ['65','50']){
   await p.fill('#rates [data-common]',rate)
-  for(const k of ['win','publicHead','publicSpeto','link','full'])assert.equal(await p.inputValue('#rates [name='+k+']'),rate)
-  assert.equal(await p.inputValue('#rates [name=hold]'),'100')
+  for(const k of ['publicHead','publicSpeto','link','full'])assert.equal(await p.inputValue('#rates [name='+k+']'),rate)
+  assert.equal(await p.inputValue('#rates [name=win]'),'100')
  }
  const choice='#opening [name=foolAll]'
  assert.equal(await p.locator(choice).count(),1)
@@ -35,7 +36,7 @@ async function check(){
  for(const label of ['แต้มพิเศษหัว','เกิดหัว','เกิดสเปโต','โชว์สเปโตคู่'])assert((await p.innerText('#rates')).includes(label),label)
  await click('setupLang')
  assert.equal(await p.locator('#rates [name=publicHead]').count(),1)
- assert.equal(await p.inputValue('[name=reveal]'),'100')
+ assert.equal(await p.inputValue('[name=reveal]'),'50')
  await p.fill('[name=win]','75')
  await p.press('#startTable','Enter')
  await p.evaluate(()=>{// A random deal can open the Speto prompt before the locked-rate check.
@@ -65,7 +66,7 @@ async function check(){
  assert.equal(await p.innerText('#ok'),'เกิด')
  await click('cancel')
  await click('win16')
- assert.match(await p.innerText('#confirm'),/75 × 4 = 300/)
+ assert.match(await p.innerText('#confirm'),/\+75 คะแนน × 4 = \+300 คะแนน/)
  assert.match(await p.innerText('#confirm'),/900/)
  await click('cancel')
  assert.equal(await p.evaluate(()=>data.history.length),0)
@@ -77,21 +78,21 @@ async function check(){
  await p.reload();await p.waitForSelector('#receipt')
  assert.equal(await p.evaluate(()=>state.prices.foolAll),true)
  assert.equal(await p.evaluate(()=>data.history.length),1)
- assert.match(await p.innerText('#receipt .balance'),/ได้รับ ฿/)
+ assert.match(await p.innerText('#receipt .balance'),/ได้รับ \+/)
  assert.deepEqual(await p.locator('#receipt h3').allTextContents(),['สรุปการจ่าย'])
  assert.equal(await p.locator('#receipt .balance b').count(),3)
  assert.equal(await p.evaluate(()=>paymentText({kind:'fool',from:1,to:0},[1],['คุณ','Pim']).cause),'จ่ายค่าทิ้งโง่')
  assert(await p.locator('#receipt h3 span').first().evaluate(e=>parseFloat(getComputedStyle(e).borderRadius)>10))
  assert.equal(await p.locator('#receipt summary').first().evaluate(e=>getComputedStyle(e,'::before').content),'none')
- assert.equal(await p.evaluate(()=>netLabel(0)),'เท่าทุน ฿0')
+ assert.equal(await p.evaluate(()=>netLabel(0)),'เท่าทุน 0 คะแนน')
  for(const label of ['เกิดหัว','เกิดสเปโต']){
   const awards=p.locator('#receipt summary').filter({hasText:label})
   if(label==='เกิดสเปโต')assert.match(await awards.textContent(),/สองใหญ่.*2♣/)
-  assert.deepEqual(await awards.locator('b').allTextContents(),['รับ ฿150'])
-  assert.match(await awards.locator('small').innerText(),/Pim · Nok · Bank จ่ายให้คุณ คนละ\s฿50/)
+  assert.deepEqual(await awards.locator('b').allTextContents(),['รับ +150 คะแนน'])
+  assert.match(await awards.locator('small').innerText(),/Pim · Nok · Bank จ่ายให้คุณ คนละ\s\+50 คะแนน/)
  }
  await p.locator('#receipt .people button').nth(1).tap()
- assert.match(await p.innerText('#receipt .balance'),/ต้องจ่าย ฿/)
+ assert.match(await p.innerText('#receipt .balance'),/ต้องจ่าย -/)
  assert.equal(await p.locator('.balance b:last-child').evaluate(e=>getComputedStyle(e).color),'rgb(175, 35, 42)')
  assert.match(await p.innerText('#receipt'),/Pim จ่ายให้คุณ/)
  assert.equal(await p.locator('#seeTable').count(),1)
@@ -172,7 +173,7 @@ async function check(){
    data.locale=lang
    const group=(cards,opener)=>({cards,opener,owners:cards.map(()=>opener)})
    let s=R.deal(R.deck,null,0,R.scoring.sharedDefaults,4)
-   s.phase='play';s.head='A♦';s.discard=[s.head]
+   s.phase='play';s.turn=1;s.head='A♦';s.discard=[s.head]
    s.groups=[group(['8♠','9♠','10♠'],2),group(['3♦','4♦','5♦'],0),group(['3♥','4♥','5♥'],1)]
    s.hands[0]=['J♠','8♥','9♦'];s.hands[1]=['Q♠','9♥']
    for(const [type,card] of [['add','J♠'],['discard','8♥'],['draw'],['add','Q♠']])
@@ -184,10 +185,10 @@ async function check(){
    if(!d.querySelector('h3 ~ details ~ h3'))throw Error('missing points after payments')
    return [...d.querySelectorAll('summary')].find(x=>x.querySelector('small')).textContent
   },locale)
-  assert.match(summary,locale==='en'?/Bee added J♠.*Nok linked Q♠.*Bee pays Nok.*Pay ฿150/:/Bee ฝาก J♠.*Nok ฝาก แหม่ใหญ่ Q♠.*Bee จ่ายให้Nok.*จ่าย ฿150/)
+  assert.match(summary,locale==='en'?/Bee added J♠.*Nok linked Q♠.*Bee pays Nok.*Pay -150 points/:/Bee ฝาก J♠.*Nok ฝาก แหม่ใหญ่ Q♠.*Bee จ่ายให้Nok.*จ่าย -150 คะแนน/)
   await p.evaluate(lang=>{data.locale=lang;tableResults()},locale)
   if(locale==='en'){
-   assert.match(await p.innerText('#receipt .balance'),/Receive ฿/)
+   assert.match(await p.innerText('#receipt .balance'),/Receive \+/)
    assert.deepEqual(await p.evaluate(()=>{
     const names=['You','Nok','Pim','Bank']
     const cover={kind:'publicHead',to:2,from:0,amount:150,factor:3,turn:5,cover:'8♠',cards:['8♠','9♠','10♠']}

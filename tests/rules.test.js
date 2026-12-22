@@ -31,7 +31,7 @@ for(const n of [3,4])test(n+' seats can show the dealt pair once before their ow
  const next=pass(start),shown=apply(next,show)
  a.deepEqual({...shown,events:[]},next)
  a.deepEqual(score(shown),score(next))
- a.deepEqual(scoring.receipt(shown).net,n===3?[200,-100,-100]:[300,-100,-100,-100])
+ a.deepEqual(scoring.receipt(shown).net,n===3?[100,-50,-50]:[150,-50,-50,-50])
  a.throws(()=>apply(shown,show),/Illegal/)
  a.throws(()=>apply(apply(next,{type:'draw'}),show),/Illegal/)
  let late=next
@@ -52,7 +52,7 @@ test('revealing leaves dark play and later public awards intact and pickup close
  a.throws(()=>apply(late,show),/Illegal/)
  const played=apply(apply(s,show),take)
  a.equal(played.wasDark,true)
- a.deepEqual(scoring.receipt(played).net,[600,-200,-200,-200])
+ a.deepEqual(scoring.receipt(played).net,[450,-150,-150,-150])
 })
 const go=(s,type,check=()=>true)=>apply(s,moves(s).find(x=>x.type===type&&check(x)))
 const state=(cards,discard=[],phase='pick')=>({...deal(deck),hands:[cards,[],[],[]],discard,phase})

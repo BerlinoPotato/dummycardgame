@@ -50,6 +50,7 @@ test('pair advice weighs the guaranteed reward against unfinished groups',()=>{
  const pick=(h,d='7♥',reveal=25)=>play(h,d,{phase:'pick',canReveal:true,prices:{...prices,reveal}})
  const weak='2♣ 3♣ 8♦ 9♥ J♠ Q♠ 6♦'
  a.notEqual(choose(pick(weak)).type,'reveal')
+ a.equal(choose.pairAdvice({...pick(weak),prices}).show,false)
  a.equal(choose(pick(weak,'7♥',100)).type,'reveal')
  const ready='2♣ 3♣ 4♣ Q♠ Q♥ Q♦ 8♦'
  a.equal(choose(pick(ready)).type,'reveal')
@@ -169,6 +170,9 @@ for(const [run,bridge,end,extended,blocked] of [
   a.deepEqual(choose({...v,remaining:2}),{type:'add',card:bridge,index:0})
  })
  const linked=play(end+' A♦ 5♥','9♦',{groups:[own(extended)],remaining:2})
+ test(run+' skips cover risk when the table disabled Speto awards',()=>{
+  a.deepEqual(choose({...linked,prices:{...prices,publicSpeto:0}}),{type:'add',card:end,index:0})
+ })
  test(run+' protects the live Speto even late',()=>{
   a.deepEqual(choose(linked),{type:'discard',card:'A♦'})
  })

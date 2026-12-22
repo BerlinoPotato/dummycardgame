@@ -271,13 +271,13 @@ async function test(){
   })),'large group, meld and WIN actions remain accessible')
   await g.mouse.move(r.x+12,r.y+19);await g.mouse.down()
   await g.mouse.move(r.x+12,(await g.locator('#hand').boundingBox()).y-65,{steps:8});await g.mouse.up()
+  // A first set after drawing stays private until the entire finish is accepted.
+  assert.equal(await g.isVisible('#confirm'),false)
+  assert.deepEqual(await g.evaluate(()=>state.hands[0].slice().sort()),pending.cards.slice().sort())
+  assert.equal(await h.evaluate(()=>state.groups.length),0)
+  await g.click('#win16')
   await g.waitForSelector('#confirm[open]:not(.discardOnly)')
   assert.equal(await h.evaluate(()=>state.groups.length),0)
-  await g.click('#ok')
-  await h.waitForFunction(()=>state.groups.length===1)
-  assert.deepEqual(await h.evaluate(()=>state.groups[0].cards),run)
-  await g.waitForFunction(()=>human()&&state.phase==='play'&&!fans.length&&state.groups.length===1)
-  await g.click('#win16')
   await g.click('#ok')
   for(const p of pages){
    await p.waitForSelector('.settlement')
@@ -286,8 +286,8 @@ async function test(){
    assert.equal(await p.locator('.settlement').count(),1)
    const summary=await p.innerText('.settlement')
    assert.doesNotMatch(summary,/pts ·/)
-   assert.match(summary,/Net\s+Pay ฿/)
-   assert.match(summary,/Net\s+Receive ฿/)
+   assert.match(summary,/Net\s+Pay -/)
+   assert.match(summary,/Net\s+Receive \+/)
    assert.match(summary,/Who pays whom/)
    assert.match(summary,/Bee pays Som/)
   }
@@ -335,7 +335,7 @@ async function test(){
     }
    },locale)
    assert.match(rows[0],locale==='en'?/Bee added 3♣.*Som linked 2♣\s*Bee pays Som/:/Bee ฝาก 3♣.*Som ฝาก สองใหญ่ 2♣\s*Bee จ่ายให้Som/)
-   assert.match(rows[0],/฿50 × 2 = ฿100/)
+   assert.match(rows[0],locale==='en'?/\+50 points × 2 = \+100 points/:/\+50 คะแนน × 2 = \+100 คะแนน/)
    assert.match(rows[1],locale==='en'?/Bee · Speto assist/:/Bee ตีปี้สเปโต/)
    assert.match(rows[2],locale==='en'?/Som · Public Speto Q♠/:/Som เกิดสเปโต แหม่ใหญ่ Q♠/)
    assert.match(rows[3],locale==='en'?/Winning discard fine\s*Bee pays Mint/:/จ่ายค่าทิ้งโง่\s*Bee จ่ายให้Mint/)

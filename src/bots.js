@@ -105,7 +105,8 @@ const choose=((R)=>{
   const live=ends.filter(c=>!result.hand.includes(c)&&!result.discard.includes(c))
   const short=v.counts.some((n,i)=>i!==v.seat&&n<=2)
   if(live.length&&short)score-=600
-  else if(live.some(R.scoring.special))score-=400
+  // Only extending an existing run can make us pay for the next lap.
+  else if(add&&p.publicSpeto&&live.includes(R.scoring.linkTarget(m.card)))score-=400
   else if(v.remaining>=6){
    // Keep a private chain flexible while the next link is still ours.
    if(add&&ends.some(c=>result.hand.includes(c))&&!award)score-=60

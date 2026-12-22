@@ -14,6 +14,22 @@ test('restore pending Speto link, validate payer and keep settled receipt',()=>{
  S.save(store,data)
  data.state=S.restore(store).state
  a.equal(data.state.groups[0].spetoLink,'3♣')
+ a.equal(data.state.groups[0].spetoTurn,1)
+ for(const turn of [0,2,0.5,null,'1']){
+  const copy=structuredClone(data)
+  copy.state.groups[0].spetoTurn=turn
+  S.save(store,copy);a.equal(S.restore(store),null)
+ }
+ for(const legacy of [true,false]){
+  const copy=structuredClone(data)
+  if(legacy)delete copy.state.groups[0].spetoTurn
+  else copy.state.turn=5
+  S.save(store,copy)
+  copy.state=S.restore(store).state
+  for(const action of [{type:'discard',card:'9♦'},{type:'draw'},{type:'add',card:'2♣',index:0}])copy.state=R.apply(copy.state,action)
+  a.deepEqual(R.scoring.receipt(copy.state).net,[-50,150,-50,-50])
+  S.save(store,copy);a.deepEqual(S.restore(store),copy)
+ }
  step({type:'discard',card:'9♦'});step({type:'draw'})
  step({type:'add',card:'2♣',index:0})
  S.save(store,data);a.deepEqual(S.restore(store),data)
@@ -24,6 +40,8 @@ test('restore pending Speto link, validate payer and keep settled receipt',()=>{
  step({type:'knock'})
  S.save(store,data);a.deepEqual(S.restore(store),data)
  a.equal(data.history[0].transfers.find(e=>e.kind==='publicSpeto').amount,150)
+ delete data.state.groups[0].spetoTurn
+ S.save(store,data);a.deepEqual(S.restore(store),data)
 })
 test('new tables preserve archived legacy receipts and validate committed public awards',()=>{
  const data={locale:'en'},names=['A','B','C','D']
