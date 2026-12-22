@@ -27,7 +27,10 @@ async function test(){
  await p.evaluate(()=>{
   const shuffle=Session.shuffle,draws=[['2♣','A♣','Q♠','A♦'],['5♠','K♠']]
   Session.shuffle=()=>{if(draws.length)return draws.shift();Session.shuffle=shuffle;return R.deck.slice()}
-  window.flights=[];window.dealt=0
+  window.flights=[];window.dealt=0;window.starts=0;window.stops=0
+  const proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop
+  proto.start=function(...args){if(document.querySelector('.air'))starts++;return start.apply(this,args)}
+  proto.stop=function(...args){stops++;return stop.apply(this,args)}
   const original=cue
   cue=(type,n)=>{if(type==='deal')dealt++;original(type,n)}
   new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.className==='air')flights.push(+n.dataset.seat)}))).observe(document.body,{childList:true})
@@ -35,7 +38,25 @@ async function test(){
  await start()
  await p.waitForFunction(()=>!main.inert,null,{timeout:15000})
  assert.deepEqual(await p.evaluate(()=>flights),Array.from({length:28},(_,i)=>(3+i)%4))
- assert.deepEqual(await p.evaluate(()=>[dealt,state.dealer,state.seat,state.hands[3][0],state.stock.length,document.querySelectorAll('.fan img').length]),[1,3,3,'2♠',23,21])
+ assert.deepEqual(await p.evaluate(()=>[dealt,state.dealer,state.seat,state.hands[3][0],state.stock.length,document.querySelectorAll('.fan img').length]),[28,3,3,'2♠',23,21])
+ assert.equal(await p.evaluate(()=>starts),28*5,'five paper layers for each flight')
+ await p.evaluate(()=>{
+  clearTimeout(timer);schedule=()=>{}
+  starts=stops=dealt=0;beginDeal();el('skipDeal').click()
+ })
+ await p.waitForTimeout(350)
+ assert.deepEqual(await p.evaluate(()=>[dealt,starts,stops>=5,main.inert]),[1,5,true,false])
+ await p.emulateMedia({reducedMotion:'reduce'})
+ assert.deepEqual(await p.evaluate(()=>{
+  dealt=0;beginDeal()
+  const n=dealt,old=ctx.createBuffer
+  let buffers=0
+  ctx.createBuffer=function(...a){buffers++;return old.apply(this,a)}
+  voices.Play='Off';beginDeal()
+  voices.Play='Paper';sound=false;beginDeal()
+  sound=true;persist()
+  return [n,buffers]
+ }),[1,0])
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})

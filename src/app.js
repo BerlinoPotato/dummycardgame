@@ -962,6 +962,15 @@ function sizeHand(){
 
 window.addEventListener('resize',sizeHand)
 let dealRun=0
+const dealSources=new Set()
+function trackDealSound(source){
+ dealSources.add(source)
+ source.addEventListener('ended',()=>dealSources.delete(source),{once:true})
+}
+function stopDealSounds(){
+ for(const source of dealSources)source.stop()
+ dealSources.clear()
+}
 function finishDeal(){
  dealRun++
  document.querySelector('.air')?.remove()
@@ -970,16 +979,16 @@ function finishDeal(){
  el('score').style.visibility=''
  lastSeat=-1;render();schedule()
 }
-el('skipDeal').onclick=finishDeal
+el('skipDeal').onclick=()=>{stopDealSounds();finishDeal()}
 async function beginDeal(){
+ stopDealSounds()
  clearBills()
  fans=[];positions={}
  pairPassed=false
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches
  lastSeat=instant?-1:state.seat
  persist();render()
- cue('deal')
- if(instant){schedule();return}
+ if(instant){cue('deal');schedule();return}
  const id=++dealRun,targets=[...document.querySelectorAll('#hand .card')]
  const racks=[targets,...[0,1,2].map(i=>[...el('seat'+i).querySelectorAll('.fan img')])]
  main.inert=true;el('skipDeal').hidden=false;el('skipDeal').textContent=t('Skip','ข้าม')
@@ -1003,6 +1012,7 @@ async function beginDeal(){
  f.className='air';f.dataset.seat=i
  Object.assign(f.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',transformOrigin:'top left'})
  document.body.append(f)
+ cue('deal')
  const anim=f.animate([{transform:'translate(0,0)'},{transform:'translate('+(z.left-a.left)+'px,'+(z.top-a.top)+'px) scale('+z.width/a.width+')'}],{duration:225,easing:'ease-out'})
  await anim.finished;f.remove()
  if(id!==dealRun)return
@@ -1021,6 +1031,7 @@ function paper(type,count=3){
  filter.frequency.setValueAtTime(start,at);filter.frequency.exponentialRampToValueAtTime(end,at+duration)
  env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(volume,at+duration*.16);env.gain.exponentialRampToValueAtTime(.0001,at+duration)
  src.connect(filter).connect(env).connect(ctx.destination);src.start(at)
+ if(type==='deal')trackDealSound(src)
  }
  function land(at,level){
  brush(at,.064,1650,470,level)

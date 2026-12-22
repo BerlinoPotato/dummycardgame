@@ -30,6 +30,7 @@ function playSound(type,count){
  gain.gain.exponentialRampToValueAtTime(mode==='Paper'?.034:.12,time+.007)
  gain.gain.exponentialRampToValueAtTime(.0001,end)
  osc.connect(gain).connect(ctx.destination);osc.start(time);osc.stop(end)
+ if(type==='deal')trackDealSound(osc)
 }
 function soundLabel(type){
  const labels={
