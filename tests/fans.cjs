@@ -71,6 +71,20 @@ async function test(){
   await p.setViewportSize({width:390,height:844});await p.waitForTimeout(220)
   await sample(6)
   const hand=groups.flat()
+  for(const part of [hand.slice(0,4),hand.slice(4,6),hand.slice(6,8)]){
+   for(const c of part)await tap(c)
+   await p.tap('#groupHand')
+  }
+  const pair=card(hand[6])
+  assert.equal(await pair.getAttribute('data-col'),'1')
+  await pair.press('Alt+ArrowUp')
+  assert.equal(await pair.getAttribute('data-row'),'0','short fan crosses a full row in any column')
+  await p.reload()
+  assert.equal(await card(hand[0]).getAttribute('data-row'),'1')
+  await pair.press('Alt+ArrowDown')
+  assert.equal(await pair.getAttribute('data-row'),'1')
+  await p.tap('#splitAll')
+  await sample(6)
   await p.evaluate(()=>{state.hands[0].push(state.stock.pop());persist();render()})
   hand.push(await p.evaluate(()=>state.hands[0].at(-1)))
   for(const part of [hand.slice(0,4),hand.slice(4,9),hand.slice(9)]){

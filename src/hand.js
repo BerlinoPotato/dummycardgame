@@ -128,11 +128,18 @@ function dockGroup(b,x,y){
  const col=+b.dataset.col,row=+b.dataset.row
  if(!dockView[x]||!dockView[col]?.[row]?.group)return
  const moving=dockView[col][row],columns=dockView.map(c=>c.slice())
+ const targetWide=dockView.some(c=>c[y]?.nodes.length>3)
  if(moving.nodes.length>3){
   columns.forEach((c,i)=>{
    c.splice(row,1)
    c.splice(Math.max(0,y),0,i===x?moving:null)
   })
+ }else if(targetWide){
+  // A full-width fan occupies the same row in every column.
+  for(const c of columns){
+   const [level]=c.splice(row,1)
+   c.splice(y,0,level)
+  }
  }else{
   columns[col].splice(row,1)
   columns[x].splice(Math.max(0,y),0,moving)
@@ -140,7 +147,9 @@ function dockGroup(b,x,y){
  docks=columns.map(c=>c.flatMap((a,i)=>{
   if(!a?.group)return []
   const card=a.nodes[0].dataset.card
-  return [a.nodes.length>3?{card,row:i}:card]
+  if(a.nodes.length<=3)return [card]
+  const level=targetWide||moving.nodes.length>3?i:Number(a.nodes[0].dataset.row)
+  return [{card,row:level}]
  }))
  clear();persist();render()
  el('hand').querySelector('[data-card="'+b.dataset.card+'"]')?.focus({preventScroll:true})
