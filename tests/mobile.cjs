@@ -24,6 +24,53 @@ async function test(){
   },locale)
  }
  await sample()
+ const split=p.locator('#zones [role=separator]')
+ assert.equal(await split.count(),1,'set boundary')
+ const value=()=>split.getAttribute('aria-valuenow')
+ assert.equal(await value(),'65')
+ const steady=()=>p.evaluate(()=>[JSON.stringify(state),aside,selected,...[...el('hand').children].map(b=>b.getBoundingClientRect().toJSON())])
+ const start=await steady()
+ async function divide(percent,cancel=false){
+  const r=await split.boundingBox(),z=await p.locator('#zones').boundingBox()
+  await p.mouse.move(r.x+r.width/2,r.y+r.height/2)
+  await p.mouse.down()
+  await p.mouse.move(z.x+z.width*percent/100,r.y+r.height/2,{steps:4})
+  assert.equal(await value(),String(percent))
+  if(cancel)await split.dispatchEvent('pointercancel',{pointerId:1})
+  await p.mouse.up()
+  assert.deepEqual(await steady(),start)
+  assert(await p.evaluate(()=>['publicArea','private'].every(id=>{
+   const box=el(id).getBoundingClientRect()
+   return [...el(id).querySelectorAll('.card')].every(c=>{
+    const b=c.getBoundingClientRect()
+    return b.left>=box.left-1&&b.right<=box.right+1
+   })
+  })),'cards fit both panels')
+ }
+ await divide(40);await divide(0);assert(await p.isHidden('#publicArea'))
+ await tap('#openTitle');await tap('#zoom .closeSets')
+ await divide(60);await divide(100);assert(await p.isHidden('#private'))
+ await tap('#privateTitle');await tap('#zoom .closeSets')
+ await divide(80)
+ assert(await p.evaluate(()=>{
+  const cards=Array.from(el('shelf').children,c=>c.getBoundingClientRect())
+  return cards[1].left-cards[0].left>=cards[0].width*.30
+ }),'narrow private cards retain visible corners')
+ await divide(55);await divide(75,true);assert.equal(await value(),'55')
+ for(const [key,v] of [['Home',0],['End',100]]){await split.press(key);assert.equal(await value(),String(v))}
+ await divide(55);await split.press('ArrowLeft');assert.equal(await value(),'50')
+ await split.press('ArrowRight');assert.equal(await value(),'55')
+ await p.setViewportSize({width:844,height:390});await p.waitForFunction(()=>el('zones').clientWidth>400)
+ assert.equal(await value(),'55')
+ await p.setViewportSize({width:390,height:844})
+ await p.reload();await sample();assert.equal(await value(),'55')
+ await split.press('ArrowRight');await split.press('ArrowRight');assert.equal(await value(),'65')
+ assert(await p.evaluate(()=>{
+  botLine={i:1,msg:'Bank discards',cards:['7']};showTurn()
+  const r=el('turn').getBoundingClientRect()
+  botLine=null;showTurn()
+  return r.top>=el('cards').getBoundingClientRect().bottom&&r.bottom<=el('zones').getBoundingClientRect().top
+ }),'last play clears cards')
  assert(await p.isHidden('#score'),'points only at stock exhaustion')
  assert(await p.evaluate(()=>{
   const stock=document.querySelector('.back').getBoundingClientRect()

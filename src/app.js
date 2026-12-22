@@ -62,6 +62,7 @@ function fit(){
   kids.slice(id==='cards'?2:1).forEach(b=>b.style.marginLeft=(step-width-gap)+'px')
   if(box.scrollWidth>box.clientWidth)box.classList.add('long')
  }
+ if(state)fitSetPanels()
  fanTable()
  if(phone.matches)for(const rack of document.querySelectorAll('.side .rack'))rack.onscroll?.()
  if(state)pileControl()
@@ -902,7 +903,6 @@ function perform(a){
  cue('open');ask(a)
 }
 function privateUI(){
- el('openTitle').textContent=t('Exposed','ชุดที่เกิดแล้ว')
  el('openEmpty').textContent=t('No groups','ยังไม่มีชุด')
  el('openEmpty').hidden=!!el('mine').children.length
  el('sideButton').hidden=true;el('shelf').replaceChildren()
@@ -917,7 +917,6 @@ function privateUI(){
   b.insertAdjacentHTML('beforeend','<span>'+label+'</span>')
   b.onclick=()=>sideMenu(c);el('shelf').append(b)
  }
- el('privateTitle').textContent=t('Private','ส่วนตัว')+(aside.length?' · '+aside.length:'')
  el('empty').textContent=aside.length?'':t('Drop cards here','วางไพ่ที่นี่')
  el('empty').hidden=!!aside.length||state.phase==='end'
  const items=selected.filter(c=>state.hands[0].includes(c)&&!aside.includes(c))

@@ -211,8 +211,12 @@ async function test(){
   const layout=[first[1],first[0],...first.slice(2)]
   assert.deepEqual(await visibleOrder(),layout)
   await g.locator('#hand button').last().press('Alt+ArrowDown')
+  await g.locator('#cut').press('ArrowLeft')
+  assert.equal(await g.getAttribute('#cut','aria-valuenow'),'60')
   await g.reload()
   await g.waitForSelector('#splitAll')
+  assert.equal(await g.getAttribute('#cut','aria-valuenow'),'60')
+  assert.equal(await h.getAttribute('#cut','aria-valuenow'),'65')
   assert.deepEqual(await visibleOrder(),layout)
   assert.deepEqual(await g.evaluate(()=>fans),[layout.slice(0,2),grouped[0].slice(1)])
   assert.equal(await g.locator('#hand [data-row="1"]').getAttribute('data-card'),layout.at(-1))

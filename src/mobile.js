@@ -138,8 +138,16 @@ function pileControl(){
  el('expandPile').onclick=expandPile
 }
 function phoneControls(){
+ compactButton('openTitle','eye',state.groups.length,t('Public sets ','ชุดที่เกิดแล้ว ')+state.groups.length)
+ compactButton('privateTitle','lock',aside.length,t('Private ','ส่วนตัว ')+aside.length)
+ el('openTitle').onclick=()=>browseSets()
+ el('privateTitle').onclick=()=>{
+  const d=tableSheet(t('Private cards','ไพ่ส่วนตัว'))
+  if(!aside.length)d.insertAdjacentHTML('beforeend','<p>'+t('No cards set aside','ยังไม่ได้แยกไพ่')+'</p>')
+  for(const c of aside)button(c,()=>{d.close();sideMenu(c)},d)
+ }
  const compact=phone.matches
- for(const id of ['score','openTitle','privateTitle']){
+ for(const id of ['score']){
   const b=el(id)
   if(!compact){b.removeAttribute('tabindex');b.removeAttribute('role');b.removeAttribute('aria-label');b.onclick=b.onkeydown=null}
  }
@@ -155,9 +163,6 @@ function phoneControls(){
  compactButton('menu','menu')
  el('status').classList.toggle('quiet',!notice&&!choice)
  compactButton('who','cards',state.hands[0].length)
- compactButton('openTitle','eye',state.groups.length,t('Public sets ','ชุดที่เกิดแล้ว ')+state.groups.length)
- enable(el('openTitle'),()=>browseSets())
- compactButton('privateTitle','lock',aside.length)
  for(let i=1;i<state.hands.length;i++){
   const seat=el('seat'+(i-1))
   enable(seat,()=>browseSets(i))
@@ -169,3 +174,77 @@ function phoneControls(){
  for(const rack of document.querySelectorAll('.side .rack'))moreSets(rack)
 }
 phone.addEventListener('change',()=>{if(!main.inert&&main.style.visibility!=='hidden')render()})
+
+// Keep a preferred split across rotations, even if a narrow panel must clamp it.
+const zones=document.getElementById('zones'),cut=document.getElementById('cut')
+let splitKey,preferredShare,resizeSets
+function fitSetPanels(){
+ const key=Room.active?'together.setShare':'dummy.setShare'
+ if(key!==splitKey){
+  splitKey=key
+  preferredShare=65
+  try{
+   const value=localStorage.getItem(key)
+   if(value!==null&&/^([0-9]{1,2}|100)$/.test(value))preferredShare=Number(value)
+  }catch{}
+ }
+ cut.setAttribute('aria-label',t('Public and private sets','แบ่งพื้นที่ชุดไพ่'))
+ divideSets(resizeSets?.value??preferredShare)
+}
+function divideSets(p){
+ const w=zones.clientWidth
+ if(!w)return
+ const low=Math.min(50,Math.ceil(12500/w)),high=Math.max(50,100-Math.ceil(7000/w))
+ const share=p<=0?0:p>=100?100:Math.max(low,Math.min(high,Math.round(p)))
+ zones.style.setProperty('--share',share+'%')
+ el('publicArea').hidden=!share||(Room.active&&!el('mine').childElementCount)
+ el('private').hidden=share===100||(Room.active&&!aside.length)
+ cut.style.setProperty('--mark',share===100?'calc(100% - 1px)':share===0?'0px':'50%')
+ cut.setAttribute('aria-valuenow',share)
+ cut.setAttribute('aria-valuetext',t('Public ','ชุดเปิด ')+share+'% '+t('Private ','ชุดลับ ')+(100-share)+'%')
+ cut.firstChild.textContent=share+' / '+(100-share)
+ cut.firstChild.style.left=share<15?'35px':share>85?'-10px':'50%'
+ for(const id of ['mine','shelf']){
+  const rail=el(id),pub=id==='mine',n=rail.querySelectorAll('.card').length
+  if(!rail.clientWidth||!n)continue
+  const blocks=pub?rail.children.length:1,space=rail.clientWidth-6-(blocks-1)*4
+  const limit=Math.max(pub?1:44,Math.min(innerWidth*.12,innerHeight*.06))
+  const size=Math.max(1,Math.floor(Math.min(limit,(space-6*blocks)/(blocks+.31*(n-blocks)))))
+  const pitch=Math.min(size*.56,(space-(size+6)*blocks)/Math.max(1,n-blocks))
+  rail.style.setProperty('--zone',size+'px')
+  rail.style.setProperty('--overlap',(pitch-size)+'px')
+ }
+ refreshArrows()
+ return share
+}
+function saveSplit(value){
+ preferredShare=value
+ try{localStorage.setItem(splitKey,String(value))}catch{}
+}
+cut.onpointerdown=e=>{
+ if(!e.isPrimary||e.button||resizeSets)return
+ e.preventDefault()
+ cut.setPointerCapture(e.pointerId)
+ resizeSets={id:e.pointerId,value:preferredShare}
+ cut.firstChild.hidden=false
+}
+cut.onpointermove=e=>{
+ if(e.pointerId!==resizeSets?.id)return
+ const r=zones.getBoundingClientRect(),x=e.clientX-r.left
+ resizeSets.value=divideSets(x<23?0:x>r.width-23?100:x/r.width*100)
+}
+cut.onpointerup=cut.onlostpointercapture=cut.onpointercancel=e=>{
+ if(e.pointerId!==resizeSets?.id)return
+ if(e.type==='pointerup')saveSplit(resizeSets.value)
+ else divideSets(preferredShare)
+ resizeSets=null
+ cut.firstChild.hidden=true
+}
+cut.onkeydown=e=>{
+ const prior=Number(cut.getAttribute('aria-valuenow'))
+ const p={ArrowLeft:prior-5,ArrowRight:prior+5,End:100,Home:0}[e.key]
+ if(p===undefined||resizeSets)return
+ e.preventDefault()
+ const value=divideSets(p)
+ saveSplit(value===prior&&p>0&&p<100?divideSets(p>prior?100:0):value)
+}

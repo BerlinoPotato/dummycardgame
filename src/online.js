@@ -88,21 +88,6 @@ const Room=(()=>{
   for(const [id,symbol] of [['menu','menu'],['sound','audio'],['lang','globe'],['hint',choice||pick>=0||selected.length?'clear':'idea'],['organize','cards'],['sideButton','lock']]){
    if(!el(id).querySelector('svg'))compactButton(id,symbol)
   }
-  for(const [id,symbol,n,label,fn] of [
-   ['openTitle','eye',state.groups.length,t('Public sets','ชุดที่เกิดแล้ว'),()=>browseSets()],
-   ['privateTitle','lock',aside.length,t('Private','ส่วนตัว'),()=>{const d=tableSheet(t('Private cards','ไพ่ส่วนตัว'))
-    if(!aside.length)d.insertAdjacentHTML('beforeend','<p>'+t('No cards set aside','ยังไม่ได้แยกไพ่')+'</p>')
-    for(const c of aside)button(c,()=>{d.close();sideMenu(c)},d)
-   }]
-  ]){
-   const node=el(id)
-   document.querySelector('footer .line').append(node)
-   compactButton(id,symbol,n,label+' '+n)
-   node.tabIndex=0;node.setAttribute('role','button');node.onclick=fn
-   node.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();fn()}}
-  }
-  el('private').hidden=!aside.length
-  el('publicArea').hidden=!el('mine').childElementCount
   if(phone.matches){
    const r=current
    for(let i=1;i<r.seats.length;i++){

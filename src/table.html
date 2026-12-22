@@ -112,9 +112,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <p id="status" role="status"></p>
 <div id="turn" role="status" hidden></div><div id="choices"></div><div class="groups" id="groups"></div>
 </section>
-<footer><div class="line"><b id="who"></b><small id="score"></small></div><div id="publicArea"><b id="openTitle"></b><div class="rack" id="mine"></div><small id="openEmpty"></small></div>
-<div id="hand" class="row"></div>
-<aside id="private"><h3 id="privateTitle"></h3><div id="shelf"></div><small id="empty"></small></aside><input id="scroll" type="range" min="0" aria-label="Scroll hand" hidden><div class="moves"><button id="organize" hidden></button><button id="sideButton" hidden></button><button id="reveal" hidden></button><button id="hint"></button><button id="action" class="primary"></button></div></footer>
+<footer><div class="line"><button id="openTitle"></button><b id="who"></b><small id="score"></small><button id="privateTitle"></button></div>
+<div id="zones"><div id="publicArea"><div class="rack" id="mine"></div><small id="openEmpty"></small></div>
+<div id="cut" tabindex="0" role="separator" aria-orientation="vertical" aria-controls="publicArea private" aria-valuemin="0" aria-valuemax="100"><output hidden></output></div>
+<aside id="private"><div id="shelf"></div><small id="empty"></small></aside></div>
+<div id="hand" class="row"></div><input id="scroll" type="range" min="0" aria-label="Scroll hand" hidden><div class="moves"><button id="organize" hidden></button><button id="sideButton" hidden></button><button id="reveal" hidden></button><button id="hint"></button><button id="action" class="primary"></button></div></footer>
 </main>
 <dialog id="builder" aria-labelledby="builderTitle"></dialog>
 <dialog id="rename"></dialog>
