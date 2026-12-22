@@ -58,7 +58,7 @@ async function test(){
     await p.tap('#organize')
     assert.equal(await p.locator('#builder [data-new]').getAttribute('data-new'),locale==='th'?'ใหม่':'New')
     await p.tap('#back12')
-    await p.locator('#hand .card').first().tap()
+    await p.locator('#hand .card').first().tap({position:{x:10,y:24}})
     assert(await p.evaluate(c=>state.hands[0].at(-1)===c&&document.documentElement.scrollWidth<=innerWidth&&el('hand').getBoundingClientRect().bottom<=innerHeight&&[...document.querySelectorAll('.moves button:not([hidden])')].every(b=>b.scrollWidth<=b.clientWidth+1),c),width+' '+locale)
    }
   }

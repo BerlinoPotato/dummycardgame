@@ -10,7 +10,12 @@ async function test(){
   await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
   const groups=['7♠ 8♠ 9♠','Q♥ Q♦ Q♣','4♣ 5♣','J♣ J♦ J♠','3♥ 4♥','8♥ 9♥'].map(g=>g.split(' '))
   const card=c=>p.locator('#hand [data-card="'+c+'"]')
-  const tap=c=>card(c).tap({position:{x:10,y:19}})
+  async function corner(c){
+   const r=await card(c).boundingBox()
+   const a=await card(c).evaluate(b=>parseFloat(b.style.rotate)*Math.PI/180)
+   return [r.x+10+Math.max(0,r.height*.81*Math.sin(a)),r.y+14+Math.max(0,-r.width*.7*Math.sin(a))]
+  }
+  const tap=async c=>p.touchscreen.tap(...await corner(c))
   async function sample(n){
    await p.evaluate(hand=>{
     el('opening').close();clearTimeout(timer);clear();main.style.visibility=''
@@ -27,10 +32,31 @@ async function test(){
    },groups.slice(0,n).flat())
   }
   async function push(c){
-   const rect=await card(c).boundingBox()
-   await p.mouse.move(rect.x+12,rect.y+19);await p.mouse.down()
-   await p.mouse.move(rect.x+12,rect.y-65,{steps:8});await p.mouse.up()
+   const [x,y]=await corner(c)
+   await p.mouse.move(x,y);await p.mouse.down()
+   await p.mouse.move(x,(await p.locator('#hand').boundingBox()).y-65,{steps:8});await p.mouse.up()
   }
+  await sample(4)
+  for(const g of groups.slice(0,4)){
+   for(const c of [...g].reverse())await tap(c)
+   await p.tap('#groupHand')
+  }
+  assert.deepEqual(await p.evaluate(()=>fans[0]),['9♠','8♠','7♠'])
+  await p.click('#menu')
+  await p.selectOption('#panel [data-columns]','4')
+  await p.click('#close')
+  assert.equal(await p.locator('#hand [data-row="0"]').count(),11)
+  const [x,y]=await corner('9♠'),[tx,ty]=await corner('Q♣')
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(tx,ty,{steps:8});await p.mouse.up()
+  assert.equal(await card('9♠').getAttribute('data-col'),'1')
+  await p.reload()
+  assert.equal(await card('9♠').getAttribute('data-col'),'1')
+  await card('9♠').press('Alt+ArrowLeft')
+  assert.equal(await card('9♠').getAttribute('data-col'),'0')
+  assert(!await p.isVisible('#confirm'))
+  await tap('9♠');await p.tap('#groupHand')
+  await p.tap('#splitAll')
+  await p.click('#menu');await p.selectOption('#panel [data-columns]','3');await p.click('#close')
   for(const n of [3,4,5,6]){
    await sample(n)
    for(const group of groups.slice(0,n)){
@@ -46,12 +72,14 @@ async function test(){
      const cs=[...el('hand').querySelectorAll('.card')]
      const missed=cs.filter(c=>{
       const r=c.getBoundingClientRect()
-      return r.bottom>innerHeight+1||!c.contains(document.elementFromPoint(r.left+12,r.top+19))
+      const a=parseFloat(c.style.rotate)*Math.PI/180
+      return r.bottom>innerHeight+1||!c.contains(document.elementFromPoint(r.left+10+Math.max(0,r.height*.81*Math.sin(a)),r.top+14+Math.max(0,-r.width*.7*Math.sin(a))))
      })
      return [new Set(cs.map(c=>c.dataset.row)).size,missed.map(c=>c.dataset.card),el('cards').querySelectorAll('.card').length]
     })
     assert.deepEqual(layout.slice(1),[[],19],width+'px '+n+' groups '+JSON.stringify(layout))
-    if(width<=430)assert.equal(layout[0],[1,2,2,3][n-3])
+    if(width<=430)assert.equal(layout[0],Math.ceil(n/3))
+    if(width===390)assert(await p.evaluate(()=>[...el('hand').children].every(c=>c.offsetWidth===96)))
    }
    await push('4♣');assert(!await p.isVisible('#confirm'))
    await push('8♠');await p.tap('#cancel')

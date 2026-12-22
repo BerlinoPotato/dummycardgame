@@ -21,15 +21,15 @@ function handControls(){
   }
   return
  }
- const hand=state.hands[0],cards=hand.filter(c=>selected.includes(c)&&!aside.includes(c))
+ const hand=state.hands[0],cards=selected.filter(c=>hand.includes(c)&&!aside.includes(c))
  if(cards.length!==selected.length)return
- const group=fanOf(cards[0]),split=group&&(cards.length===1||same(cards,group))
+ const group=fanOf(cards[0]),split=group&&cards.length===1
  if(!split&&cards.length<2)return
  button(split?t('Split','แยก'):t('Group','จัดกลุ่ม'),()=>{
   if(split)fans=fans.filter(g=>g!==group)
   else{
    fans=fans.map(g=>g.filter(c=>!cards.includes(c)))
-   const i=hand.indexOf(cards[0]),rest=hand.filter(c=>!cards.includes(c))
+   const i=hand.findIndex(c=>cards.includes(c)),rest=hand.filter(c=>!cards.includes(c))
    rest.splice(i,0,...cards);state.hands[0]=rest
    fans.push(cards)
   }
@@ -53,7 +53,83 @@ function fanGhost(a){
  }
  return box
 }
+// Columns hold card identities, never public meld indices. Loose cards fill unused slots.
+let dockView=[]
+const handColumns=value=>preference('handColumns',value,3,4,3)
+function privateColumns(h){
+ const count=handColumns(),cols=Array.from({length:count},()=>[])
+ const blocks=[]
+ for(const b of h.children){
+  const g=fanOf(b.dataset.card)
+  let block=blocks.at(-1)
+  if(!block||block.group!==g||block.nodes.length===3){
+   block={group:g,nodes:[]};blocks.push(block)
+  }
+  block.nodes.push(b)
+ }
+ const pending=new Set(blocks)
+ if(Array.isArray(docks)&&docks.length===count)cols.forEach((col,i)=>{
+  if(!Array.isArray(docks[i]))return
+  for(const id of docks[i]){
+   const block=blocks.find(b=>b.group&&b.nodes.some(n=>n.dataset.card===id))
+   if(block&&pending.delete(block))col.push(block)
+  }
+ })
+ for(const b of pending)cols.reduce((a,b)=>a.length<=b.length?a:b).push(b)
+ return cols
+}
+function dockHand(h){
+ const cols=privateColumns(h),count=cols.length
+ dockView=cols
+ const rows=Math.max(1,...cols.map(c=>c.length))
+ const size=Math.min(96,innerWidth*96/390,innerHeight*96/770)
+ const scale=size/96,step=Math.min(81*scale,Math.max(47*scale,(innerHeight*.38-size*1.7)/Math.max(1,rows-1)))
+ const inset=(count===3?35:26)*scale,stride=(h.clientWidth-size-inset*2)/(count-1)
+ h.style.height=Math.ceil(size*1.71+(rows-1)*step)+'px'
+ cols.forEach((col,x)=>col.forEach(({nodes},y)=>{
+  nodes.forEach((b,i)=>{
+   const d=i-(nodes.length-1)/2,n=selected.indexOf(b.dataset.card)
+   b.dataset.row=y;b.dataset.col=x
+   if(n>=0)b.dataset.order=n+1
+   else delete b.dataset.order
+   const top=12+(count===4&&x%2?8:0)+5*Math.abs(d)-(n>=0?9:0)
+   Object.assign(b.style,{width:size+'px',left:inset+x*stride+d*scale*(count===3?10:5)+'px',
+    top:top*scale+y*step+'px',rotate:d*(count===3?10:8)+'deg',zIndex:1+y*20+x*4+i})
+  })
+ }))
+}
+function dockTarget(a,e){
+ if(!phone.matches||!a.hand||!a.group||!fanOf(a.c))return
+ const r=el('hand').getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return
+ const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand [data-col]')
+ if(b)return [+b.dataset.col,+b.dataset.row]
+ const col=Math.min(dockView.length-1,Math.floor((e.clientX-r.left)*dockView.length/r.width))
+ return [col,dockView[col].length]
+}
+function dockGroup(b,x,y){
+ const col=+b.dataset.col,row=+b.dataset.row
+ if(!dockView[x]||!dockView[col]?.[row]?.group)return
+ const group=dockView[col][row].group
+ const moving=dockView.flat().filter(a=>a.group===group)
+ const columns=dockView.map(c=>c.filter(a=>a.group!==group))
+ columns[x].splice(Math.max(0,y),0,...moving)
+ docks=columns.map(c=>c.filter(a=>a.group).map(a=>a.nodes[0].dataset.card))
+ clear();persist();render()
+ el('hand').querySelector('[data-card="'+b.dataset.card+'"]')?.focus({preventScroll:true})
+}
+document.addEventListener('keydown',e=>{
+ const b=e.target.closest('#hand [data-col]')
+ if(!b||!phone.matches||!e.altKey||!e.key.startsWith('Arrow')||!fanOf(b.dataset.card))return
+ e.preventDefault()
+ const x=+b.dataset.col,y=+b.dataset.row
+ dockGroup(b,x+Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),y+Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'))
+})
 function layoutFans(h){
+ if(phone.matches&&state.phase!=='end'&&h.children.length){
+  h.classList.add('grouped');dockHand(h);return true
+ }
+ for(const b of h.children){delete b.dataset.col;delete b.dataset.order}
  h.classList.toggle('grouped',!!fans.length&&state.phase!=='end')
  if(!h.classList.contains('grouped')){h.style.height='';return false}
  const blocks=[]

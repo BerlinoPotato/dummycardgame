@@ -29,7 +29,7 @@ function persist(){
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
  if(Room.active)return Room.save()
  if(aliases.some(Boolean)||data.aliases)data.aliases=aliases
- data.state=state;data.side={aside,bundles,link,pairPassed,fans};data.sound=sound
+ data.state=state;data.side={aside,bundles,link,pairPassed,fans,docks};data.sound=sound
  saved=Session.save(store,data)
 }
 function clear(){
@@ -295,7 +295,8 @@ function commitMove(a,base=state){
   const newGroup=document.querySelector('[data-seat="0"][data-group="'+(a.type==='add'?a.index:state.groups.length-1)+'"]')
   const target=a.type==='draw'?el('hand').lastElementChild:a.type==='discard'?el('cards').lastElementChild:newGroup?.querySelector('.card[aria-label="'+moving+'"]')
   if(a.type==='draw'){
-   el('hand').scrollLeft=el('hand').scrollWidth
+   if(phone.matches)target.scrollIntoView({block:'nearest'})
+   else el('hand').scrollLeft=el('hand').scrollWidth
    target.classList.add('fresh')
    target.dataset.originalLabel=target.getAttribute('aria-label')
    target.setAttribute('aria-label',t('New ','ใหม่ ')+target.dataset.originalLabel)
@@ -400,6 +401,11 @@ main.addEventListener('pointermove',e=>{
  }
  Object.assign(a.ghost.style,{left:a.rect.left+e.clientX-a.x+'px',top:a.rect.top+e.clientY-a.y+'px'})
  unmark()
+ const slotAt=dockTarget(a,e)
+ if(slotAt){
+  for(const b of dockView[slotAt[0]][slotAt[1]]?.nodes||[])b.classList.add('target')
+  return
+ }
  if(a.group&&a.y-e.clientY>42){main.classList.add('pushing');return}
  const dst=document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand .card,#hand,.pack,#groups,#cards,#private')
  if(a.hand&&dst?.closest('#hand')){
@@ -417,6 +423,8 @@ function drop(e){
  if(!a.ghost)return
  a.ghost.remove();a.b.classList.remove('source');unmark();main.classList.remove('pushing')
  if(e.type!=='pointerup'||!a.b.isConnected)return
+ const slotAt=dockTarget(a,e)
+ if(slotAt)return dockGroup(a.b,...slotAt)
  if(a.group&&a.y-e.clientY>42){
   const meld=human()&&fanMove(a.group)
   if(meld)perform(meld)
@@ -574,7 +582,7 @@ function slot(x,c,y){
 
 let aside=data.side?.aside||[],bundles=data.side?.bundles||[],link=data.side?.link||{},botLine=null
 let pairPassed=data.side?.pairPassed===true
-let fans=data.side?.fans||[]
+let fans=data.side?.fans||[],docks=data.side?.docks||[]
 function forget(c){
  aside=aside.filter(x=>x!==c);delete link[c]
  for(const bundle of bundles.filter(b=>b.includes(c))){
@@ -942,7 +950,7 @@ function finishDeal(){
 el('skipDeal').onclick=finishDeal
 async function beginDeal(){
  clearBills()
- fans=[]
+ fans=[];docks=[]
  pairPassed=false
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches
  lastSeat=instant?-1:state.seat
