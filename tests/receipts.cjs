@@ -38,7 +38,8 @@ async function check(){
  assert.equal(await p.inputValue('[name=reveal]'),'100')
  await p.fill('[name=win]','75')
  await p.press('#startTable','Enter')
- await p.evaluate(()=>{const shuffle=Session.shuffle;Session.shuffle=()=>{Session.shuffle=shuffle;return ['A♠','3♥','4♦','2♠']}})
+ await p.evaluate(()=>{// A random deal can open the Speto prompt before the locked-rate check.
+  Session.shuffle=()=>{Session.shuffle=()=>R.deck.slice();return ['A♠','3♥','4♦','2♠']}})
  await click('drawNow');await click('drawNow')
  await click('menu');await click('lockedRules')
  assert.equal(await p.inputValue('#panel input[name=win]'),'75')

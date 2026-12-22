@@ -183,6 +183,8 @@ test('points pay one base rate per loser with stable remainder and legacy opt-ou
   a.deepEqual(R.scoring.receipt(s).net,count===4?[150,-50,-50,-50]:[100,-50,-50])
   s.prices.win=51;s.hands[1]=['3?']
   a.deepEqual(R.scoring.receipt(s).net,count===4?[52,50,-51,-51]:[26,25,-51])
+  s.prices.win=1
+  a.deepEqual(R.scoring.bills(s).filter(e=>e.kind==='win').flatMap(e=>e.to),[0,1])
   s.prices.win=0;a.deepEqual(R.scoring.receipt(s).transfers,[])
   s.prices.win=50;s.hands=s.hands.map((_,i)=>[R.deck[i]])
   a.deepEqual(R.scoring.receipt(s).transfers,[])

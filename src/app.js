@@ -400,13 +400,16 @@ main.addEventListener('pointermove',e=>{
   document.body.append(a.ghost);a.b.classList.add('source')
  }
  Object.assign(a.ghost.style,{left:a.rect.left+e.clientX-a.x+'px',top:a.rect.top+e.clientY-a.y+'px'})
- unmark()
+ unmark();main.classList.remove('pushing')
  const slotAt=dockTarget(a,e)
  if(slotAt){
   for(const b of dockView[slotAt[0]][slotAt[1]]?.nodes||[])b.classList.add('target')
   return
  }
- if(a.group&&a.y-e.clientY>42){main.classList.add('pushing');return}
+ if(a.group&&a.y-e.clientY>42){
+  if(e.clientY>=el('hand').getBoundingClientRect().top)return
+  main.classList.add('pushing');return
+ }
  const dst=document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand .card,#hand,.pack,#groups,#cards,#private')
  if(a.hand&&dst?.closest('#hand')){
   const j=slot(e.clientX,a.c,e.clientY)
@@ -426,6 +429,7 @@ function drop(e){
  const slotAt=dockTarget(a,e)
  if(slotAt)return dockGroup(a.b,...slotAt)
  if(a.group&&a.y-e.clientY>42){
+  if(e.clientY>=el('hand').getBoundingClientRect().top)return
   const meld=human()&&fanMove(a.group)
   if(meld)perform(meld)
   else {notice=t('Select a legal set after drawing. Keep a discard.','หลังจั่ว เลือกชุดที่เกิดได้และเหลือไพ่ทิ้ง');render()}

@@ -37,6 +37,13 @@ async function test(){
    await p.mouse.move(x,(await p.locator('#hand').boundingBox()).y-65,{steps:8});await p.mouse.up()
   }
   await sample(4)
+  for(const c of groups[3])await tap(c)
+  const [jx,jy]=await corner('J♠'),top=(await p.locator('#hand').boundingBox()).y
+  assert(jy>top+52)
+  await p.mouse.move(jx,jy);await p.mouse.down();await p.mouse.move(jx,top+8,{steps:8});await p.mouse.up()
+  assert(!await p.isVisible('#confirm'),'upward movement within hand must remain private')
+  assert.deepEqual(await p.evaluate(()=>selected),groups[3])
+  await sample(4)
   for(const g of groups.slice(0,4)){
    for(const c of [...g].reverse())await tap(c)
    await p.tap('#groupHand')

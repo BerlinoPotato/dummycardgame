@@ -138,8 +138,8 @@ function tableScoring({groups,rank,sum,played}){
    if(!row.to.includes(e.to))row.to.push(e.to)
   }
   const list=[...rows.values()]
-  if(winners.length&&!list.some(e=>['win','dark','both','suit','darkSuit'].includes(e.kind)))
-   list.push({kind:'win',from:[],to:winners,amount:0})
+  const unpaid=winners.filter(i=>!list.some(e=>['win','dark','both','suit','darkSuit'].includes(e.kind)&&e.to.includes(i)))
+  if(unpaid.length)list.push({kind:'win',from:[],to:unpaid,amount:0})
   return list
  }
  return {bills,defaults,sharedDefaults,isShared,isAward,special,linkTarget,winOnly,isWinOnly,valid,record,score,receipt,bonus}
