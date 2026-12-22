@@ -46,6 +46,7 @@ async function test(){
   await p.tap('#back12');await p.tap('#organize')
   assert.equal(await p.locator('#builder [data-new]').count(),0)
   await p.tap('#back12')
+  assert(await p.isHidden('#score'))
   const sizes=await p.evaluate(()=>['.seat b','.seat small','#score','#status','#action'].map(q=>parseFloat(getComputedStyle(document.querySelector(q)).fontSize)))
   assert(sizes.every((v,i)=>v>=[22,16,16,22,19][i]))
   await p.emulateMedia({reducedMotion:'reduce'})

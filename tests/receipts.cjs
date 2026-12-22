@@ -102,7 +102,7 @@ async function check(){
  await p.tap('#seeTable')
  assert.equal(await p.innerText('#seeResult'),'สรุปผล')
  assert(!await p.isVisible('#results'))
- assert(await p.isDisabled('#cards .back'))
+ assert(await p.isDisabled('.back'))
  await p.tap('#openTitle')
  assert.equal(await p.locator('#zoom .fullSet').count(),await p.evaluate(()=>state.groups.length))
  await p.tap('#zoom .closeSets')

@@ -23,6 +23,28 @@ async function test(){
    persist();render()
   },locale)
  }
+ await sample()
+ assert(await p.isHidden('#score'),'points only at stock exhaustion')
+ assert(await p.evaluate(()=>{
+  const stock=document.querySelector('.back').getBoundingClientRect()
+  return stock.x<20&&stock.width>=86&&stock.y<20
+ }),'large upper-left stock')
+ await p.evaluate(()=>{state.groups.forEach(g=>{g.owners.fill(1);g.opener=1});render()})
+ await p.waitForSelector('.east .moreSets')
+ await tap('.east .moreSets');await tap('.east .moreSets')
+ await p.waitForSelector('.east .moreSets',{state:'hidden'})
+ await tap('#seat0');assert.equal(await p.locator('#zoom .fullSet').count(),6);await tap('#zoom .closeSets')
+ for(let n=1;n<=25;n++){
+  const miss=await p.evaluate(n=>{
+   state.discard=R.deck.slice(0,n);render()
+   return [...el('cards').children].filter((b,i)=>{
+    const r=b.getBoundingClientRect(),a=parseFloat(b.style.rotate)*Math.PI/180
+    return b.offsetWidth!==96||!b.contains(document.elementFromPoint(r.x+10+Math.max(0,118*Math.sin(a)),r.y+15+Math.max(0,-80*Math.sin(a))))||
+     (i>=7&&b.offsetTop<=el('cards').firstChild.offsetTop)
+   }).map(b=>b.dataset.card)
+  },n)
+  assert.deepEqual(miss,[],n+' discards')
+ }
  for(const [width,height] of [[320,568],[375,667],[390,844],[430,932]]){
   await p.setViewportSize({width,height})
   for(const locale of ['en','th']){
@@ -41,7 +63,7 @@ async function test(){
    assert(await p.evaluate(()=>[...document.querySelectorAll('.seat,#shelf .card')].every(e=>e.offsetWidth>=44&&e.offsetHeight>=44)),width+' seat and private targets')
    assert(await p.evaluate(()=>{
     const box=id=>el(id).getBoundingClientRect()
-    return box('seat2').right<=box('cards').left+2&&box('seat0').left>=box('cards').right-2&&
+    return box('seat2').bottom<=box('cards').top&&box('seat0').bottom<=box('cards').top&&
      box('seat1').bottom<box('cards').top&&box('hand').bottom<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth&&
      [...el('cards').children].every(c=>c.offsetWidth>=44)&&box('expandPile').height>=44
    }),width+' '+locale)
@@ -55,10 +77,10 @@ async function test(){
    await tap('#cancel');assert.equal(await p.evaluate(()=>state.discard.length),9)
    await tap('.back')
    assert(await p.evaluate(()=>{
-    const controls=[el('openTitle'),el('score'),el('organize'),el('win16')].map(e=>e.getBoundingClientRect())
+    const controls=[el('openTitle'),el('organize'),el('win16')].map(e=>e.getBoundingClientRect())
     return controls.every(r=>r.width>=44&&r.height>=44&&Math.abs(r.top-controls[0].top)<=1)&&
      controls[0].bottom<=el('publicArea').getBoundingClientRect().top+1&&el('organize').querySelector('svg').clientWidth<=15&&
-     getComputedStyle(el('win16')).fontSize==='16px'
+     parseFloat(getComputedStyle(el('win16')).fontSize)>=18
    }),'one compact row')
    assert(await p.evaluate(()=>el('hand').getBoundingClientRect().bottom<=innerHeight+1&&
     [...document.querySelectorAll('.seat b')].every(b=>b.scrollWidth<=b.clientWidth+1)),width+' post-draw fit')
@@ -75,11 +97,12 @@ async function test(){
     const items=[...el('cards').children]
     return items.every(c=>{
      const r=c.getBoundingClientRect()
-     return c.offsetWidth===faceWidth&&c.contains(document.elementFromPoint(r.x+9,r.y+12))
+     const a=parseFloat(c.style.rotate)*Math.PI/180
+     return c.offsetWidth===faceWidth&&c.contains(document.elementFromPoint(r.x+9+Math.max(0,faceWidth*1.2*Math.sin(a)),r.y+12+Math.max(0,-faceWidth*.84*Math.sin(a))))
     })&&el('hand').getBoundingClientRect().bottom<=innerHeight+1
    },faceWidth),width+' dense pile corners and hand fit at '+n)
   }
-  await p.locator('#cards [data-card="7♠"]').tap({position:{x:9,y:12}})
+  await p.locator('#cards [data-card="7♠"]').tap({position:{x:9,y:34}})
   assert.equal(await p.locator('#confirm .pickup .card').count(),12)
   await tap('#cancel')
   await sample('th')
@@ -97,7 +120,7 @@ async function test(){
   assert.equal(await p.locator('#confirm.discardOnly[open]').count(),1)
   assert.deepEqual(await p.locator('#cards').boundingBox(),pile)
   assert.equal(await p.locator('#confirm .card').getAttribute('aria-label'),'4♠')
-  assert.equal(await p.locator('#cards .card:visible').count(),19)
+  assert.equal(await p.locator('#cards .card:visible').count(),24)
   assert.deepEqual(await p.locator('#confirm button').allTextContents(),['ไม่ทิ้ง','ทิ้งไพ่'])
   const below=()=>p.evaluate(()=>{
    const d=el('confirm').getBoundingClientRect()
@@ -166,8 +189,8 @@ async function test(){
   assert(await p.isVisible('#cards .headCard'))
   assert(!await p.isVisible('#expandPile .headReminder'))
   await p.evaluate(()=>{state.discard.push(state.stock.pop());render()})
-  assert.equal(await p.locator('#cards .card:visible').count(),19)
-  assert(await p.isVisible('#expandPile .headReminder'))
+  assert.equal(await p.locator('#cards .card:visible').count(),20)
+  assert(!await p.isVisible('#expandPile .headReminder'))
   await tap('#expandPile');assert.equal(await p.locator('#zoom .card').count(),20);await tap('#zoom .closeSets')
   await p.evaluate(()=>{state.stock.push(...state.discard.splice(11));render()})
   await p.setViewportSize({width:667,height:375})
@@ -206,7 +229,7 @@ async function test(){
  await p.evaluate(()=>{state=R.deal(R.deck);aside=[];clear();render()})
  assert(await p.evaluate(()=>el('hand').firstChild.offsetWidth>=80),'use available height for seven cards')
  await sample()
- await tap('#score');assert.match(await p.innerText('#zoom'),/45/);await tap('#zoom .closeSets')
+ assert(await p.isHidden('#score'))
  await tap('.back')
  assert(await p.isVisible('#win16'),'missing guided finish')
  await tap('#shelf .card')

@@ -52,7 +52,7 @@ function fit(){
   box.classList.remove('long')
   if(!kids.length)continue
   for(const b of kids)b.style.marginLeft=''
-  if(phone.matches)continue
+  if(phone.matches){phonePile();continue}
   const space=box.clientWidth-10, gap=parseFloat(getComputedStyle(box).columnGap)
   const width=kids.at(-1).offsetWidth
   const fixed=id==='cards'?kids[0].offsetWidth+gap+14:0
@@ -63,7 +63,8 @@ function fit(){
   if(box.scrollWidth>box.clientWidth)box.classList.add('long')
  }
  fanTable()
- if(el('cards').childElementCount)pileControl()
+ if(phone.matches)for(const rack of document.querySelectorAll('.side .rack'))rack.onscroll?.()
+ if(state)pileControl()
 }
 el('cards').addEventListener('scroll',pileControl)
 window.addEventListener('resize',fit)
@@ -123,10 +124,11 @@ function render(){
  main.classList.toggle('melds',s.groups.length>0)
  el('seats').innerHTML=s.hands.slice(1).map((_,j)=>j+1).map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
  el('pile').textContent=t('Stock · Discards from oldest to newest','กองจั่ว · ไพ่ทิ้งจากเก่าไปใหม่')
+ main.querySelector('.felt>.back')?.remove()
  el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+s.discard.map(c=>face(c,live&&draw)).join('')
  el('hand').innerHTML=s.hands[0].map(c=>face(c,!end)).join('')||(s.down?'<div class="card">'+printCard('back')+'</div>':'')
  el('who').classList.toggle('active',live);el('who').textContent=name(0)+' · '+s.hands[0].length
- el('score').textContent='+'+R.played(s)[0]+' − '+R.sum(s.hands[0])+(s.prices?(R.scoring.bonus(s,0)?' + '+s.prices.head:''):(s.winner===0?' + 50':''))+' = '+R.score(s)[0]+t(' pts',' แต้ม')
+ el('score').textContent=''
  const options=moves().filter(x=>draw?x.type==='take'&&x.index===pick:x.type==='add'&&selected.length===1&&selected.includes(x.card))
  el('choices').replaceChildren()
  if(options.length>1)options.forEach(x=>{
@@ -316,6 +318,7 @@ function commitMove(a,base=state){
  schedule()
 }
 function standings(){
+ if(state.phase!=='end'||(state.prices&&state.winner!==null))return ''
  const scores=R.score(state)
  return '<table><tr><th>'+t('Player','ผู้เล่น')+'</th><th>'+t('Hand','ตานี้')+'</th><th>'+t('Total','รวม')+'</th></tr>'+
  state.hands.map((_,i)=>'<tr><td>'+name(i)+'</td><td>'+(i&&state.phase!=='end'?'—':scores[i])+'</td><td>'+state.totals[i]+'</td></tr>').join('')+'</table>'
@@ -378,7 +381,7 @@ main.addEventListener('click',e=>{if(suppress&&e.detail){e.stopImmediatePropagat
 main.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return
  suppress=false
- const b=e.target.closest('#hand button,#cards button,#shelf button')
+ const b=e.target.closest('#hand button,#cards button,#shelf button,.felt>.back')
  if(!b||b.disabled||(!human()&&!b.closest('#hand,#shelf')))return
  b.setPointerCapture(e.pointerId)
  const rect=b.getBoundingClientRect()
@@ -722,7 +725,7 @@ function reviewTurn(action,plan=[],paths=null){
  const final=legal.find(m=>m.type==='knock'||m.type==='discard'&&m.card===discard)
  const after=R.apply(projected,final),knock=final.type==='knock'
  const scroll=el('confirm').querySelector('.reviewList')?.scrollTop||0
- const {d,list,controls}=dialog(t('Review turn','ตรวจสอบก่อนจบตา'),'<div class="summary">'+face(discard,false)+'<div><b>'+(knock?t('WIN · face down','WIN · คว่ำไพ่'):t('Discard ','ทิ้ง ')+discard)+'</b><small>'+t('Still hidden · ','ไพ่ที่ยังซ่อน · ')+after.hands[0].length+'　'+t('Score ','คะแนน ')+R.score(after)[0]+'</small>'+chips(after.hands[0],after.hands[0])+'</div></div>')
+ const {d,list,controls}=dialog(t('Review turn','ตรวจสอบก่อนจบตา'),'<div class="summary">'+face(discard,false)+'<div><b>'+(knock?t('WIN · face down','WIN · คว่ำไพ่'):t('Discard ','ทิ้ง ')+discard)+'</b><small>'+t('Still hidden · ','ไพ่ที่ยังซ่อน · ')+after.hands[0].length+'</small>'+chips(after.hands[0],after.hands[0])+'</div></div>')
  d.classList.add('review')
 
  list.className='reviewList'

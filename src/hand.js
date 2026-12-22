@@ -94,7 +94,7 @@ function layoutFans(h){
 }
 function fanTable(){
  const rows=new Map()
- for(const c of el('cards').querySelectorAll('.card')){
+ if(!phone.matches)for(const c of el('cards').querySelectorAll('.card')){
   if(!c.offsetWidth)continue
   const y=c.offsetTop
   if(!rows.has(y))rows.set(y,[])

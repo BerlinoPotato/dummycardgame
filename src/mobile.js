@@ -71,16 +71,32 @@ function expandPile(){
   d.close();claim(b.dataset.card)
  })
 }
-function scoreDetails(){
- const d=tableSheet(t('Points & prices','คะแนนและราคา'))
- const played=R.played(state)[0],held=R.sum(state.hands[0])
- const row=(label,n)=>'<p class="priceRow"><span>'+label+'</span><b>'+n+'</b></p>'
- d.insertAdjacentHTML('beforeend',row(t('Public','ไพ่ที่เกิดหรือฝาก'),'+'+played)+row(t('Hand & private','ไพ่ในมือและส่วนตัว'),'−'+held)+
-  (state.prices&&R.scoring.bonus(state,0)?row(t('Head','แต้มพิเศษหัว'),'+'+state.prices.head):'')+row(t('Points','คะแนน'),R.score(state)[0]))
- if(!state.prices)return
- const price=state.prices.win
- d.insertAdjacentHTML('beforeend','<h3>'+t('Base win · ฿','ชนะปกติ · ฿')+'</h3>'+row(t('Each opponent','ต่อคน'),price)+row(t('Before multipliers & fines','ก่อนตัวคูณและค่าปรับ'),price+' × '+(state.hands.length-1)+' = '+price*(state.hands.length-1)))
- button(t('Table rules','กติกาโต๊ะ'),()=>{d.close();if(Room.active)return Lobby.home();el('menu').click();el('lockedRules').click()},d)
+function phonePile(){
+ const pile=el('cards'),stock=pile.querySelector('.back')
+ if(stock)main.querySelector('.felt').append(stock)
+ const count=pile.children.length
+ pile.classList.toggle('fullPile',count>21)
+ const scale=Math.min(1,innerWidth/390,innerHeight/770)
+ const step=(pile.clientWidth-96*scale)/6
+ const offset=Math.max(0,7-count)/2
+ Array.from(pile.children).forEach((card,i)=>{
+  const d=i%7+offset-3
+  card.style.rotate=d*5+'deg'
+  card.style.translate=(offset*step-d*10.5*scale)+'px '+d*d*1.75*scale+'px'
+ })
+}
+function moreSets(rack){
+ const b=button('',()=>{rack.scrollTop+=rack.clientHeight;refresh()},rack.parentElement,'moreSets')
+ b.innerHTML=icon('cards')+'<span></span>'
+ const refresh=()=>{
+  const bottom=rack.getBoundingClientRect().bottom
+  const count=[...rack.children].filter(c=>c.getBoundingClientRect().bottom>bottom+1).length
+  b.hidden=!count||rack.scrollTop+rack.clientHeight>=rack.scrollHeight-1
+  b.lastChild.textContent='+'+count
+  b.setAttribute('aria-label',t('More sets ','ดูชุดเพิ่มเติม ')+count)
+ }
+ rack.onscroll=refresh
+ refresh()
 }
 const phonePips={}
 function indexMark(c){
@@ -138,8 +154,6 @@ function phoneControls(){
  compactButton('menu','menu')
  el('status').classList.toggle('quiet',!notice&&!choice)
  compactButton('who','cards',state.hands[0].length)
- compactButton('score','score',R.score(state)[0]+t(' pts',' แต้ม'),t('Points and prices ','คะแนนและราคา ')+R.score(state)[0])
- enable(el('score'),scoreDetails)
  compactButton('openTitle','eye',state.groups.length,t('Public sets ','ชุดที่เกิดแล้ว ')+state.groups.length)
  enable(el('openTitle'),()=>browseSets())
  compactButton('privateTitle','lock',aside.length)
@@ -151,6 +165,6 @@ function phoneControls(){
  compactButton('hint',selected.length||pick>=0||choice?'clear':'idea')
  if(!el('sideButton').hidden)compactButton('sideButton','lock')
  if(!el('organize').hidden)compactButton('organize','cards')
- el('cards').classList.toggle('crowded',state.discard.length>9)
+ for(const rack of document.querySelectorAll('.side .rack'))moreSets(rack)
 }
 phone.addEventListener('change',()=>{if(!main.inert&&main.style.visibility!=='hidden')render()})
