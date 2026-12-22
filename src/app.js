@@ -795,12 +795,13 @@ function reviewTurn(action,plan=[],paths=null,complete=false){
  }
  if(!list.children.length)list.textContent=t('No optional plays','ไม่มีชุดให้เลือกเพิ่ม')
  if(knock&&after.prices){
-  // Only preview public win factors. Holding fees stay private until settlement.
+  // Only preview public win factors. Hidden deductions stay private.
   const transfers=R.scoring.receipt(after).transfers.filter(x=>['win','dark','both','suit','darkSuit'].includes(x.kind))
   const labels=ruleLabels()
   list.insertAdjacentHTML('beforeend','<h3>'+t('Win points before deductions','คะแนนชนะก่อนหัก')+'</h3>'+
-   transfers.map(x=>'<p class="priceRow"><span>'+name(x.from)+' · '+labels[x.kind]+'</span><b>'+signedPoints(after.prices.win)+' × '+x.factor+' = '+signedPoints(x.amount)+'</b></p>').join('')+
-   '<p class="priceRow"><span>'+t('Total','รวม')+'</span><b>'+signedPoints(transfers.reduce((n,x)=>n+x.amount,0))+'</b></p>')
+   transfers.map(x=>'<p class="priceRow"><span>'+labels[x.kind]+' · '+after.prices.win+' × '+x.factor+'</span><b>'+
+    name(x.from)+' '+signedPoints(-x.amount)+' · '+name(x.to)+' '+signedPoints(x.amount)+'</b></p>').join('')+
+   '<p class="priceRow"><span>'+name(after.winner)+'</span> <b>'+signedPoints(transfers.reduce((n,x)=>n+x.amount,0))+'</b></p>')
  }
  list.scrollTop=scroll
  const ok=button(knock?t('Confirm WIN','ยืนยัน WIN'):t('End turn','จบตา'),()=>{

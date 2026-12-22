@@ -74,10 +74,20 @@ async function check(){
  assert.match(await p.innerText('#confirm'),/เกิดชุดนี้ไหม\?/)
  assert.equal(await p.innerText('#ok'),'เกิด')
  await click('cancel')
- await click('win16')
- assert.match(await p.innerText('#confirm'),/\+75 คะแนน × 4 = \+300 คะแนน/)
- assert.match(await p.innerText('#confirm'),/900/)
- await click('cancel')
+ for(const locale of ['en','th']){
+  await p.evaluate(lang=>{data.locale=lang;render()},locale)
+  await click('win16')
+  const rows=await p.locator('#confirm .priceRow').allTextContents()
+  const winner=locale==='en'?'You':'คุณ',unit=locale==='en'?'points':'คะแนน'
+  assert.equal(rows.length,4,'preview only win changes')
+  for(const [i,player] of ['Pim','Nok','Bank'].entries()){
+   assert(rows[i].includes(player+' -300 '+unit+' · '+winner+' +300 '+unit),rows[i])
+   assert(rows[i].includes('75 × 4'),rows[i])
+  }
+  assert.equal(rows[3],winner+' +900 '+unit)
+  assert(await p.locator('#confirm').evaluate(x=>x.scrollWidth<=x.clientWidth))
+  await click('cancel')
+ }
  assert.equal(await p.evaluate(()=>data.history.length),0)
  await click('win16')
  await click('ok')
