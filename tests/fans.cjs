@@ -116,6 +116,14 @@ async function test(){
    edges.push([await order(),await p.evaluate(()=>fans),await focused.evaluate(b=>document.activeElement===b)])
   }
   assert.deepEqual(edges,[[groups[0],[groups[0]],true],[groups[0],[groups[0]],true]],'outward shortcuts preserve order, group and focus')
+  await sample(2,false,4)
+  await group(groups[0])
+  await drag('7♠',async()=>{
+   const r=await p.locator('#hand').boundingBox()
+   return [r.x+5,r.y+4]
+  })
+  assert.deepEqual(await order(),[...groups[0],'Q♥'],'splitting left keeps the leader before its fan')
+  assert.deepEqual(await p.evaluate(()=>fans),[['8♠','9♠']])
   await sample(2)
   await group(groups[0])
   await tap('8♠')

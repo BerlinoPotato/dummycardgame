@@ -73,7 +73,8 @@ function placeHand(cards,{target,after,row,x,at}){
   if(!g)return
   g.cards.splice(g.cards.indexOf(target)+Number(after),0,...cards)
  }else{
-  const next=placed.find(p=>p.row===row&&(p.left+p.right)/2>x&&p.cards.some(c=>!cards.includes(c)))?.cards[0]
+  const stays=c=>!cards.includes(c)
+  const next=placed.find(p=>p.row===row&&(p.left+p.right)/2>x&&p.cards.some(stays))?.cards.find(stays)
   const i=groups.findIndex(g=>g.cards.includes(next))
   groups.splice(at??(i<0?groups.length:i),0,{cards,row,x:x/metrics.w})
  }
