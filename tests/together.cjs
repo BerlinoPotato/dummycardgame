@@ -194,10 +194,11 @@ async function test(){
    await g.setViewportSize({width,height})
    await g.waitForFunction(()=>!el('action').offsetWidth&&el('expandPile').offsetWidth>=44)
    assert.equal(await g.evaluate(()=>{
-    const a=el('expandPile').getBoundingClientRect(),b=document.querySelector('h1').getBoundingClientRect()
+    const a=el('expandPile').getBoundingClientRect(),b=el('menu').getBoundingClientRect()
     return a.left<b.right&&a.top<b.bottom&&a.right>b.left&&a.bottom>b.top
    }),false)
   }
+  assert(await g.evaluate(()=>getComputedStyle(el('menu')).backgroundImage.includes('data:image/png')&&el('menu').getAttribute('aria-label')))
   await g.click('#menu')
   await g.click('#roomLang')
   await g.click('#resumeTable')

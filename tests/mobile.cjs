@@ -24,6 +24,10 @@ async function test(){
   },locale)
  }
  await sample()
+ assert(await p.evaluate(()=>getComputedStyle(el('menu')).backgroundImage.includes('data:image/png')),'embedded logo menu')
+ assert.equal(await p.locator('header h1:visible,#menu svg:visible').count(),0)
+ await tap('#menu');await tap('#close')
+ await p.press('#menu','Enter');await tap('#close')
  const split=p.locator('#zones [role=separator]')
  assert.equal(await split.count(),1,'set boundary')
  const value=()=>split.getAttribute('aria-valuenow')
@@ -195,6 +199,16 @@ async function test(){
   assert.equal(await p.locator('#confirm .card').getAttribute('aria-label'),'4♠')
   assert.equal(await p.locator('#cards .card:visible').count(),24)
   assert.deepEqual(await p.locator('#confirm button').allTextContents(),['ไม่ทิ้ง','ทิ้งไพ่'])
+  assert.deepEqual(await p.evaluate(()=>['confirm','cancel','ok'].map(id=>getComputedStyle(el(id)).backgroundColor)),
+   ['rgba(0, 0, 0, 0)','rgba(11, 51, 43, 0.96)','rgb(211, 241, 220)'])
+  assert(await p.evaluate(()=>{
+   const logo=getComputedStyle(document.querySelector('.felt'),'::after')
+   const menu=el('menu').getBoundingClientRect(),stock=document.querySelector('.back'),count=stock.querySelector('strong')
+   const center=b=>b.getBoundingClientRect().top+b.offsetHeight/2
+   return logo.pointerEvents==='none'&&logo.opacity==='0.1'&&Math.abs(parseFloat(logo.width)-innerWidth*.82)<1&&
+    logo.backgroundImage.includes('data:image/png')&&Math.abs(center(stock)-center(count))<1&&
+    menu.width>=44&&menu.height>=44&&menu.bottom<=document.querySelector('.side b').getBoundingClientRect().top
+  }),'watermark, centered count and menu clearance')
   const below=()=>p.evaluate(()=>{
    const d=el('confirm').getBoundingClientRect()
    return d.top>=el('cards').getBoundingClientRect().bottom&&d.bottom<=innerHeight&&d.left>=0&&d.right<=innerWidth
@@ -202,7 +216,7 @@ async function test(){
   assert(await below())
   for(const id of ['#cancel','#ok']){
    const box=await p.locator(id).boundingBox()
-   assert(box.width>=88&&box.height>=66)
+   assert(box.width>=88&&box.height>=60)
   }
   await tap('#expandPile')
   assert.equal(await p.locator('#zoom .largeCards .card').count(),24)
