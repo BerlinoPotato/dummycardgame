@@ -188,3 +188,13 @@ test('reject unprovable pickup and incomplete or wrong saved winner',()=>{
  const winner=broken(d=>d.history[0].winners=[1])
  a.deepEqual({pickup,head,winner},{pickup:true,head:true,winner:true})
 })
+
+test('new agreement survives reload and carries to the next deal without upgrading old games',()=>{
+ const data={locale:'en'}
+ S.start(data,R.deck,0,R.scoring.sharedDefaults,[])
+ S.save(store,data)
+ const s=S.restore(store).state
+ a.equal(s.pointsPay,true)
+ s.phase='end';a.equal(R.deal(R.deck,s).pointsPay,true)
+ delete s.pointsPay;a.ok(!R.deal(R.deck,s).pointsPay)
+})

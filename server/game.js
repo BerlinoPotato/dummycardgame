@@ -1,4 +1,4 @@
-﻿const {randomInt}=require('node:crypto')
+const {randomInt}=require('node:crypto')
 const R=require('../src/rules')
 const choose=require('../src/bots')
 const {RoomError}=require('./store')
@@ -26,6 +26,7 @@ function start(room,now){
   room.receipts=[]
  }
  room.state=R.deal(shuffle(),room.state,room.draws.at(-1).leaders[0],room.prices,n)
+ if(room.pointsPay===true)room.state.pointsPay=true
  room.covered=room.seats.map(()=>false)
  room.locked=true
  room.awaitingReady=false

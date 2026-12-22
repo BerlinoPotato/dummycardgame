@@ -106,6 +106,11 @@ function tableScoring({groups,rank,sum,played}){
   const dark=w!==null&&s.wasDark
   if(s.phase==='end')for(const i of seats){
    for(const c of s.hands[i].filter(special))pay({kind:'hold',cards:[c],from:i,to:null},p.hold)
+   if(w===null&&s.pointsPay===true&&!winners.includes(i)){
+    // Absolute seat order is stable even when clients rotate their view.
+    const share=Math.floor(p.win/winners.length),extra=p.win%winners.length
+    winners.forEach((to,j)=>pay({kind:'win',cards:[],from:i,to},share+Number(j<extra)))
+   }
    if(w===null||i===w)continue
    const cards=lines[w].filter(l=>l.kind==='played').flatMap(l=>l.cards)
    const color=new Set(cards.map(c=>c.at(-1))).size===1

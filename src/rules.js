@@ -20,7 +20,7 @@ const Rules=(()=>{
   const dealer=prev?(prev.dealer+1)%count:first
   const hands=Array.from({length:count},()=>[]),dealt=count===3?27:28
   cards.slice(0,dealt).forEach((c,i)=>hands[(dealer+i)%count].push(c))
-  return {hands,stock:cards.slice(dealt+1),discard:[cards[dealt]],groups:[],seat:dealer,dealer,first,
+  return {...(prev?.pointsPay===true?{pointsPay:true}:{}),hands,stock:cards.slice(dealt+1),discard:[cards[dealt]],groups:[],seat:dealer,dealer,first,
    ...(prices?{prices:{...prices},events:[],turn:0,head:cards[dealt],wasDark:false}:{}),
    phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:Array(count).fill(0),down:null,winner:null}
  }

@@ -10,6 +10,7 @@ const Session=(R=>{
  }
  function start(data,cards,first,prices,names){
   const state=R.deal(cards,null,first,prices)
+  state.pointsPay=true
   const archives=data.archives||[]
   if(data.version===2&&data.history.length)archives.push({names:[...names],prices:data.state.prices,history:data.history})
   Object.assign(data,{version:2,state,history:[],archives,side:{aside:[],bundles:[],link:{}}})

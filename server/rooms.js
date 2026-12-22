@@ -25,7 +25,7 @@ function create(cmd){
  const {count,robots}=cmd
  check([3,4].includes(count)&&Number.isInteger(robots)&&robots>=0&&robots<count)
  return {id:randomUUID(),title:label(cmd.title),version:0,auto:false,locked:false,invites:[],
-  prices:scoring.sharedDefaults,
+  pointsPay:true,prices:scoring.sharedDefaults,
   seats:Array.from({length:count},(_,i)=>vacancy(i>=count-robots?'robot':'open',i))}
 }
 function claim(room,i,name,now){

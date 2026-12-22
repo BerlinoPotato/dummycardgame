@@ -173,3 +173,18 @@ test('stock tie, held speto, suit and fifth hand',()=>{
  a.equal(R.scoring.receipt(s).net[0],400)
  a.equal(R.deal(R.deck,s).round,5)
 })
+
+test('points pay one base rate per loser with stable remainder and legacy opt-out',()=>{
+ for(const count of [3,4]){
+  const s=shared(count)
+  s.phase='end';s.hands=[['2?'],['K?'],['Q?'],['10?']].slice(0,count)
+  a.deepEqual(R.scoring.receipt(s).net,Array(count).fill(0))
+  s.pointsPay=true;s.wasDark=true
+  a.deepEqual(R.scoring.receipt(s).net,count===4?[150,-50,-50,-50]:[100,-50,-50])
+  s.prices.win=51;s.hands[1]=['3?']
+  a.deepEqual(R.scoring.receipt(s).net,count===4?[52,50,-51,-51]:[26,25,-51])
+  s.prices.win=0;a.deepEqual(R.scoring.receipt(s).transfers,[])
+  s.prices.win=50;s.hands=s.hands.map((_,i)=>[R.deck[i]])
+  a.deepEqual(R.scoring.receipt(s).transfers,[])
+ }
+})

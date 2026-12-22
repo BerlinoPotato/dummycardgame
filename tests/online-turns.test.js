@@ -1,4 +1,4 @@
-﻿const test=require('node:test')
+const test=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const R=require('../src/rules')
@@ -234,4 +234,13 @@ test('restart, transfer after draw and retry WIN return one private balanced set
  const second=edit(host,again,'game',{id:'new',action:{type:'start'}}).room
  assert.equal(second.game.dealer,2)
  assert.deepEqual(second.game.receipts,receipts)
+})
+
+test('room deal inherits points payment agreement from creation',()=>{
+ for(const pointsPay of [true,undefined]){
+  const r=table()
+  delete r.state;r.pointsPay=pointsPay
+  play(r,0,'start')
+  assert.equal(r.state.pointsPay,pointsPay)
+ }
 })
