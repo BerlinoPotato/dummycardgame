@@ -28,11 +28,11 @@ Keep card sizes, stock count, card backs, game rules and saved hands unchanged. 
 
 **Interfaces:** Preserve confirmDiscard(action), closeDiscard() and the existing #menu button and handlers.
 
-- [ ] Extend mobile checks for transparent discard background, mint confirmation, dark cancel, stock count, logo menu access and watermark dimensions. Check the room menu too.
-- [ ] Run node tests/mobile.cjs against the current build and confirm failure on the new styling.
-- [ ] Scope transparent background and no shadow to #confirm.discardOnly. Keep the original card between ไม่ทิ้ง in dark green #0b332bf5 and ทิ้งไพ่ in mint #d3f1dc with #103b30 text. Maintain keyboard focus visibility.
-- [ ] Embed icons/icon-512.png once. Render a pointer-transparent gold watermark at 82% width and 10% opacity behind the pile. Replace the title and hamburger with a full-color logo on the named menu button.
-- [ ] Run node build.js and node tests/mobile.cjs. Check short and tall phones, crowded piles, magnifier, menu opening and closing, selection, cancel, Escape and single discard. Commit tested source and checks.
+- [x] Extend mobile checks for transparent discard background, mint confirmation, dark cancel, stock count, logo menu access and watermark dimensions. Check the room menu too.
+- [x] Run node tests/mobile.cjs against the current build and confirm failure on the new styling.
+- [x] Scope transparent background and no shadow to #confirm.discardOnly. Keep the original card between ไม่ทิ้ง in dark green #0b332bf5 and ทิ้งไพ่ in mint #d3f1dc with #103b30 text. Maintain keyboard focus visibility.
+- [x] Embed icons/icon-512.png once. Render a pointer-transparent gold watermark at 82% width and 10% opacity behind the pile. Replace the title and hamburger with a full-color logo on the named menu button.
+- [x] Run node build.js and node tests/mobile.cjs. Check short and tall phones, crowded piles, magnifier, menu opening and closing, selection, cancel, Escape and single discard. Commit tested source and checks.
 
 ### Task 2: Thai summaries
 
@@ -40,9 +40,9 @@ Keep card sizes, stock count, card backs, game rules and saved hands unchanged. 
 
 **Interfaces:** Update spetoName(c) and paymentText(e,payers,names,targets) while retaining cause, card and direction.
 
-- [ ] Check both Thai awards, menu, assist, English and stored receipt output. Run node tests/receipts.cjs and confirm the old spelling fails.
-- [ ] Use แหม่มใหญ่ for Q♠. For ordinary named public awards only, show เกิด แหม่มใหญ่ and เกิด สองใหญ่ with existing player names and card icons.
-- [ ] Run node build.js, node tests/receipts.cjs and node tests/together.cjs. Check unchanged amounts and passing room interactions. Commit tested changes.
+- [x] Check both Thai awards, menu, assist, English and stored receipt output. Run node tests/receipts.cjs and confirm the old spelling fails.
+- [x] Use แหม่มใหญ่ for Q♠. For ordinary named public awards only, show เกิด แหม่มใหญ่ and เกิด สองใหญ่ with existing player names and card icons.
+- [x] Run node build.js, node tests/receipts.cjs and node tests/together.cjs. Check unchanged amounts and passing room interactions. Commit tested changes.
 
 ### Task 3: Release verification
 
@@ -50,7 +50,13 @@ Keep card sizes, stock count, card backs, game rules and saved hands unchanged. 
 
 **Interfaces:** Keep the nine-file Solo release and offline service worker.
 
-- [ ] Require 0.25.3 in tests/table.cjs and verify the old title fails.
-- [ ] Update both titles and README. Build twice with node build.js and compare hashes.
-- [ ] Run headless table, mobile, receipts and together checks. Verify offline reload, saved hands and unchanged layouts. Commit the verified bundle and complete independent review.
-- [ ] Deliver locally. Only if authorized, publish the nine Solo files to GitHub Pages and verify live bytes and offline reload. Record the results.
+- [x] Require 0.25.3 in tests/table.cjs and verify the old title fails.
+- [x] Update both titles and README. Build twice with node build.js and compare hashes.
+- [x] Run headless table, mobile, receipts and together checks. Verify offline reload, saved hands and unchanged layouts. Commit the verified bundle and complete independent review.
+- [x] Deliver locally. Only if authorized, publish the nine Solo files to GitHub Pages and verify live bytes and offline reload. Record the results.
+
+## Local delivery on 2026-12-22
+
+Build 110697a passed 162 Node tests and six headless Edge suites covering table, mobile, receipts, rooms, turns and readability. Offline reload and an upgrade from a saved two-row 0.25.2 hand passed. Two builds matched. Independent review caught an overlap with Summary. The new regression test failed before the fix and passed with the smaller menu button on the finished table.
+
+Delivered locally in index.html. GitHub Pages publication was not selected for this version.
