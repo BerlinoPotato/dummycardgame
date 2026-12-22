@@ -70,11 +70,46 @@ async function test(){
    const b=await card(c).boundingBox()
    return [b.x+dx,b.y+28]
   }
-  for(const n of [4,9,12,15]){
+  const dimensions=()=>p.evaluate(()=>{
+   const h=el('hand'),first=h.firstElementChild
+   return [first.offsetWidth,first.offsetHeight,...['cards','zones','hand'].map(id=>el(id).getBoundingClientRect().top)]
+  })
+  const originalSizes=new Map()
+  for(const n of [4,7,9,12,13,15]){
    await sample(6,false,n)
-   for(const width of [320,390,430,1280]){
-    await resize(width,width===320?568:800)
+   for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[1280,800]]){
+    await resize(width,height)
     await checkHand(1)
+    const size=(await dimensions()).slice(0,2)
+    if(n===4)originalSizes.set(width,size)
+    assert.deepEqual(size,originalSizes.get(width),width+' fixed dimensions with '+n+' cards')
+    if(n===13){
+     await p.evaluate(()=>{
+      const cards='A♠ A♦ J♠ 7♣ 5♣ 8♣ 9♥ 8♥ K♣ 4♥ 4♦ 4♣ 2♦'.split(' ')
+      state=data.state=R.deal(R.deck,null,2,R.scoring.sharedDefaults)
+      state.groups=['5♦ 6♦ 7♦','J♦ Q♦ K♦'].map((x,i)=>({cards:x.split(' '),owners:Array(3).fill(i*2),opener:i*2}))
+      state.discard='9♠ A♣ 2♠ 5♠ K♥ 3♠ 7♥'.split(' ')
+      state.head=state.discard[0]
+      state.hands[0]=cards
+      const used=new Set([...cards,...state.discard,...state.groups.flatMap(g=>g.cards)])
+      state.stock=R.deck.filter(c=>!used.has(c))
+      for(let i=1;i<=3;i++)state.hands[i]=state.stock.splice(0,i===2?4:7)
+      restoreFans({fans:[cards.slice(0,3),cards.slice(3,5),cards.slice(5,8),cards.slice(9,12)]})
+      render()
+     })
+     await checkHand(1)
+     const before=await dimensions()
+     await drag('A♦',async()=>{
+      const r=await p.locator('#hand').boundingBox()
+      return [r.x+120,r.y+r.height-9]
+     })
+     await checkHand(2)
+     assert.deepEqual(await dimensions(),before,'pile, sets and cards remain steady on split')
+     await drag('A♦',()=>corner('J♠'))
+     await checkHand(1)
+     assert.deepEqual(await dimensions(),before,'steady on collapse')
+     assert(await p.evaluate(()=>fanOf('J♠').includes('A♦')))
+    }
    }
   }
   await p.setViewportSize({width:390,height:844})

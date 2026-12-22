@@ -215,7 +215,10 @@ async function test(){
   await longFan.press('Alt+ArrowLeft')
   const layout=[first[1],first[0],...first.slice(2)]
   assert.deepEqual(await visibleOrder(),layout)
+  const guestSize=()=>g.locator('#hand button').first().evaluate(c=>[c.offsetWidth,c.offsetHeight])
+  const beforeSplit=await guestSize()
   await g.locator('#hand button').last().press('Alt+ArrowDown')
+  assert.deepEqual(await guestSize(),beforeSplit)
   await g.locator('#cut').press('ArrowLeft')
   assert.equal(await g.getAttribute('#cut','aria-valuenow'),'60')
   await g.reload()

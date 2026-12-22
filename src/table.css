@@ -1229,6 +1229,15 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
  #table16 .felt #cards:has(.card:nth-child(15)){--face:min(96px,24.6154vw,9.5dvh)}
  #table16 .felt #cards:has(.card:nth-child(22)){--face:min(96px,24.6154vw,8.8dvh)}
  #table16 .felt .side .rack{max-height:19dvh}
+ @media(max-height:700px){
+  #table16 .felt #cards:has(.card:nth-child(8)):not(:has(.card:nth-child(15))){--face:min(24.6154vw,10.8dvh)}
+  #table16 .felt .middle16:has(.fullPile) #expandPile{margin-top:-12px}
+ }
+ @media(max-height:629px){
+  #table16 .felt .side .rack{max-height:15.5dvh}
+  #table16 .felt .middle16 #expandPile{margin-top:-16px!important}
+  #table16 .felt #cards:has(.card:nth-child(8)):not(:has(.card:nth-child(15))){--face:9.6dvh}
+ }
  #table16 .felt #turn:not([hidden]){grid-area:3/1/4/-1;position:static;transform:none;max-width:92%;margin:6px 0 0;pointer-events:none}
  #table16 .felt #bill{grid-area:3/1/4/-1;position:static;transform:none;justify-self:center;max-width:98%;background:#072a2196}
 }

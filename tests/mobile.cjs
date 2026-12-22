@@ -140,7 +140,10 @@ async function test(){
    await tap('#zoom [data-card="7♠"]')
    assert.equal(await p.locator('#confirm .pickup .card').count(),2)
    await tap('#cancel');assert.equal(await p.evaluate(()=>state.discard.length),9)
+   const handSize=()=>p.locator('#hand button').first().evaluate(c=>[c.offsetWidth,c.offsetHeight])
+   const beforeDraw=await handSize()
    await tap('.back')
+   assert.deepEqual(await handSize(),beforeDraw)
    assert(await p.evaluate(()=>{
     const controls=[el('openTitle'),el('organize'),el('win16')].map(e=>e.getBoundingClientRect())
     return controls.every(r=>r.width>=44&&r.height>=44&&Math.abs(r.top-controls[0].top)<=1)&&

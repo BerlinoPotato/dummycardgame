@@ -132,7 +132,7 @@ function handDrop(a,x,y){
  const h=el('hand'),r=h.getBoundingClientRect()
  if(!a.hand||a.side||x<r.left||x>r.right||y<r.top||y>r.bottom)return
  const xx=x-r.left,yy=y-r.top
- let row=metrics.rows===1?Number(yy>r.height-30):Number(yy>metrics.step+14)
+ let row=metrics.rows===1?Number(yy>metrics.height+24):Number(yy>metrics.step+14)
  let target=document.elementFromPoint(x,y)?.closest('#hand button')
  if(metrics.rows===1&&row===1)target=null
  if(!target&&metrics.rows===2&&yy>metrics.step)row=1
@@ -142,7 +142,7 @@ function handDrop(a,x,y){
  const next=target?.nextElementSibling
  const start=b=>parseFloat(b.style.left)+Math.sin(parseFloat(b.style.rotate)*Math.PI/180)*metrics.height*.79
  const span=target&&next?.dataset.row===target.dataset.row?start(next)-start(target):metrics.size
- const after=target&&xx>start(target)+Math.min(metrics.size,Math.max(24,span))*.5
+ const after=target&&xx>start(target)+Math.min(metrics.size,Math.max(24,metrics.size*.36,span))*.5
  return {row,x:xx,target:target?.dataset.card,after}
 }
 
@@ -180,15 +180,11 @@ function layoutFans(h){
  h.style.gridTemplateColumns=''
  const groupsView=handRows()
  const w=h.clientWidth,rows=groupsView.some(g=>g.row)?2:1
- const max=rows===2?Math.min(86,innerHeight*.095):Math.min(101,innerHeight*.119)
- const fit=[0,1].map(r=>{
-  const list=groupsView.filter(g=>g.row===r),n=list.flatMap(g=>g.cards).length
-  return n?(w-20)/(1+.315*(n-1)+.135*(list.length-1)):max
- })
- const size=Math.floor(Math.min(max,w*.255,...fit))
- const height=Math.ceil(size*1.40),step=height*.73,strip=rows===1?29:7
+ // Reserve both rows even when the lower one is an empty drop target.
+ const size=Math.floor(Math.min(101,innerHeight*.119,w*.255))
+ const height=Math.ceil(size*1.40),step=height*(innerHeight<630 ? .43 : .58)
  h.style.setProperty('--face',size+'px')
- h.style.height=Math.ceil(height+29+(rows-1)*step+strip)+'px'
+ h.style.height=Math.ceil(height+36+step)+'px'
  metrics={rows,height,step,w,size}
  placed=[]
  for(let row=0;row<rows;row++){
@@ -196,7 +192,12 @@ function layoutFans(h){
   const units=list.reduce((n,g)=>n+g.cards.length-1,0)
   const margin=10,count=list.length-1
   const room=w-2*margin-size
-  const pitch=Math.min(size*.42,(room-count*size*.135)/Math.max(1,units+count))
+  // Spend less width on separators and tilt when only the printed indices fit.
+  const intervals=Math.max(1,units+count),spacing=room/intervals
+  const spread=Math.min(1,Math.max(0,(spacing/size-.2)*18))
+  const extra=Math.min(size*.135,spacing*.19*spread)
+  const tilt=Math.max(.22,spread)
+  const pitch=Math.min(size*.42,(room-count*extra)/intervals)
   const between=count?Math.min(size+14,(room-pitch*units)/count):size
   const gap=between-size
   const width=g=>size+pitch*(g.cards.length-1)
@@ -216,7 +217,7 @@ function layoutFans(h){
    g.cards.forEach((c,i)=>{
     const b=h.querySelector('[data-card="'+c+'"]');if(!b)return
     const loose=units===0&&list.length>1
-    const k=i-(n-1)/2,a=loose?(list.indexOf(g)/(list.length-1)-.5)*28:k*arc,rad=a*Math.PI/180
+    const k=i-(n-1)/2,a=tilt*(loose?(list.indexOf(g)/(list.length-1)-.5)*28:k*arc),rad=a*Math.PI/180
     const left=x+i*pitch-Math.sin(rad)*height*.79
     const top=18+row*step+(loose?a*a*.055:Math.abs(a)*.28+(gap<0&&list.indexOf(g)%2?7:0))
     b.dataset.row=row
