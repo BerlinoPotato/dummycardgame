@@ -58,7 +58,10 @@ async function check(){
  assert.equal(await p.inputValue('#panel [name=foolAll]'),'all')
  await click('returnMenu');await p.getByRole('button',{name:'ไทย',exact:true}).click();await click('close')
  await click('menu')
- assert.match(await p.innerText('#panel'),/สองใหญ่ 2♣.*แหม่ใหญ่ Q♠/)
+ assert.match(await p.innerText('#panel'),/สองใหญ่ 2♣.*แหม่มใหญ่ Q♠/)
+ assert.deepEqual(await p.evaluate(()=>['Q♠','2♣'].map(card=>paymentText(
+  {kind:'publicSpeto',card,to:1,amount:50,factor:1},[0],['Nok','Pim']).cause)),
+  ['Pim เกิด แหม่มใหญ่ Q♠','Pim เกิด สองใหญ่ 2♣'])
  await click('close')
  await p.evaluate(()=>{
   const h=['2♣','4♣','6♠','7♠','8♠','9♠','6♦'],discard=['3♣']
@@ -104,9 +107,9 @@ async function check(){
  assert(await p.locator('#receipt h3 span').first().evaluate(e=>parseFloat(getComputedStyle(e).borderRadius)>10))
  assert.equal(await p.locator('#receipt summary').first().evaluate(e=>getComputedStyle(e,'::before').content),'none')
  assert.equal(await p.evaluate(()=>netLabel(0)),'0 คะแนน')
- for(const label of ['เกิดหัว','เกิดสเปโต']){
+ for(const label of ['เกิดหัว','เกิด สองใหญ่']){
   const awards=p.locator('#receipt summary').filter({hasText:label})
-  if(label==='เกิดสเปโต')assert.match(await awards.textContent(),/สองใหญ่.*2♣/)
+  if(label==='เกิด สองใหญ่')assert.match(await awards.textContent(),/เกิด สองใหญ่.*2♣/)
   assert.deepEqual(await awards.locator('b').allTextContents(),['+150 คะแนน'])
   assert.match(await awards.locator('small').innerText(),/Pim -50 · Nok -50 · Bank -50 · คุณ \+150/)
  }
@@ -223,7 +226,7 @@ async function check(){
    if(!d.querySelector('h3 ~ details ~ h3'))throw Error('missing points after payments')
    return [...d.querySelectorAll('summary')].find(x=>x.querySelector('small')).textContent
   },locale)
-  assert.match(summary,locale==='en'?/Bee added J♠.*Nok linked Q♠.*Bee -150 · Nok \+150.*-150 points/:/Bee ฝาก J♠.*Nok ฝาก แหม่ใหญ่ Q♠.*Bee -150 · Nok \+150.*-150 คะแนน/)
+  assert.match(summary,locale==='en'?/Bee added J♠.*Nok linked Q♠.*Bee -150 · Nok \+150.*-150 points/:/Bee ฝาก J♠.*Nok ฝาก แหม่มใหญ่ Q♠.*Bee -150 · Nok \+150.*-150 คะแนน/)
   await p.evaluate(lang=>{data.locale=lang;tableResults()},locale)
   if(locale==='en'){
    assert.match(await p.innerText('#receipt .balance'),/Net points\s*\+/)

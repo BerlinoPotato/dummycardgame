@@ -174,7 +174,7 @@ function paymentGroups(transfers,seat){
  }
  return rows.filter(g=>g.payers.includes(seat)||g.targets.includes(seat))
 }
-const spetoName=c=>t('',c==='Q♠'?'แหม่ใหญ่ ':c==='2♣'?'สองใหญ่ ':'')
+const spetoName=c=>t('',c==='Q♠'?'แหม่มใหญ่ ':c==='2♣'?'สองใหญ่ ':'')
 function paymentText(e,payers,names,targets=[e.to]){
  const from=payers.map(i=>names[i]).join(' · '),to=names[e.to]
  const label=ruleLabels(),award=['publicHead','publicSpeto'].includes(e.kind)
@@ -184,7 +184,9 @@ function paymentText(e,payers,names,targets=[e.to]){
  const card=linked?null:covered?e.cover:award?e.card:win||e.kind==='reveal'?null:e.cards?.[0]
  const special=e.kind==='publicSpeto'?e.card:e.kind==='hold'?card:null
  const extra=R.scoring.special(special)?(spetoName(special)+(e.cards&&card===special?'':special)).trim():''
- const action=(covered?label[e.kind==='publicHead'?'assist':'speto']:label[e.kind])+(extra?' '+extra:'')
+ const title=covered?label[e.kind==='publicHead'?'assist':'speto']:
+  e.kind==='publicSpeto'&&extra?t(label.publicSpeto,'เกิด'):label[e.kind]
+ const action=title+(extra?' '+extra:'')
  const actor=win||e.kind==='reveal'||award&&!covered?to:from
  const cause=linked?t(from+' added '+e.cover+' → '+to+' linked '+e.card,from+' ฝาก '+e.cover+' → '+to+' ฝาก '+spetoName(e.card)+e.card):
   e.kind==='fool'?label.fool:
