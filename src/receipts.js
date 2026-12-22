@@ -11,7 +11,7 @@ function ruleLabels(){
   played:t('Played','ลงไพ่'),held:t('Held','ไพ่ในมือ'),down:t('Face down','คว่ำน็อค')
  }
 }
-const commonKeys=['publicHead','publicSpeto','full','link']
+const commonKeys=['publicHead','publicSpeto','full','link','reveal','hold','fool']
 document.addEventListener('input',e=>{
  const x=e.target,box=x.closest('#rates')
  if(!box)return
@@ -27,9 +27,9 @@ function rates(prices,locked=false){
  const unit={win:each,publicHead:each,publicSpeto:each,reveal:each,head:t('card points','แต้มไพ่'),full:each,link:each,assist:picker,
   speto:t('points × 3 to picker','คะแนน × 3 ให้ผู้เก็บ'),fool:t('points to winner','คะแนนให้ผู้ชนะ'),hold:each}
  const shared=R.scoring.isShared(prices)
- const order=shared?['win',...commonKeys,'reveal','hold','fool','stack','head','dark','both','suit','darkSuit']:Object.keys(R.scoring.defaults)
+ const order=shared?['win',...commonKeys,'stack','head','dark','both','suit','darkSuit']:Object.keys(R.scoring.defaults)
  const amount=commonKeys.every(k=>prices[k]===prices.publicHead)?prices.publicHead:''
- const common=shared&&!locked?'<label class="commonPrice">'+t('Set next four','ตั้ง 4 รายการถัดไป')+
+ const common=shared&&!locked?'<label class="commonPrice">'+t('Set next seven','ตั้ง 7 รายการถัดไป')+
   '<input data-common type="number" inputmode="numeric" min="0" max="9999" value="'+amount+'"></label>':''
  const headings=shared?{
   win:t('Standard payments · points each','อัตราร่วม · คะแนนต่อคน'),

@@ -68,19 +68,27 @@ async function checkDependencies(){
  })
  assert(await p.evaluate(()=>aside.includes('5♥')&&aside.includes('7♥')&&link['7♥']===0&&link['5♥']===undefined),'Former bundle stays private after linking')
 }
-for(const middle of [false,true]){
+for(const middle of [0,1,2]){
  await fixture(2)
  const before=await p.evaluate(middle=>{
   state=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
-  state.hands[0]=['5♥','6♥','K♠']
-  state.discard=[middle?'7♥':'9♣'];state.head=state.discard[0]
+  state.hands[0]=middle===2?['6♥','K♠']:['5♥','6♥','K♠']
+  state.discard=middle===2?['7♥','8♥']:[middle?'7♥':'9♣'];state.head=state.discard[0]
   state.stock=middle?['A♣']:['A♣','7♥']
   if(!middle)state=R.apply(state,{type:'draw'})
   clear();aside=[];link={};bundles=[];render()
   return JSON.stringify(state)
  },middle)
  await p.click('#hint')
- if(middle){await p.click('#action');await p.click('#pickupWin')}
+ if(middle){
+  await p.click('#action')
+  if(middle===2){
+   await p.click('#cancel')
+   assert.equal(await p.evaluate(()=>JSON.stringify(state)),before)
+   await p.click('#action')
+  }
+  await p.click('#pickupWin')
+ }
  assert.equal(await p.innerText('#ok'),'Confirm WIN')
  await p.click('#cancel')
  assert.equal(await p.evaluate(()=>JSON.stringify(state)),before)

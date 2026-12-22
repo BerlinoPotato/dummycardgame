@@ -15,14 +15,16 @@ async function check(){
  assert.doesNotMatch(await p.innerText('#rates'),/฿|บาท|baht/i)
  for(const rate of ['65','50']){
   await p.fill('#rates [data-common]',rate)
-  for(const k of ['publicHead','publicSpeto','link','full'])assert.equal(await p.inputValue('#rates [name='+k+']'),rate)
+  for(const k of ['publicHead','publicSpeto','link','full','reveal','hold','fool'])assert.equal(await p.inputValue('#rates [name='+k+']'),rate,k)
   assert.equal(await p.inputValue('#rates [name=win]'),'100')
+  assert.equal(await p.inputValue('#rates [name=head]'),'50')
  }
  const choice='#opening [name=foolAll]'
  assert.equal(await p.locator(choice).count(),1)
  assert.equal(await p.inputValue(choice),'winner')
  await p.selectOption(choice,'all')
  await p.fill('#opening [name=fool]','85')
+ assert.equal(await p.inputValue('#rates [data-common]'),'')
  for(const width of [320,375,390,430]){
   await p.setViewportSize({width,height:844})
   for(let i=0;i<2;i++){
@@ -30,6 +32,7 @@ async function check(){
    assert.equal(await p.isChecked('#opening #randomSeats'),false)
    assert.equal(await p.inputValue(choice),'all')
    assert.equal(await p.inputValue('#opening [name=fool]'),'85')
+   assert.equal(await p.inputValue('#rates [data-common]'),'')
    assert(await p.locator(choice).evaluate(x=>x.closest('dialog').scrollWidth<=x.closest('dialog').clientWidth))
   }
  }

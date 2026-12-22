@@ -15,6 +15,17 @@ test('restore pending Speto link, validate payer and keep settled receipt',()=>{
  data.state=S.restore(store).state
  a.equal(data.state.groups[0].spetoLink,'3♣')
  a.equal(data.state.groups[0].spetoTurn,1)
+ const self=structuredClone(data)
+ self.state.turn=self.state.groups[0].spetoTurn=5
+ self.state.hands[1]=['9♦']
+ self.state.hands[0]=['2♣','A♣']
+ self.state=R.apply(self.state,{type:'add',card:'2♣',index:0})
+ S.save(store,self);a.deepEqual(S.restore(store),self)
+ const undated=structuredClone(self)
+ delete undated.state.groups[0].spetoTurn
+ S.save(store,undated);a.deepEqual(S.restore(store),undated)
+ self.state.events[0].turn=1
+ S.save(store,self);a.equal(S.restore(store),null,'Self-award cannot precede its link')
  for(const turn of [0,2,0.5,null,'1']){
   const copy=structuredClone(data)
   copy.state.groups[0].spetoTurn=turn

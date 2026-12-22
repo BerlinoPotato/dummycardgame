@@ -80,12 +80,14 @@ const Session=(R=>{
    if(!shared||!target||j<0||R.rank(g.cards[0])===R.rank(g.cards[1])||
     (target==='Q♠'?j:g.cards.length-1-j)<3)return false
    const k=g.cards.indexOf(target)
-   if(k>=0&&g.owners[j]!==g.owners[k]){
+   if(k>=0){
     const award=s.events.find(e=>e.kind==='publicSpeto'&&e.source==='add'&&e.card===target)
     if(!award)return false
-    // Old saves can contain either settled cover or an undated link played after upgrade.
-    if(g.spetoTurn!==undefined&&(award.turn<=g.spetoTurn||
-     award.from!==R.scoring.linkPayer(g,target,award.turn,s.hands.length)))return false
+    // An old undated link may already have settled before the upgrade.
+    if(g.spetoTurn===undefined)continue
+    const self=g.owners[j]===g.owners[k]
+    if(award.turn<g.spetoTurn||!self&&award.turn===g.spetoTurn||
+     award.from!==(self?null:R.scoring.linkPayer(g,target,award.turn,s.hands.length)))return false
    }
   }
   if(s.spetoPickups!==undefined&&(!shared||!s.spetoPickups||typeof s.spetoPickups!=='object'||
