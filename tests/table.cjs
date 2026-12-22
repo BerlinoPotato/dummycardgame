@@ -35,7 +35,7 @@ async function test(){
  await start()
  await p.waitForFunction(()=>!main.inert,null,{timeout:15000})
  assert.deepEqual(await p.evaluate(()=>flights),Array.from({length:28},(_,i)=>(3+i)%4))
- assert.deepEqual(await p.evaluate(()=>[dealt,state.dealer,state.seat,state.hands[3][0],state.stock.length,document.querySelectorAll('.fan img').length]),[28,3,3,'2♠',23,21])
+ assert.deepEqual(await p.evaluate(()=>[dealt,state.dealer,state.seat,state.hands[3][0],state.stock.length,document.querySelectorAll('.fan img').length]),[1,3,3,'2♠',23,21])
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})
@@ -56,10 +56,7 @@ async function test(){
  await p.evaluate(()=>localStorage.clear())
  const click=async sel=>{
   const b=p.locator(sel).first()
-  if(sel.startsWith('#hand ')&&await b.getAttribute('data-col')!==null){
-   const angle=await b.evaluate(c=>parseFloat(c.style.rotate)*Math.PI/180)
-   return b.click({position:{x:10+Math.max(0,120*Math.sin(angle)),y:24}})
-  }
+  if(sel.startsWith('#hand '))return b.click({position:{x:10,y:24}})
   return b.click()
  }
  const fixture=async(hand,discard,phase='pick',groups=[])=>{
@@ -84,7 +81,7 @@ async function test(){
  await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true})
  async function drag(from,to,cancel=false){
   const xy=async sel=>{const b=p.locator(sel),r=await b.boundingBox()
-   if(await b.getAttribute('data-col')!==null)return {x:r.x+10,y:r.y+24}
+   if(sel===from&&sel.startsWith('#hand '))return {x:r.x+10,y:r.y+24}
    return {x:r.x+r.width*.7,y:r.y+r.height*.5}}
   for(const [type,touchPoints] of [['touchStart',[await xy(from)]],['touchMove',[await xy(to)]],[cancel?'touchCancel':'touchEnd',[]]])
    await touch.send('Input.dispatchTouchEvent',{type,touchPoints})
@@ -127,6 +124,7 @@ async function test(){
   assert.equal(await p.locator('#hand .card').first().getAttribute('data-card'),'8♥')
   await drag(card('8♥'),card('9♣'));await p.reload()
   assert.equal(await p.locator('#hand .card').first().getAttribute('data-card'),'9♣')
+  assert.deepEqual(await p.evaluate(()=>fans),[['9♣','8♥']])
   await drag(card('8♥'),'[data-group="0"]');await click('#ok')
   await click(card('9♣'));await click('[data-group="1"]');await click('#ok')
   for(const c of ['K♥','K♦','K♠'])await click(card(c))
@@ -144,8 +142,10 @@ async function test(){
  await p.locator('.back').press('Enter');assert.equal(await p.locator('#hand .card').count(),15)
  assert.equal(await p.locator('dialog[open]').count(),0);await click('#organize')
  assert(await p.isVisible('#builder'));await click('#back12')
- assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.dataset.row)).size),2)
- assert(await p.evaluate(()=>[...el('hand').children].every(b=>b.getBoundingClientRect().right<=innerWidth)))
+ assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.offsetTop)).size),1)
+ assert(await p.evaluate(()=>el('hand').scrollWidth>el('hand').clientWidth&&document.documentElement.scrollWidth<=innerWidth))
+ await p.locator('#hand button').last().scrollIntoViewIfNeeded()
+ assert(await p.evaluate(()=>el('hand').lastChild.getBoundingClientRect().right<=innerWidth))
  await p.setViewportSize({width:915,height:412})
  await p.evaluate(()=>localStorage.clear());await p.reload()
  await start();await p.clock.install()

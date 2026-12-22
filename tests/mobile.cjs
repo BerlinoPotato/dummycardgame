@@ -144,7 +144,12 @@ async function test(){
   }
   await tap('#cancel')
   assert.equal(await p.evaluate(()=>JSON.stringify(state)),before)
-  await hand.press('Enter');await p.press('#action','Enter')
+  await hand.press('Enter')
+  const action=await p.locator('#action').boundingBox()
+  assert.equal(await p.innerText('#action'),'ทิ้ง')
+  assert(action.x<10&&action.width>=74&&action.height>=48,JSON.stringify(action))
+  await p.press('#action','Enter')
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'cancel')
   assert(await p.isVisible('#confirm.discardOnly'))
   await p.keyboard.press('Escape')
   await p.waitForSelector('#confirm',{state:'hidden'})

@@ -29,7 +29,7 @@ function persist(){
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
  if(Room.active)return Room.save()
  if(aliases.some(Boolean)||data.aliases)data.aliases=aliases
- data.state=state;data.side={aside,bundles,link,pairPassed,fans,docks};data.sound=sound;data.voices=voices
+ data.state=state;data.side={aside,bundles,link,pairPassed,fans};data.sound=sound;data.voices=voices
  saved=Session.save(store,data)
 }
 function clear(){
@@ -196,6 +196,7 @@ function render(){
  if(Room.active)Room.controls()
  else if(end&&!finalView&&!el('results').open)results()
  handControls()
+ el('action').classList.toggle('throw',live&&!el('action').disabled&&el('action').textContent===labels.discard)
  // Update sibling button widths even on WebKit when the group control is added.
  document.querySelector('.moves').classList.toggle('grouping',!!el('groupHand'))
  if(!reveal.hidden)queueMicrotask(offerPair)
@@ -396,7 +397,10 @@ main.addEventListener('pointerdown',e=>{
  b.setPointerCapture(e.pointerId)
  const rect=b.getBoundingClientRect()
  drag={id:e.pointerId,b,c:b.dataset.card,side:b.parentNode.id==='shelf',hand:['hand','shelf'].includes(b.parentNode.id),x:e.clientX,y:e.clientY,rect}
- if(b.parentNode.id==='hand')drag.group=selected.length>1&&selected.includes(drag.c)?selected:fanOf(drag.c)
+ if(b.parentNode.id==='hand'){
+  drag.group=selected.length>1&&selected.includes(drag.c)?selected:undefined
+  drag.meld=drag.group||fanOf(drag.c)
+ }
 })
 function unmark(){document.querySelectorAll('.push,.shift').forEach(b=>b.classList.remove('push','shift'));main.querySelectorAll('.over,.target').forEach(b=>b.classList.remove('over','target'))}
 main.addEventListener('pointermove',e=>{
@@ -410,24 +414,13 @@ main.addEventListener('pointermove',e=>{
  }
  Object.assign(a.ghost.style,{left:a.rect.left+e.clientX-a.x+'px',top:a.rect.top+e.clientY-a.y+'px'})
  unmark();main.classList.remove('pushing')
- const slotAt=dockTarget(a,e)
- if(slotAt){
-  for(const b of dockView[slotAt[0]][slotAt[1]]?.nodes||[])b.classList.add('target')
+ if(markHandDrop(a,e.clientX,e.clientY))return
+ const dst=document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand .card,#hand,.pack,#groups,#cards,#private')
+ if(a.meld&&a.y-e.clientY>42&&!dst?.closest('#private,.pack,#cards')){
+  if(e.clientY<el('hand').getBoundingClientRect().top)main.classList.add('pushing')
   return
  }
- if(a.group&&a.y-e.clientY>42){
-  if(e.clientY>=el('hand').getBoundingClientRect().top)return
-  main.classList.add('pushing');return
- }
- const dst=document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand .card,#hand,.pack,#groups,#cards,#private')
- if(a.hand&&dst?.closest('#hand')){
-  const j=slot(e.clientX,a.c,e.clientY)
-  const rest=[...el('hand').children].filter(b=>b!==a.b)
-  rest[j-1]?.classList.add('push');rest[j]?.classList.add('shift')
-  const box=el('hand').getBoundingClientRect()
-  if(e.clientX<box.left+28)el('hand').scrollLeft-=12
-  if(e.clientX>box.right-28)el('hand').scrollLeft+=12
- }else if(dst&&dst!==a.b)dst.classList.add(dst.matches('.card')?'target':'over')
+ if(dst&&dst!==a.b)dst.classList.add(dst.matches('.card')?'target':'over')
 })
 function drop(e){
  if(!drag||drag.id!==e.pointerId)return
@@ -435,26 +428,18 @@ function drop(e){
  if(!a.ghost)return
  a.ghost.remove();a.b.classList.remove('source');unmark();main.classList.remove('pushing')
  if(e.type!=='pointerup'||!a.b.isConnected)return
- const slotAt=dockTarget(a,e)
- if(slotAt)return dockGroup(a.b,...slotAt)
- if(a.group&&a.y-e.clientY>42){
-  if(e.clientY>=el('hand').getBoundingClientRect().top)return
-  const meld=human()&&fanMove(a.group)
-  if(meld)perform(meld)
-  else {notice=t('Select a legal set after drawing. Keep a discard.','หลังจั่ว เลือกชุดที่เกิดได้และเหลือไพ่ทิ้ง');render()}
-  return
- }
+ const slot=handDrop(a,e.clientX,e.clientY)
+ if(slot)return placeHand(a.group||[a.c],slot.at,slot.target?.dataset.card)
  const dst=document.elementFromPoint(e.clientX,e.clientY)
  if(!dst)return
- const hand=dst.closest('#hand'),target=dst.closest('#hand .card'),pack=dst.closest('.pack')
+ const hand=dst.closest('#hand'),pack=dst.closest('.pack')
  if(a.hand&&dst.closest('#private,#privateTitle')){
   if(!a.side)setAside(selected.includes(a.c)?selected:[a.c])
  }else if(a.side&&hand){pull(a.c)}
- else if(a.hand&&hand){
-  const h=state.hands[0],i=h.indexOf(a.c),j=slot(e.clientX,a.c,e.clientY)
-  h.splice(i,1)
-  const before=h.filter(c=>!aside.includes(c))[j]
-  h.splice(before?h.indexOf(before):h.length,0,a.c);cue('insert');persist();render()
+ else if(a.meld&&!pack&&!dst.closest('#cards')&&a.y-e.clientY>42&&e.clientY<el('hand').getBoundingClientRect().top){
+  const meld=human()&&fanMove(a.meld)
+  if(meld)perform(meld)
+  else {notice=t('Select a legal set after drawing. Keep a discard.','หลังจั่ว เลือกชุดที่เกิดได้และเหลือไพ่ทิ้ง');render()}
  }else if(!a.hand&&hand){
   if(a.c)claim(a.c);else perform({type:'draw'})
  }else if(a.hand&&!a.group&&human()&&state.phase==='play'){
@@ -583,19 +568,10 @@ el('sound').onclick=()=>{
  persist();unlock();cue('open');render()
 }
 window.addEventListener('resize',resizeBar)
-function slot(x,c,y){
- if(phone.matches){
-  const target=document.elementFromPoint(x,y)?.closest('#hand [data-card]')
-  if(target)return [...el('hand').querySelectorAll('[data-card]')].indexOf(target)
- }
- const rest=[...el('hand').children].filter(b=>b.dataset.card&&b.dataset.card!==c)
- const idx=rest.findIndex(b=>{const r=b.getBoundingClientRect();return y<r.top||(y<=r.bottom&&x<r.left+r.width/2)})
- return idx<0?rest.length:idx
-}
 
 let aside=data.side?.aside||[],bundles=data.side?.bundles||[],link=data.side?.link||{},botLine=null
 let pairPassed=data.side?.pairPassed===true
-let fans=data.side?.fans||[],docks=data.side?.docks||[]
+let fans=[]
 function forget(c){
  aside=aside.filter(x=>x!==c);delete link[c]
  for(const bundle of bundles.filter(b=>b.includes(c))){
@@ -972,7 +948,7 @@ function finishDeal(){
 el('skipDeal').onclick=finishDeal
 async function beginDeal(){
  clearBills()
- fans=[];docks=[]
+ fans=[];el('hand').scrollLeft=0
  pairPassed=false
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches
  lastSeat=instant?-1:state.seat
@@ -1086,5 +1062,5 @@ if(!ready&&'serviceWorker' in navigator){
  }).catch(()=>status())
 }
 if(Room.init())main.style.visibility='hidden'
-else if(restored){persist();render();schedule()}
+else if(restored){restoreFans(data.side);persist();render();schedule()}
 else{main.style.visibility='hidden';setupTable()}

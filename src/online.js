@@ -43,7 +43,7 @@ const Room=(()=>{
  const key=()=>[current.id,current.me,current.game.round].join('.')
  function save(){
   write('locale',data.locale);write('sound',sound);write('voices',voices)
-  if(current?.game)saved=write(key(),{order:state.hands[0],aside,bundles,link,pairPassed,fans,docks})
+  if(current?.game)saved=write(key(),{order:state.hands[0],aside,bundles,link,pairPassed,fans})
  }
  function project(r){
   const v=r.game,n=r.seats.length
@@ -53,7 +53,6 @@ const Room=(()=>{
   aliases=rotate(r.seats).map(s=>s.name.replace(/[<>&"']/g,c=>String.fromCharCode(c.charCodeAt(0)+65248)))
   const local=read(key())||{}
   pairPassed=local.pairPassed===true
-  fans=local.fans||[];docks=local.docks||[]
   const retained=xs=>Array.isArray(xs)?[...new Set(xs.filter(c=>v.hand.includes(c)))]:[]
   const order=retained(local.order)
   aside=retained(local.aside)
@@ -68,7 +67,7 @@ const Room=(()=>{
    hands:rotate(v.counts).map((count,i)=>i?Array(count):order.concat(v.hand.filter(c=>!order.includes(c)))),
    stock:Array(v.remaining),groups:v.groups.map(g=>({...g,owners:g.owners.map(relative),opener:relative(g.opener)})),
    events:v.headBonus?[{kind:'head',to:0,cards:[v.head]}]:[]}
-  normalizeFans();save()
+  restoreFans(local);save()
  }
  function canPlay(){
   const v=current?.game

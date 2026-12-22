@@ -9,17 +9,11 @@ function preference(key,value,min,max,fallback){
 }
 const duration=value=>preference('noticeSeconds',value,1,60,3)
 function displaySettings(){
- const columns=handColumns()
- return '<div class="displaySettings"><label>'+t('Groups per row','กลุ่มต่อแถว')+
-  '<select data-columns>'+[3,4].map(n=>'<option'+(n===columns?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label>'+t('Notice duration (seconds)','เวลาแจ้งเตือน (วินาที)')+
+ return '<div class="displaySettings"><label>'+t('Notice duration (seconds)','เวลาแจ้งเตือน (วินาที)')+
   '<input data-duration type="number" required inputmode="numeric" min="1" max="60" value="'+duration()+'"></label></div>'
 }
 document.addEventListener('input',e=>{
  const x=e.target
- if(x.matches('[data-columns]')){
-  handColumns(Number(x.value));docks=[]
-  if(main.style.visibility!=='hidden'){persist();sizeHand()}
- }
  if(x.matches('[data-duration]')&&x.validity.valid)duration(x.valueAsNumber)
 })
 const billQueue=[]
