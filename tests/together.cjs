@@ -301,10 +301,10 @@ async function test(){
    assert.equal(await p.locator('.settlement').count(),1)
    const summary=await p.innerText('.settlement')
    assert.doesNotMatch(summary,/pts ·/)
-   assert.match(summary,/Net\s+Pay -/)
-   assert.match(summary,/Net\s+Receive \+/)
-   assert.match(summary,/Who pays whom/)
-   assert.match(summary,/Bee pays Som/)
+   assert.match(summary,/Net points\s+-/)
+   assert.match(summary,/Net points\s+\+/)
+   assert.match(summary,/Score breakdown/)
+   assert.match(summary,/Bee -\d+ · Som \+/)
   }
   assert.equal(await g.locator('#room #seeTable').count(),1)
   await g.click('#seeTable')
@@ -353,11 +353,11 @@ async function test(){
     }
    },locale)
    for(const label of roster)assert.match(label,locale==='en'?/Card points [+-]?\d+/:/คะแนนไพ่ [+-]?\d+/)
-   assert.match(rows[0],locale==='en'?/Bee added 3♣.*Som linked 2♣\s*Bee pays Som/:/Bee ฝาก 3♣.*Som ฝาก สองใหญ่ 2♣\s*Bee จ่ายให้Som/)
+   assert.match(rows[0],locale==='en'?/Bee added 3♣.*Som linked 2♣\s*Bee -100 · Som \+100/:/Bee ฝาก 3♣.*Som ฝาก สองใหญ่ 2♣\s*Bee -100 · Som \+100/)
    assert.match(rows[0],locale==='en'?/\+50 points × 2 = \+100 points/:/\+50 คะแนน × 2 = \+100 คะแนน/)
    assert.match(rows[1],locale==='en'?/Bee · Speto assist/:/Bee ตีปี้สเปโต/)
    assert.match(rows[2],locale==='en'?/Som · Public Speto Q♠/:/Som เกิดสเปโต แหม่ใหญ่ Q♠/)
-   assert.match(rows[3],locale==='en'?/Winning discard fine\s*Bee pays Mint/:/จ่ายค่าทิ้งโง่\s*Bee จ่ายให้Mint/)
+   assert.match(rows[3],locale==='en'?/Winning discard\s*Bee -100 · Mint \+100/:/ทิ้งโง่\s*Bee -100 · Mint \+100/)
   }
   const positions=p=>p.evaluate(()=>[...document.querySelectorAll('.station')].map(node=>[
    node.querySelector('.seat b').textContent,node.querySelector('.seat img').src]))

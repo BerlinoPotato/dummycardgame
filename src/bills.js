@@ -51,11 +51,9 @@ function announceBills(before,after,who){
   const {kind,from,to,amount}=row
   const win=['win','dark','both','suit','darkSuit'].includes(kind)
   const action={link:t('Dummy discard','ทิ้งดัมมี่'),full:t('Full set discard','ทิ้งเต็มชุด')}[kind]||labels[kind]
-  const payer=from.map(who).join(', '),receiver=to.map(who).join(', ')
-  const title=win?receiver+' · '+action:action
-  const count=from.length*to.length
-  const body=!amount?'':payer+t(' pays ',' จ่าย ')+signedPoints(amount)+
-   (count>1?' × '+count+' = '+signedPoints(amount*count):'')+t(' to ',' ให้ ')+receiver
+  const title=win?to.map(who).join(', ')+' · '+action:action
+  const body=from.map(i=>who(i)+' '+signedPoints(-amount*to.length))
+   .concat(to.map(i=>who(i)+' '+signedPoints(amount*from.length))).join(' · ')
   billQueue.push([title,body])
  }
  if(!el('bill'))nextBill()

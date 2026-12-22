@@ -72,6 +72,7 @@ async function solo(p){
  assert.equal(await p.textContent('#replayPlay'),'Play')
  await p.locator('#seek').press('End')
  assert.equal(await p.locator('#replayGroups img').count(),7)
+ assert.match(await p.textContent('#replayScore'),/Net points/)
  assert.match(await p.textContent('#replayScore'),/Both dark/)
  assert.match(await p.textContent('#replayScore'),/\+\d+ points/)
  await p.click('#replayExit')

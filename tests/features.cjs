@@ -31,9 +31,23 @@ async function test(){
  if(demo===4)state.lastDiscard={i:0,card:'7♥'}
  persist();render()
  },demo)
+ assert.deepEqual(await p.evaluate(()=>{
+  const old=data.locale
+  try{return ['en','th'].map(lang=>{data.locale=lang;return soundLabel('penalty')})}
+  finally{data.locale=old}
+ }),['Deduction','หักคะแนน'])
  await sample(1)
- assert(await p.isVisible('#mineMore'),'exposed set arrow')
- await p.click('#mineMore');await p.waitForSelector('#minePrev')
+ assert.equal(await p.locator('#mine .card').count(),15)
+ assert(await p.locator('#mine').evaluate(r=>{
+  const b=r.getBoundingClientRect()
+  return [...r.querySelectorAll('.card')].every(c=>{
+   const a=c.getBoundingClientRect()
+   return a.width>0&&a.left>=b.left-1&&a.right<=b.right+1
+  })
+ }),'all public cards fit')
+ await p.click('#openTitle')
+ assert.equal(await p.locator('#zoom .fullSet').count(),8)
+ await p.click('#zoom .closeSets')
  await p.click('#rack1More');await p.waitForSelector('#rack1Prev')
  await p.click('#menu');await p.click('#editNames')
  for(const [i,n] of ['Bee','พิม','Mali','Kit'].entries())await p.locator('#rename input').nth(i).fill(n)
@@ -84,7 +98,7 @@ async function test(){
  await p.click('#restart');await p.click('#restart')
  assert(await p.evaluate(()=>el('opening').scrollWidth<=el('opening').clientWidth))
  assert.deepEqual(err,[])
- console.log('Arrows, names, two-second announcement, glow, winning pickup, sound, results and ties passed')
+ console.log('Set browsing, arrows, names, two-second announcement, glow, winning pickup, sound, results and ties passed')
  }finally{await b.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

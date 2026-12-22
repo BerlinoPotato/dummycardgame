@@ -146,7 +146,7 @@ function showReplay(film,me){
   if(k===last){
    const net=document.createElement('b')
    net.textContent=(!f.remaining&&f.moves.at(-1).type==='discard'?t('Stock exhausted · ','กองจั่วหมด · '):'')+
-    t('Final points','คะแนนสุทธิ')+' · '+film.order.map(i=>row([i],f.net[i])).join(' · ')
+    t('Net points','คะแนนสุทธิ')+' · '+film.order.map(i=>row([i],f.net[i])).join(' · ')
    score.append(net)
   }
  }

@@ -5,9 +5,9 @@ function ruleLabels(){
  return {
   win:t('Win','ชนะ'),head:t('Head','แต้มพิเศษหัว'),full:t('Full meld','ตีเต็ม'),link:t('Public link','ตีดัมมี่'),
   publicHead:t('Public Head','เกิดหัว'),publicSpeto:t('Public Speto','เกิดสเปโต'),reveal:t('Show both Spetos','โชว์สเปโตคู่'),
-  assist:t('Head assist','ตีปี้หัว'),speto:t('Speto assist','ตีปี้สเปโต'),fool:t('Winning discard fine','จ่ายค่าทิ้งโง่'),
+  assist:t('Head assist','ตีปี้หัว'),speto:t('Speto assist','ตีปี้สเปโต'),fool:t('Winning discard','ทิ้งโง่'),
   hold:t('Held Speto','อมสเปโต'),dark:t('Dark win','ชนะมืด'),both:t('Both dark','มืดชนมืด'),
-  suit:t('One suit','น็อคสี'),darkSuit:t('Dark suit','น็อคมืดสี'),stack:t('Stack fines','รวมค่าปรับ'),
+  suit:t('One suit','น็อคสี'),darkSuit:t('Dark suit','น็อคมืดสี'),stack:t('Combine deductions','หักคะแนนทุกกรณี'),
   played:t('Played','ลงไพ่'),held:t('Held','ไพ่ในมือ'),down:t('Face down','คว่ำน็อค')
  }
 }
@@ -25,15 +25,15 @@ function rates(prices,locked=false){
  const labels=ruleLabels()
  const each=t('points each','คะแนนต่อคน'),picker=t('points to picker','คะแนนให้ผู้เก็บ')
  const unit={win:each,publicHead:each,publicSpeto:each,reveal:each,head:t('card points','แต้มไพ่'),full:each,link:each,assist:picker,
-  speto:t('points × 3 to picker','คะแนน × 3 ให้ผู้เก็บ'),fool:t('points to winner','คะแนนให้ผู้ชนะ'),hold:each}
+  speto:t('points × 3 to picker','คะแนน × 3 ให้ผู้เก็บ'),fool:t('points to winner','คะแนนผู้ชนะเท่านั้น'),hold:each}
  const shared=R.scoring.isShared(prices)
  const order=shared?['win',...commonKeys,'stack','head','dark','both','suit','darkSuit']:Object.keys(R.scoring.defaults)
  const amount=commonKeys.every(k=>prices[k]===prices.publicHead)?prices.publicHead:''
  const common=shared&&!locked?'<label class="commonPrice">'+t('Set next seven','ตั้ง 7 รายการถัดไป')+
   '<input data-common type="number" inputmode="numeric" min="0" max="9999" value="'+amount+'"></label>':''
  const headings=shared?{
-  win:t('Standard payments · points each','อัตราร่วม · คะแนนต่อคน'),
-  reveal:t('Special payments · points each','รายการพิเศษ · คะแนนต่อคน'),
+  win:t('Base points per player','คะแนนพื้นฐานต่อคน'),
+  reveal:t('Special points per player','คะแนนพิเศษต่อคน'),
   head:t('Card points','คะแนนไพ่')
  }:{}
  if(shared)Object.assign(unit,{
@@ -45,17 +45,17 @@ function rates(prices,locked=false){
   if(k==='fool'&&R.scoring.isShared(prices)){
    const disabled=locked?' disabled':''
    return '<div class="foolRate"><span>'+labels.fool+'</span>'+
-    '<select name="foolAll" aria-label="'+t('Winning discard recipients','ผู้รับค่าตีโง่')+'"'+disabled+'>'+
-    '<option value="winner">'+t('Winner','ให้ผู้ชนะ')+'</option>'+
-    '<option value="all"'+(prices.foolAll?' selected':'')+'>'+t('All others','จ่ายรอบวง')+'</option></select>'+
-    '<span>'+t('points','คะแนน')+'</span><input name="fool" aria-label="'+t('Winning discard fine per recipient','ค่าตีโง่ต่อคน')+
+    '<select name="foolAll" aria-label="'+t('Who scores on a winning discard','ผู้ได้คะแนนจากทิ้งโง่')+'"'+disabled+'>'+
+    '<option value="winner">'+t('Winner','ผู้ชนะเท่านั้น')+'</option>'+
+    '<option value="all"'+(prices.foolAll?' selected':'')+'>'+t('All others','ผู้เล่นอื่นทุกคน')+'</option></select>'+
+    '<span>'+t('points','คะแนน')+'</span><input name="fool" aria-label="'+t('Winning discard points per player','คะแนนทิ้งโง่ต่อคน')+
     '" required type="number" inputmode="numeric" min="0" max="9999" value="'+prices.fool+'"'+disabled+'></div>'
   }
   const multi=!unit[k]&&k!=='stack'
   return (headings[k]?'<h3>'+headings[k]+'</h3>':'')+(k==='publicHead'?common:'')+(k==='dark'?'<h3>'+t('Knock · losers → winner · 1 = off','น็อค · ผู้แพ้ → ผู้ชนะ · 1 = ปิด')+'</h3>':'')+
    '<label><span>'+labels[k]+(unit[k]?' · '+unit[k]:multi?' ×':'')+'</span><input name="'+k+'" '+(locked?'disabled ':'')+
    (k==='stack'?'type="checkbox" '+(prices[k]?'checked':''):'required type="number" inputmode="numeric" min="'+(multi?1:0)+'" max="'+(multi?16:9999)+'" value="'+prices[k]+'"')+'></label>'
- }).join('')+(shared?'<p>'+t('A covering player pays all shares for Head or Speto.','กรณีจ่ายแทน ผู้จ่ายรับผิดชอบครบทุกส่วนของค่าหัวหรือสเปโต')+'</p>':'')+'</div>'
+ }).join('')+(shared?'<p>'+t('For a Head or Speto assist, only the assisting player loses points. Multiply the base points by the number of opponents.','กรณีตีปี้หัวหรือตีปี้สเปโต หักคะแนนเฉพาะผู้ตีปี้ โดยคูณคะแนนพื้นฐานด้วยจำนวนคู่แข่ง')+'</p>':'')+'</div>'
 }
 function readRates(container){
  const values={}
@@ -157,24 +157,25 @@ function setupReceiptActions(d,controls){
  for(const row of rows)row.ontoggle=sync
  sync()
 }
-function netLabel(n){
- return (n<0?t('Pay','ต้องจ่าย'):n>0?t('Receive','ได้รับ'):t('Even','เท่าทุน'))+' '+signedPoints(n)
-}
+function netLabel(n){return signedPoints(n)}
 function moneyClass(n){return n<0?'debit':n>0?'credit':'even'}
 function paymentGroups(transfers,seat){
  const rows=[]
  for(const e of transfers){
-  if(e.from!==seat&&e.to!==seat)continue
-  // Only combine shares of one event. Old room receipts omit cards and turns.
-  const key=JSON.stringify([e.kind,e.turn,e.to,e.cards,e.card,e.cover,e.amount,e.factor,e.waived])
-  const match=e.to===seat&&e.cards&&rows.find(g=>g.key===key&&!g.payers.includes(e.from))
-  if(match)match.payers.push(e.from)
-  else rows.push({key,event:e,payers:[e.from]})
+  // Discards and held cards deduct from one player. Awards and wins add to one.
+  // Room history lacks event identity, so leave its entries separate.
+  const singleFrom=['hold','full','link','fool'].includes(e.kind)
+  const key=JSON.stringify([e.kind,e.turn,singleFrom?e.from:e.to,e.cards,e.card,e.source,e.cover,e.amount,e.factor,e.waived])
+  const match=e.cards&&rows.find(g=>g.key===key&&!(singleFrom?g.targets.includes(e.to):g.payers.includes(e.from)))
+  if(match){
+   if(singleFrom)match.targets.push(e.to)
+   else match.payers.push(e.from)
+  }else rows.push({key,event:e,payers:[e.from],targets:[e.to]})
  }
- return rows
+ return rows.filter(g=>g.payers.includes(seat)||g.targets.includes(seat))
 }
 const spetoName=c=>t('',c==='Q♠'?'แหม่ใหญ่ ':c==='2♣'?'สองใหญ่ ':'')
-function paymentText(e,payers,names,winner=e.to){
+function paymentText(e,payers,names,targets=[e.to]){
  const from=payers.map(i=>names[i]).join(' · '),to=names[e.to]
  const label=ruleLabels(),award=['publicHead','publicSpeto'].includes(e.kind)
  const covered=award&&e.factor>1
@@ -188,16 +189,16 @@ function paymentText(e,payers,names,winner=e.to){
  const cause=linked?t(from+' added '+e.cover+' → '+to+' linked '+e.card,from+' ฝาก '+e.cover+' → '+to+' ฝาก '+spetoName(e.card)+e.card):
   e.kind==='fool'?label.fool:
   e.kind==='win'?t(to+' won',to+' ชนะ'):actor+t(' · ',' ')+action
- const singular=payers.length===1&&from!=='You'
- const verb=e.waived?t(singular?' owes nothing to ':' owe nothing to ',' ไม่ต้องจ่ายให้'):t(singular?' pays ':' pay ',' จ่ายให้')
- const each=payers.length>1&&!e.waived?t(' · '+signedPoints(e.amount)+' each',' คนละ '+signedPoints(e.amount)):''
- return {cause,card:R.deck.includes(card)&&e.cards?.includes(card)?card:null,direction:from+verb+to+each}
+ const delta=e.waived?0:e.amount
+ const changes=payers.map(i=>names[i]+' '+amount(-delta*targets.length))
+  .concat(targets.map(i=>names[i]+' '+amount(delta*payers.length)))
+ return {cause,card:R.deck.includes(card)&&e.cards?.includes(card)?card:null,direction:changes.join(' · ')}
 }
 function paymentBalance(r,seat){
  const sum=key=>r.transfers.reduce((n,x)=>n+(!x.waived&&x[key]===seat?x.amount:0),0)
- return '<div class="balance"><b class="credit"><small>'+t('Received','รับ')+'</small>'+signedPoints(sum('to'))+
-  '</b><b class="debit"><small>'+t('Paid','จ่าย')+'</small>'+signedPoints(-sum('from'))+
-  '</b><b class="'+moneyClass(r.net[seat])+'"><small>'+t('Net','สุทธิ')+'</small>'+netLabel(r.net[seat])+'</b></div>'
+ return '<div class="balance"><b class="credit"><small>'+t('Points added','คะแนนเพิ่ม')+'</small>'+signedPoints(sum('to'))+
+  '</b><b class="debit"><small>'+t('Points deducted','คะแนนลด')+'</small>'+signedPoints(-sum('from'))+
+  '</b><b class="'+moneyClass(r.net[seat])+'"><small>'+t('Net points','คะแนนสุทธิ')+'</small>'+netLabel(r.net[seat])+'</b></div>'
 }
 function receipt(d,r,names,back,seat=r.winners[0]){
  const label=ruleLabels(),won=r.winners.map(i=>names[i]).join(' & ')
@@ -212,21 +213,21 @@ function receipt(d,r,names,back,seat=r.winners[0]){
    (l.group&&l.group.length!==l.cards.length?' → '+receiptCards(l.group):'')
   return row(l.kind==='played'?receiptCards(l.cards):label[l.kind],l.points,why)
  }).join('')
- const payments=paymentGroups(r.transfers,seat).map(({event:e,payers})=>{
-  const {cause,card,direction}=paymentText(e,payers,names,r.winners[0])
-  const paid=e.from===seat,n=e.waived?0:e.amount*payers.length*(paid?-1:1)
+ const payments=paymentGroups(r.transfers,seat).map(({event:e,payers,targets})=>{
+  const {cause,card,direction}=paymentText(e,payers,names,targets)
+  const paid=payers.includes(seat),count=paid?targets.length:payers.length
+  const n=e.waived?0:e.amount*count*(paid?-1:1)
   const title='<strong>'+cause+(card?' '+receiptCard(card):'')+'</strong><small>'+direction+'</small>'
-  const factor=e.factor*payers.length
+  const factor=e.factor*count
   const why=(e.turn!==undefined?t('Turn ','รอบ ')+e.turn+' · ':'')+receiptCards(e.cards)+
-   (factor>1?' · '+signedPoints((paid?-1:1)*e.amount/e.factor)+' × '+factor:'')+(e.waived?' · '+t('Waived','ยกเว้น')+' '+signedPoints((paid?-1:1)*e.amount):'')
-  const value=e.waived?t('Waived','ยกเว้น'):(paid?t('Pay','จ่าย'):t('Get','รับ'))+' '+signedPoints(n)
-  return row(title,n,why,value)
+   (e.waived?' · '+t('No change','คะแนนไม่เปลี่ยน'):factor>1?' · '+signedPoints((paid?-1:1)*e.amount/e.factor)+' × '+factor:'')
+  return row(title,n,why,signedPoints(n))
  }).join('')
  d.classList.add('sheet')
  d.innerHTML='<div id="receipt"><h2>'+won+' · '+(r.dark?label.dark:t('WIN','ชนะ'))+'</h2><p class="reason">'+t('Hand ','ตาที่ ')+r.round+' · '+
   (out?t('First out','ไพ่หมดก่อน'):t('Stock exhausted','กองจั่วหมด'))+'</p><div class="winning">'+cards.map(c=>printCard(c)).join('')+
   '</div><div class="people"></div>'+paymentBalance(r,seat)+
-  '<h3><span>'+t('Who pays whom','สรุปการจ่าย')+'</span></h3>'+(payments||'—')+
+  '<h3><span>'+t('Score breakdown','รายละเอียดคะแนน')+'</span></h3>'+(payments||'—')+
   (out?'':'<h3><span>'+t('Card points','คะแนนไพ่')+' · '+r.scores[seat]+'</span></h3>'+lines)+'</div><div class="buttons"></div>'
  const tabs=d.querySelector('.people')
  names.forEach((n,i)=>{

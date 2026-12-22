@@ -164,12 +164,12 @@ const Lobby=(()=>{
    node('b',who(i),card)
    card.insertAdjacentHTML('beforeend',paymentBalance(receipt,i))
   })
-  if(receipt.transfers.length)node('h4',t('Who pays whom','ใครจ่ายให้ใคร'),card)
+  if(receipt.transfers.length)node('h4',t('Score breakdown','รายละเอียดคะแนน'),card)
   for(const x of receipt.transfers){
-   const {cause,direction}=paymentText(x,[x.from],names,receipt.winners[0])
+   const {cause,direction}=paymentText(x,[x.from],names)
    const line=node('p',cause,card,'payment')
    const shares=x.source==='add'&&x.cover&&x.factor>1?signedPoints(x.amount/x.factor)+' × '+x.factor+' = ':''
-   node('small',direction+' · '+(x.waived?t('Waived','ยกเว้น'):shares+signedPoints(x.amount)),line)
+   node('small',direction+(x.waived?' · '+t('No change','คะแนนไม่เปลี่ยน'):shares?' · '+shares+signedPoints(x.amount):''),line)
   }
   if(receipt.pointsDecision){
    node('h4',t('Card points','คะแนนไพ่'),card)
