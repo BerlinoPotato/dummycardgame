@@ -68,7 +68,7 @@ function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scori
  const drawHTML=d.innerHTML
  d.classList.add('sheet')
  d.innerHTML='<h2 id="drawTitle">'+t('Table rules','กติกาโต๊ะ')+'</h2><form><div class="buttons"><span>'+t('0 = off','0 = ปิด')+'</span><button type="button" id="setupLang">'+t('ไทย','EN')+'</button></div>'+
-  rates(prices)+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
+  displaySettings()+rates(prices)+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
  const form=d.querySelector('form')
  d.oncancel=e=>e.preventDefault()
  el('setupLang').onclick=()=>{

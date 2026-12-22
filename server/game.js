@@ -48,7 +48,7 @@ function viewFor(room,me,now=Date.now()){
  const {phase,round,dealer,first,head,turn,totals}=room.state
  const {draws,receipts,covered}=room
  return {...R.view(room.state,me),phase,round,dealer,first,head,turn,
-  headBonus:R.scoring.bonus(room.state,me),wasDark:me===room.state.seat&&phase==='play'&&room.state.wasDark,
+  bills:R.scoring.bills(room.state),headBonus:R.scoring.bonus(room.state,me),wasDark:me===room.state.seat&&phase==='play'&&room.state.wasDark,
   ...structuredClone({totals,draws,receipts,covered}),...status(room,now)}
 }
 function receiptFor(state){

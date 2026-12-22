@@ -244,3 +244,21 @@ test('room deal inherits points payment agreement from creation',()=>{
   assert.equal(r.state.pointsPay,pointsPay)
  }
 })
+
+test('public bills wait for the winning pickup and exclude private evidence and waived fines',()=>{
+ const r=table(),s=r.state
+ s.prices={...R.scoring.sharedDefaults,stack:false,fool:150}
+ s.turn=7;s.lastDiscard={i:0,card:'5♠'}
+ s.events=[{kind:'full',from:0,to:null,turn:7,cards:['5♠','5♥','5♦']}]
+ const bills=()=>viewFor(r,1).bills
+ assert.deepEqual(bills(),[])
+ s.phase='play';s.turn++;s.pickup=s.lastDiscard;delete s.lastDiscard
+ assert.deepEqual(bills(),[])
+ s.phase='end';s.winner=1;s.hands=[['8♠'],[],['J♦']]
+ s.events.push({kind:'fool',turn:7,from:0,to:1,cards:['5♠']})
+ const rows=bills()
+ assert.deepEqual(rows.map(x=>x.kind),['fool','win'])
+ assert.equal(rows[0].amount,150)
+ assert.ok(!JSON.stringify(rows).includes('♠'))
+ assert.deepEqual(viewFor(r,2).bills,rows)
+})

@@ -152,6 +152,8 @@ const Room=(()=>{
    if(!r||!Lobby.editing())Lobby.home()
    return
   }
+  if(!old||old.round!==v.round||r.id!==prev.id)clearBills()
+  else announceBills(old.bills||[],v.bills||[],i=>r.seats[i].name)
   project(r)
   if(el('roomError'))el('roomError').textContent=''
   main.style.visibility=''

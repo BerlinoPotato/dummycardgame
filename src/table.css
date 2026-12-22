@@ -1129,3 +1129,10 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
 .sheet .balance small{display:block;font-size:14px;color:#41584e}
 .sheet .balance b{overflow-wrap:anywhere}
 #room .settlement .balance{margin:4px 0 12px}
+
+.displaySettings label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+.displaySettings input[type=number]{width:78px;font:inherit;padding:7px}
+#bill{position:fixed;top:14%;left:50%;transform:translateX(-50%);width:min(92vw,440px);box-sizing:border-box;z-index:80;padding:13px 16px;background:#fff6d8;color:#173b30;border-radius:16px;text-align:left;box-shadow:0 6px 24px #001c1855;overflow-wrap:anywhere;font-size:17px;line-height:1.45;pointer-events:none}
+#bill strong{font-size:20px}
+#bill button{pointer-events:auto;float:right;min-width:42px;min-height:42px;background:transparent;color:inherit;box-shadow:none;padding:0;font-size:22px}
+#bill progress{display:block;width:100%;height:7px;accent-color:#197953;margin-top:9px}

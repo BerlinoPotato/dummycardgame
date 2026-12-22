@@ -270,7 +270,7 @@ function clearDrawGlow(card){
  delete card.dataset.originalLabel
 }
 
-function commitMove(a){
+function commitMove(a,base=state){
  if(Room.active)return Room.game(a)
  const i=state.seat
  const previews=new Map([...el('cards').querySelectorAll('[data-card]')].map(b=>[b.dataset.card,b.getBoundingClientRect()]))
@@ -285,6 +285,7 @@ function commitMove(a){
  for(const c of [...aside])if(!state.hands[0].includes(c))forget(c)
  if(i)notice=name(i)+verb[a.type]+card
  persist();render()
+ announceBills(R.scoring.bills(base),R.scoring.bills(state),name)
  if(a.type==='reveal'){cue('open');schedule();return}
  if(a.type!=='knock')cue(a.type,a.cards?.length)
  if(!i&&a.type==='take'&&!phone.matches)openBuilder()
@@ -360,6 +361,7 @@ el('menu').onclick=()=>{
   el('restart').textContent=t('New session','เริ่มชุดใหม่')
  }
  el('close').onclick=()=>d.close()
+ d.querySelector('.buttons').insertAdjacentHTML('beforebegin',displaySettings())
  if(phone.matches)phoneMenu(d)
  d.onclose=()=>{d.replaceChildren();schedule()}
  Room.entry(d.querySelector('.buttons'))
@@ -775,7 +777,7 @@ function reviewTurn(action,plan=[],paths=null){
   if(Room.active)return Room.game({type:'turn',moves:[...accepted.map(({target,...move})=>move),final]})
   state=verified
   if(accepted.length)cue('meld',accepted.reduce((n,a)=>n+(a.cards?.length||1),0))
-  commitMove(final)
+  commitMove(final,base)
  },controls,'primary')
  ok.id='ok'
 }
@@ -936,6 +938,7 @@ function finishDeal(){
 }
 el('skipDeal').onclick=finishDeal
 async function beginDeal(){
+ clearBills()
  fans=[]
  pairPassed=false
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches

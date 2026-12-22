@@ -192,6 +192,7 @@ const Lobby=(()=>{
   if(g&&r.awaitingReady)addTableButton(box(),bar)
   if(g&&!r.awaitingReady)action('resumeTable',t('Close','ปิด'),()=>box().close(),bar)
   action('solo',t('Solo','เล่นคนเดียว'),solo)
+  box().insertAdjacentHTML('beforeend',displaySettings())
   if(!r)return entry()
   const host=r.me===0,waiting=!g||r.awaitingReady
   if(g){

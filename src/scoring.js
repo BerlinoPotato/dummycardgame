@@ -124,6 +124,24 @@ function tableScoring({groups,rank,sum,played}){
   }
   return {round:s.round,winners,dark:!!dark,scores,lines,net,transfers}
  }
- return {defaults,sharedDefaults,isShared,isAward,special,linkTarget,winOnly,isWinOnly,valid,record,score,receipt,bonus}
+ // Only confirmed amounts and seats cross the room boundary.
+ function bills(s){
+  if(!s.prices)return s.phase==='end'&&s.winner!==null?[{kind:'win',from:[],to:[s.winner],amount:0}]:[]
+  const rows=new Map(),pending=s.lastDiscard?s.turn:s.pickup?s.turn-1:null
+  const {transfers,winners}=receipt(s)
+  for(const e of transfers){
+   if(e.waived||(!s.prices.stack&&s.phase!=='end'&&e.turn===pending&&!isAward(e)))continue
+   const key=JSON.stringify([e.kind,e.turn,e.cards,e.card,e.amount,e.factor])
+   if(!rows.has(key))rows.set(key,{kind:e.kind,from:[],to:[],amount:e.amount,turn:e.turn})
+   const row=rows.get(key)
+   if(!row.from.includes(e.from))row.from.push(e.from)
+   if(!row.to.includes(e.to))row.to.push(e.to)
+  }
+  const list=[...rows.values()]
+  if(winners.length&&!list.some(e=>['win','dark','both','suit','darkSuit'].includes(e.kind)))
+   list.push({kind:'win',from:[],to:winners,amount:0})
+  return list
+ }
+ return {bills,defaults,sharedDefaults,isShared,isAward,special,linkTarget,winOnly,isWinOnly,valid,record,score,receipt,bonus}
 }
 if(typeof module!=='undefined')module.exports=tableScoring
