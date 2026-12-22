@@ -36,7 +36,13 @@ async function test(){
   assert(await p.isDisabled('#keep12'),'Incomplete second group blocks saving')
   await free(set[2]).dragTo(bin(1))
   assert.equal(await bin(1).locator('.mini12').count(),3)
-  await p.click('#keep12')
+  await p.evaluate(()=>{
+   const originalCue=cue
+   window.trayCues=[]
+   cue=(type,count)=>{trayCues.push(type);originalCue(type,count)}
+  })
+  await p.tap('#keep12')
+  assert.deepEqual(await p.evaluate(()=>trayCues),['keep'])
   const snapshot=()=>p.evaluate(()=>[aside,bundles,state])
   const expected=[['2♣',...run,...set],[run,set],original]
   assert.deepEqual(await snapshot(),expected)

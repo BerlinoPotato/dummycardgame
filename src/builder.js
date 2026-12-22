@@ -44,7 +44,7 @@ function openBuilder(drawnCard){
   el('plus12').disabled=bins.length>=Math.max(1,Math.floor(free.length/3))
   el('plus12').onclick=()=>{bins.push([]);active=bins.length-1;cue('open');draw();d.querySelector('.chosen .binTitle').focus()}
   el('keep12').disabled=!placed.length||bins.some(g=>g.length&&!valid(g))
-  el('keep12').onclick=()=>{for(const g of bins.filter(x=>x.length))setAside(g);d.close();cue('save')}
+  el('keep12').onclick=()=>{setAside(...bins.filter(x=>x.length));d.close()}
   el('back12').onclick=()=>{cue('back');d.close()}
   d.querySelectorAll('.binTitle').forEach(b=>b.onclick=()=>{active=+b.parentElement.dataset.bin
    d.querySelectorAll('.bin12').forEach((box,i)=>{

@@ -329,7 +329,7 @@ async function test(){
   await g.waitForFunction(()=>!Room.current.seats[0].ready)
   // Render the minimal room projection alongside a historical pickup assist.
   if(n===3)for(const locale of ['en','th']){
-   const rows=await g.evaluate(lang=>{
+   const {rows,roster}=await g.evaluate(lang=>{
     const transfers=Room.current.game.receipts.at(-1).transfers
     const old=data.locale
     const award={kind:'publicSpeto',from:0,to:1,amount:100,factor:2,waived:false}
@@ -337,11 +337,15 @@ async function test(){
      {kind:'fool',from:0,to:2,amount:100,factor:1,waived:false})
     try{
      data.locale=lang;Lobby.home()
-     return [...document.querySelectorAll('.settlement .payment')].slice(-4).map(x=>x.innerText)
+     return {
+      rows:[...document.querySelectorAll('.settlement .payment')].slice(-4).map(x=>x.innerText),
+      roster:Room.current.seats.map((_,i)=>el('presence'+i).parentElement.innerText)
+     }
     }finally{
      transfers.splice(-4);data.locale=old;Lobby.home()
     }
    },locale)
+   for(const label of roster)assert.match(label,locale==='en'?/Card points [+-]?\d+/:/คะแนนไพ่ [+-]?\d+/)
    assert.match(rows[0],locale==='en'?/Bee added 3♣.*Som linked 2♣\s*Bee pays Som/:/Bee ฝาก 3♣.*Som ฝาก สองใหญ่ 2♣\s*Bee จ่ายให้Som/)
    assert.match(rows[0],locale==='en'?/\+50 points × 2 = \+100 points/:/\+50 คะแนน × 2 = \+100 คะแนน/)
    assert.match(rows[1],locale==='en'?/Bee · Speto assist/:/Bee ตีปี้สเปโต/)

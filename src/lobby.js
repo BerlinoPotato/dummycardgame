@@ -213,7 +213,8 @@ const Lobby=(()=>{
   prices(r,host&&!r.locked)
   r.seats.forEach((s,i)=>{
    const row=node('div','',box(),'roomBar')
-   const label=node('span',(i+1)+' · '+(s.name||t('Open','ว่าง'))+(i===r.me?t(' (you)',' (คุณ)'):'')+(waiting&&s.ready?' ✓':'')+(g?' · '+signedPoints(g.totals[i]):''),row)
+   const total=g?' · '+t('Card points','คะแนนไพ่')+' '+amount(g.totals[i]):''
+   const label=node('span',(i+1)+' · '+(s.name||t('Open','ว่าง'))+(i===r.me?t(' (you)',' (คุณ)'):'')+(waiting&&s.ready?' ✓':'')+total,row)
    if(g)node('span',presence(g,i),label).id='presence'+i
    if(i&&host){
     if(!r.locked)action('edit'+i,t('Edit','แก้ไข'),()=>edit(i),row)

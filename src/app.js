@@ -581,12 +581,14 @@ function forget(c){
   else for(const x of rest){aside=aside.filter(y=>y!==x);delete link[x]}
  }
 }
-function setAside(cards){
- const group=R.groups(cards).find(g=>same(g,cards))
- for(const c of cards){
-  if(!aside.includes(c))aside.push(c)
+function setAside(...groups){
+ for(const cards of groups){
+  const group=R.groups(cards).find(g=>same(g,cards))
+  for(const c of cards){
+   if(!aside.includes(c))aside.push(c)
+  }
+  if(group)bundles.push(group)
  }
- if(group)bundles.push(group)
  cue('keep');clear();persist();render()
 }
 function pull(c){
