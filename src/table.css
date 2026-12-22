@@ -1076,6 +1076,7 @@ body.readable #confirm.askPair button{flex:1;min-width:0;font-size:18px;min-heig
  #table16 #reveal:focus-visible{outline-color:Highlight}
 }
 body:has(#confirm.discardOnly[open]) #hand{opacity:.55}
+body:has(#confirm.discardOnly[open]) #table16 :is(#status,#turn){visibility:hidden}
 body.readable #confirm.discardOnly[open]{
  position:fixed;inset:calc(var(--pile-bottom) + min(18px,1.8dvh)) 0 auto;margin:0 auto;z-index:9999;
  display:flex;align-items:center;justify-content:center;gap:clamp(9px,3vw,16px);

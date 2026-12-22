@@ -225,6 +225,7 @@ async function test(){
    await p.setViewportSize({width:height,height:width})
    await p.waitForTimeout(150)
    assert(await below(),'landscape pile unobstructed')
+   assert.equal(await p.locator('#status:visible,#turn:visible').count(),0,'no table text behind discard')
    await p.setViewportSize({width,height})
    await p.waitForTimeout(150)
    assert(await below())
