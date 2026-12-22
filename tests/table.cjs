@@ -39,7 +39,7 @@ async function test(){
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})
- assert.equal(await p.title(),'Dummy · 0.22.1')
+ assert.equal(await p.title(),'Dummy · 0.23.0')
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')
@@ -54,7 +54,14 @@ async function test(){
  assert.equal(await p.isVisible('#opening'),false)
  assert.equal(await p.evaluate(()=>localStorage.getItem('dummy.solo.v1')),'invalid')
  await p.evaluate(()=>localStorage.clear())
- const click=sel=>p.locator(sel).first().click()
+ const click=async sel=>{
+  const b=p.locator(sel).first()
+  if(sel.startsWith('#hand ')&&await b.getAttribute('data-col')!==null){
+   const angle=await b.evaluate(c=>parseFloat(c.style.rotate)*Math.PI/180)
+   return b.click({position:{x:10+Math.max(0,120*Math.sin(angle)),y:24}})
+  }
+  return b.click()
+ }
  const fixture=async(hand,discard,phase='pick',groups=[])=>{
   const s=R.deal(R.deck)
   s.hands[0]=hand;s.phase=phase;s.discard=discard;s.groups=groups
@@ -76,7 +83,9 @@ async function test(){
  const touch=await p.context().newCDPSession(p)
  await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true})
  async function drag(from,to,cancel=false){
-  const xy=async sel=>{const r=await p.locator(sel).boundingBox();return {x:r.x+r.width*.7,y:r.y+r.height*.5}}
+  const xy=async sel=>{const b=p.locator(sel),r=await b.boundingBox()
+   if(await b.getAttribute('data-col')!==null)return {x:r.x+10,y:r.y+24}
+   return {x:r.x+r.width*.7,y:r.y+r.height*.5}}
   for(const [type,touchPoints] of [['touchStart',[await xy(from)]],['touchMove',[await xy(to)]],[cancel?'touchCancel':'touchEnd',[]]])
    await touch.send('Input.dispatchTouchEvent',{type,touchPoints})
  }
@@ -135,7 +144,7 @@ async function test(){
  await p.locator('.back').press('Enter');assert.equal(await p.locator('#hand .card').count(),15)
  assert.equal(await p.locator('dialog[open]').count(),0);await click('#organize')
  assert(await p.isVisible('#builder'));await click('#back12')
- assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.offsetTop)).size),2)
+ assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.dataset.row)).size),2)
  assert(await p.evaluate(()=>[...el('hand').children].every(b=>b.getBoundingClientRect().right<=innerWidth)))
  await p.setViewportSize({width:915,height:412})
  await p.evaluate(()=>localStorage.clear());await p.reload()
