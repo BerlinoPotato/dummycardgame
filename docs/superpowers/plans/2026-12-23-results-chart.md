@@ -33,10 +33,15 @@ Keep scoring, saves, game actions, table layout and private rooms intact. Publis
 
 - [x] Update README.md, src/table.html, src/app.js and tests/table.cjs for 0.28.0. Rebuild index.html and sw.js.
 - [x] Run node --test tests/*.test.js and node tests/<name>.cjs for receipts, replay, table, mobile, features and together. Require zero failures and compare the rendered dialog with the preview.
-- [ ] Commit scoped files and review the range from 634326a. Test any review fixes before publishing.
-- [ ] Verify the remote Pages parent, push a fast-forward release containing only the existing nine files, compare live bytes and test chart navigation and offline reload.
+- [x] Commit scoped files and review the range from 634326a. Test any review fixes before publishing.
+- [x] Verify the remote Pages parent, push a fast-forward release containing only the existing nine files, compare live bytes and test chart navigation and offline reload.
 
 ## Verification on 2026-12-23
 
 Baseline replay.test.js:31 failed on a random opening card matching the private card. Of 500 simulated deals, 42 matched only the public opening draws. Fixed the test fixture and retained the privacy assertion. No server or scoring changes.
 The original receipt failed the new four-column check. The new release passed all 173 Node tests and the receipts, replay, mobile, table, features and together browser checks. Compared 320 and 390 px screens with the approved sample. Verified all seats, save continuity, reload and next hand in a completed Solo game.
+
+## Production on 2026-12-23
+
+Independent review found no blocking issues. The permanent replay test only checks the replay button on return. Separate local and production checks verified return to the chart and each selected seat. A simulated upgrade from the 0.27.0 production build kept the saved receipt unchanged.
+Published f12935f as Pages commit 6defab3. The Pages workflow succeeded. The site root and all nine files matched, and isolated headless Edge passed offline reload, completed hand +1250 / -550 / -350 / -350, all four breakdowns, replay return, saved reload and next hand. Physical phone testing remains unverified.
