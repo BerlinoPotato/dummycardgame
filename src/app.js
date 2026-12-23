@@ -103,7 +103,7 @@ function returnToSummary(){
   if(relabel&&state.prices){
    const i=[...d.querySelectorAll('.people button')].findIndex(b=>b.getAttribute('aria-pressed')==='true')
    const expanded=[...d.querySelectorAll('#receipt details')].map(row=>row.open)
-   receipt(d,data.history[state.round-1]||R.scoring.receipt(state),tableSeats.map(name),null,i<0?0:i)
+   receipt(d,data.history[state.round-1]||R.scoring.receipt(state),tableSeats.map(name),null,i<0?null:i)
    d.querySelectorAll('#receipt details').forEach((row,j)=>row.open=expanded[j])
   }
   if(relabel&&!state.prices)results({scorecard:!d.querySelector('table').hidden})

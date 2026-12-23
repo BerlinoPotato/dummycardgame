@@ -100,6 +100,25 @@ async function check(){
  await p.reload();await p.waitForSelector('#receipt')
  assert.equal(await p.evaluate(()=>state.prices.foolAll),true)
  assert.equal(await p.evaluate(()=>data.history.length),1)
+ const bars=p.locator('#netChart button')
+ const handNet=await p.evaluate(()=>data.history[0].net)
+ assert.deepEqual(await bars.locator('b').allTextContents(),handNet.map(n=>n>0?'+'+n:String(n)))
+ const beforeChart=await p.evaluate(()=>JSON.stringify([state,data.history,localStorage.getItem(Session.key)]))
+ for(let i=0;i<4;i++){
+  if(i===2)await bars.nth(i).press('Enter')
+  else await bars.nth(i).tap()
+  assert.equal(await p.locator('.people button').nth(i).getAttribute('aria-pressed'),'true')
+  assert.equal(await p.innerText('#receipt .balance b:last-child small'),'คะแนนสุทธิ')
+  assert((await p.innerText('#receipt .balance b:last-child')).includes(handNet[i]+' คะแนน'))
+  await click('backToNet')
+  assert(await bars.nth(i).evaluate(b=>document.activeElement===b))
+ }
+ assert.equal(await p.evaluate(()=>JSON.stringify([state,data.history,localStorage.getItem(Session.key)])),beforeChart)
+ for(const lang of ['en','th']){
+  await click('seeTable');await p.evaluate(()=>el('lang').click());await click('seeResult')
+  assert.equal(await p.innerText('#netChart h3'),lang==='en'?'Net points':'คะแนนสุทธิ')
+ }
+ await bars.first().tap()
  assert.match(await p.innerText('#receipt .balance'),/คะแนนสุทธิ\s*\+/)
  assert.deepEqual(await p.locator('#receipt h3').allTextContents(),['รายละเอียดคะแนน'])
  assert.equal(await p.locator('#receipt .balance b').count(),3)
@@ -231,6 +250,7 @@ async function check(){
   },locale)
   assert.match(summary,locale==='en'?/Bee enabled Nok to link Q♠.*Bee -150 · Nok \+150.*-150 points/:/Bee ถูกฝากสเปโต แหม่มใหญ่ Q♠.*Bee -150 · Nok \+150.*-150 คะแนน/)
   await p.evaluate(lang=>{data.locale=lang;tableResults()},locale)
+  await bars.first().tap()
   if(locale==='en'){
    assert.match(await p.innerText('#receipt .balance'),/Net points\s*\+/)
    assert.deepEqual(await p.evaluate(()=>{
@@ -279,6 +299,27 @@ async function check(){
  }
  await p.setViewportSize({width:390,height:844})
  assert.deepEqual(await p.evaluate(()=>data.history),original)
+ await p.setViewportSize({width:320,height:568})
+ for(const net of [[100,-50,-50,0],[0,0,0,0],[1250,-1250,0,0],[2500000,-2500000,0,0]]){
+  await p.evaluate(net=>receipt(el('results'),{...data.history[0],net},['W'.repeat(16),'Pim','Nok','Bank']),net)
+  const shapes=await bars.evaluateAll(bs=>bs.map(b=>{
+   const fill=b.querySelector('.netFill').getBoundingClientRect()
+   const label=b.querySelector('b'),r=b.getBoundingClientRect()
+   return {top:fill.top,bottom:fill.bottom,h:fill.height,inside:b.scrollWidth<=r.width+1&&label.scrollWidth<=r.width+1}
+  }))
+  assert.equal(shapes.length,4)
+  assert(shapes.every(s=>s.inside),JSON.stringify(shapes))
+  assert.equal(shapes[0].bottom,shapes[1].top)
+  assert.equal(shapes[3].h,0)
+  if(net[0]===100){
+   assert(shapes[0].h>0&&Math.abs(shapes[0].h-2*shapes[1].h)<1)
+   assert.equal(shapes[1].h,shapes[2].h)
+  }else if(!net[0])assert(shapes.every(s=>s.h===0))
+  await bars.last().tap()
+  assert.equal(await p.innerText('.people [aria-pressed=true]'),'Bank')
+ }
+ await p.setViewportSize({width:390,height:844})
+ await p.evaluate(()=>tableResults())
  await click('history');await click('hand1');await click('next')
  assert(!await p.isVisible('#seeResult'))
  assert.deepEqual(await p.evaluate(()=>[state.round,data.history.length]),[2,1])

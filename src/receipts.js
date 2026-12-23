@@ -203,10 +203,27 @@ function paymentBalance(r,seat){
   '</b><b class="debit"><small>'+t('Points deducted','คะแนนลด')+'</small>'+signedPoints(-sum('from'))+
   '</b><b class="'+moneyClass(r.net[seat])+'"><small>'+t('Net points','คะแนนสุทธิ')+'</small>'+netLabel(r.net[seat])+'</b></div>'
 }
-function receipt(d,r,names,back,seat=r.winners[0]){
- const label=ruleLabels(),won=r.winners.map(i=>names[i]).join(' & ')
- const out=r.lines.some(ls=>ls.some(l=>l.kind==='down'))
- const cards=r.lines[r.winners[0]].filter(l=>l.kind==='played').flatMap(l=>l.cards)
+function netChart(body,r,names,openSeat){
+ const section=document.createElement('section')
+ section.id='netChart'
+ section.innerHTML='<h3>'+t('Net points','คะแนนสุทธิ')+'</h3><div class="netPlot"></div>'
+ const scale=Math.max(1,...r.net.map(Math.abs))
+ r.net.forEach((value,i)=>{
+  const col=button('',()=>openSeat(i),section.lastChild,'netCol '+moneyClass(value))
+  const text=amount(value)
+  col.style.setProperty('--length',Math.abs(value)/scale*36+'%')
+  col.innerHTML='<span class="netTrack"><span class="netFill"></span><b></b></span><span class="netName"></span>'
+  const label=col.querySelector('b')
+  label.textContent=text
+  // Fit signed numbers to each column without shortening the amount.
+  label.style.fontSize='min(1em,'+(150/text.length)+'cqw)'
+  col.lastChild.textContent=names[i]
+  col.setAttribute('aria-label',names[i]+' '+signedPoints(value))
+ })
+ body.append(section)
+}
+function receiptBreakdown(r,names,seat,out){
+ const label=ruleLabels()
  function row(title,n,why,value=''){
   return '<details><summary><span>'+title+'</span><b class="'+(value?moneyClass(n):n<0?'loss':'')+'">'+(value||amount(n))+'</b></summary><p>'+why+'</p></details>'
  }
@@ -226,17 +243,36 @@ function receipt(d,r,names,back,seat=r.winners[0]){
    (e.waived?' · '+t('No change','คะแนนไม่เปลี่ยน'):factor>1?' · '+signedPoints((paid?-1:1)*e.amount/e.factor)+' × '+factor:'')
   return row(title,n,why,signedPoints(n))
  }).join('')
+ return '<div class="people"></div>'+paymentBalance(r,seat)+
+  '<h3><span>'+t('Score breakdown','รายละเอียดคะแนน')+'</span></h3>'+(payments||'—')+
+  (out?'':'<h3><span>'+t('Card points','คะแนนไพ่')+' · '+r.scores[seat]+'</span></h3>'+lines)
+}
+function receipt(d,r,names,back,seat=back?r.winners[0]:null){
+ const label=ruleLabels(),won=r.winners.map(i=>names[i]).join(' & ')
+ const out=r.lines.some(ls=>ls.some(l=>l.kind==='down'))
+ const cards=r.lines[r.winners[0]].filter(l=>l.kind==='played').flatMap(l=>l.cards)
  d.classList.add('sheet')
  d.innerHTML='<div id="receipt"><h2>'+won+' · '+(r.dark?label.dark:t('WIN','ชนะ'))+'</h2><p class="reason">'+t('Hand ','ตาที่ ')+r.round+' · '+
   (out?t('First out','ไพ่หมดก่อน'):t('Stock exhausted','กองจั่วหมด'))+'</p><div class="winning">'+cards.map(c=>printCard(c)).join('')+
-  '</div><div class="people"></div>'+paymentBalance(r,seat)+
-  '<h3><span>'+t('Score breakdown','รายละเอียดคะแนน')+'</span></h3>'+(payments||'—')+
-  (out?'':'<h3><span>'+t('Card points','คะแนนไพ่')+' · '+r.scores[seat]+'</span></h3>'+lines)+'</div><div class="buttons"></div>'
- const tabs=d.querySelector('.people')
- names.forEach((n,i)=>{
-  const b=button(n,()=>{receipt(d,r,names,back,i);d.querySelectorAll('.people button')[i].focus()},tabs)
-  b.setAttribute('aria-pressed',i===seat)
- })
+  '</div></div><div class="buttons"></div>'
+ const body=d.querySelector('#receipt')
+ function openSeat(i){
+  receipt(d,r,names,back,i)
+  d.querySelectorAll('.people button')[i].focus()
+ }
+ if(seat===null)netChart(body,r,names,openSeat)
+ else{
+  if(!back)button(t('‹ Summary','‹ สรุปผล'),()=>{
+   receipt(d,r,names)
+   d.querySelectorAll('.netCol')[seat].focus()
+  },body).id='backToNet'
+  body.insertAdjacentHTML('beforeend',receiptBreakdown(r,names,seat,out))
+  const tabs=body.querySelector('.people')
+  names.forEach((n,i)=>{
+   const b=button(n,()=>openSeat(i),tabs)
+   b.setAttribute('aria-pressed',i===seat)
+  })
+ }
  const controls=d.lastChild
  if(back)button(t('Back','กลับ'),back,controls)
  else{

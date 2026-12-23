@@ -13,6 +13,9 @@ function table(n=4){
  const rest=R.deck.slice(7)
  const cards=n===3?R.deck:run.flatMap(card=>[card,...rest.splice(0,3)]).concat(rest)
  room.state=R.deal(cards,null,1,prices,n,true)
+ // Match the fixed deal's starter. Random public draw cards could include
+ // the card used below to detect a leaked private stock draw.
+ room.draws=[{seats:seats.map((_,i)=>i),cards:['3♥','A♦','5♣','7♠'].slice(0,n),leaders:[1]}]
  room.state.pointsPay=true
  return room
 }
