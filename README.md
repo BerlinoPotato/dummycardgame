@@ -1,4 +1,4 @@
-# Dummy 0.27.0
+# Dummy 0.28.0
 
 [iPhone and Android commercialization handover](docs/COMMERCIALIZATION.md) · Release status, proposed business model and open decisions.
 
@@ -69,7 +69,7 @@ If you expose or extend a set or run that allows Q♠ or 2♣ and another player
 
 A discard completing a triple in the pile or extending an exposed group deducts points for each opponent under each applicable rule. The gold crown marks the original Head, with a gold rank in compact sets. On new Solo and room tables the contributor scores 50 points per opponent by default for the public Head and each public Speto (2♣ or Q♠), including links. One card can earn both. If the next player uses the latest discard with a special card and the same group includes an earlier middle card, only the discarder loses points for that bonus. Carrying a card does not trigger this rule. Bonuses apply independently of deductions. Only a winning pickup of the latest card alone triggers winning-discard points. With combined deductions off, only the largest deduction applies to that discard. Each unplayed Speto deducts points for each opponent.
 
-Select a player to see points added, points deducted and net points. Expand a rule to inspect the score changes. Card values appear separately when the stock decides the winner. History separates wins, dark wins, card points and net points.
+At the end of a Solo hand, light blue bars show net gains above zero and light red bars show losses below it. Select a player's column to see points added, points deducted and net points. Choose Summary to return to the chart. Expand a rule to inspect the score changes. Card values appear separately when the stock decides the winner. History separates wins, dark wins, card points and net points.
 
 ## Development
 
