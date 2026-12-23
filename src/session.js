@@ -91,7 +91,7 @@ const Session=(R=>{
     if(g.spetoTurn===undefined)continue
     const self=g.owners[j]===g.owners[k]
     if(award.turn<g.spetoTurn||!self&&award.turn===g.spetoTurn||
-     award.from!==(self?null:R.scoring.linkPayer(g,target,award.turn,s.hands.length)))return false
+     award.from!==(self?null:R.scoring.linkPayer(g,target,award.turn,s.hands.length,s.whiteSets)))return false
    }
   }
   if(s.spetoPickups!==undefined&&(!shared||!s.spetoPickups||typeof s.spetoPickups!=='object'||

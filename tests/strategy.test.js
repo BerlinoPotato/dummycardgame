@@ -221,3 +221,21 @@ test('room robots and Suggest agree through all seven seat mixes',()=>{
   a.equal(room.receipts.length,1)
  }
 })
+
+for(const [cards,card] of [[['Q♥','Q♦','Q♣'],'Q♠'],[['2♥','2♦','2♠'],'2♣']]){
+ test('avoid unsecured '+card+' exposure without consulting hidden cards',()=>{
+  const s=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
+  Object.assign(s,{phase:'play',seat:0,head:'A♦',discard:['A♦'],stock:['6♣','5♠','9♦','8♣','4♣'],groups:[{cards:['8♥','8♦','8♣'],owners:[0,0,0],opener:0}],hands:[[...cards,'9♠','5♥','7♣'],[card,'6♥','7♥','8♠'],['3♥','4♥','K♣','10♦'],['K♦','J♦','6♦','10♠']]})
+  const play=()=>choose(R.view(s,0))
+  const move=play()
+  a.equal(move.type,'discard')
+  ;[s.hands[1][0],s.hands[2][0]]=[s.hands[2][0],s.hands[1][0]]
+  a.deepEqual(play(),move)
+  s.hands[0]=[...cards,'9♠']
+  a.equal(play().type,'meld')
+  s.hands[0].push('5♥','7♣')
+  s.hands[2][0]='A♣'
+  s.groups.push({cards:card==='Q♠'?['10♠','J♠',card]:[card,'3♣','4♣'],owners:[1,1,1],opener:1})
+  a.equal(play().type,'meld')
+ })
+}

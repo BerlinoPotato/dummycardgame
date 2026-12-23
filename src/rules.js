@@ -39,7 +39,7 @@ const Rules=(()=>{
   const hands=Array.from({length:count},()=>[]),dealt=count===3?27:28
   const table={hands,...seating}
   cards.slice(0,dealt).forEach((c,i)=>hands[offset(table,dealer,i)].push(c))
-  return {...(scoring.isShared(prices)?{houseRules:true}:{}),...(prev?.pointsPay===true?{pointsPay:true}:{}),...table,stock:cards.slice(dealt+1),discard:[cards[dealt]],groups:[],seat:dealer,dealer,first,
+  return {...(scoring.isShared(prices)?{houseRules:true,whiteSets:true}:{}),...(prev?.pointsPay===true?{pointsPay:true}:{}),...table,stock:cards.slice(dealt+1),discard:[cards[dealt]],groups:[],seat:dealer,dealer,first,
    ...(prices?{prices:{...prices},events:[],turn:0,head:cards[dealt],wasDark:false}:{}),
    phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:Array(count).fill(0),down:null,winner:null}
  }

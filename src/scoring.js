@@ -7,9 +7,10 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
  const isWinOnly=p=>Object.keys(baseRates).every(k=>p[k]===baseRates[k])
  const special=c=>c==='2♣'||c==='Q♠'
  const linkTarget=c=>c==='J♠'||/^Q[♥♦♣]$/.test(c)?'Q♠':c==='3♣'||/^2[♠♥♦]$/.test(c)?'2♣':null
- function linkPayer(g,card,turn,count){
+ function linkPayer(g,card,turn,count,whiteSets){
   const elapsed=turn-g.spetoTurn
-  return linkTarget(g.spetoLink)===card&&elapsed>=0&&elapsed<count?g.owners[g.cards.indexOf(g.spetoLink)]:null
+  const white=whiteSets&&g.cards.every(c=>c.slice(0,-1)===card.slice(0,-1))
+  return linkTarget(g.spetoLink)===card&&elapsed>=0&&(elapsed<count||white)?g.owners[g.cards.indexOf(g.spetoLink)]:null
  }
  const valid=(p)=>{
   const keys=Object.keys(isShared(p)?sharedDefaults:defaults)
@@ -40,7 +41,7 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
    const cards=a.cards||[a.card]
    function award(kind,card){
     const g=kind==='publicSpeto'&&a.type==='add'&&s.groups[a.index]
-    const payer=g?linkPayer(g,card,s.turn,s.hands.length):null
+    const payer=g?linkPayer(g,card,s.turn,s.hands.length,s.whiteSets):null
     const linked=payer!==null&&payer!==i
     s.events.push({kind,card,cards:[...cards],source:a.type,turn:s.turn,to:i,
      from:linked?payer:covered?prev.i:null,cover:linked?g.spetoLink:covered?prev.card:null})

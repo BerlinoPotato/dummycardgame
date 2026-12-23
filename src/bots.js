@@ -96,12 +96,14 @@ const choose=((R)=>{
   const live=ends.filter(c=>!result.hand.includes(c)&&!result.discard.includes(c))
   const short=v.counts.some((n,i)=>i!==v.seat&&n<=2)
   if(live.length&&short)score-=600
-  // Only extending an existing run can make us pay for the next lap.
+  // A white triple leaves the missing Speto live until the hand ends.
+  else if(!add&&target.length===3&&target.every(c=>R.rank(c)===R.rank(target[0]))&&
+   ends.some(c=>R.scoring.special(c)&&!result.hand.includes(c)))score-=400
   else if(add&&p.publicSpeto&&live.includes(R.scoring.linkTarget(m.card)))score-=400
   else if(v.remaining>=6){
    // Keep a private chain flexible while the next link is still ours.
    if(add&&ends.some(c=>result.hand.includes(c))&&!award)score-=60
-   if(live.length)score-=m.type==='take'?20:v.counts[next(v)]<=3?100:75
+   if(live.length)score-=m.type==='take'?35:v.counts[next(v)]<=3?120:95
   }
   return score
  }
