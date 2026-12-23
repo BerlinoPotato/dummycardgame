@@ -1,5 +1,5 @@
 // Phone-only controls share the table state and action handlers.
-const phone=matchMedia('(orientation:portrait) and (max-width:600px)')
+const phone=matchMedia('(((orientation:portrait) and (max-width:600px)) or ((orientation:portrait) and (max-width:780px) and (pointer:coarse)) or ((orientation:landscape) and (min-width:960px) and (max-width:1133px) and (min-height:640px) and (max-height:780px) and (pointer:coarse)))')
 const shapes={
 audio:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
 globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M2 12h20 M12 2q-9 10 0 20 9-10 0-20',
@@ -76,7 +76,7 @@ function phonePile(){
  if(stock)main.querySelector('.felt').append(stock)
  const count=pile.children.length
  pile.classList.toggle('fullPile',count>21)
- const scale=Math.min(1,innerWidth/390,innerHeight/770)
+ const scale=Math.min(innerWidth>600?1.5:1,innerWidth/390,innerHeight/770)
  const step=(pile.clientWidth-96*scale)/6
  const offset=Math.max(0,7-count)/2
  Array.from(pile.children).forEach((card,i)=>{
@@ -179,6 +179,7 @@ phone.addEventListener('change',()=>{if(!main.inert&&main.style.visibility!=='hi
 const zones=document.getElementById('zones'),cut=document.getElementById('cut')
 let splitKey,preferredShare,resizeSets
 function fitSetPanels(){
+ el('mine').setAttribute('aria-label',t('Public sets','ชุดไพ่ที่เปิด'))
  const key=Room.active?'together.setShare':'dummy.setShare'
  if(key!==splitKey){
   splitKey=key
@@ -209,8 +210,8 @@ function divideSets(p){
   if(!rail.clientWidth||!n)continue
   const blocks=pub?rail.children.length:1,space=rail.clientWidth-6-(blocks-1)*4
   const limit=Math.max(pub?1:44,Math.min(innerWidth*.12,innerHeight*.06))
-  const size=Math.max(1,Math.floor(Math.min(limit,(space-6*blocks)/(blocks+.31*(n-blocks)))))
-  const pitch=Math.min(size*.56,(space-(size+6)*blocks)/Math.max(1,n-blocks))
+  const size=pub?Math.floor(limit):Math.max(1,Math.floor(Math.min(limit,(space-6*blocks)/(blocks+.31*(n-blocks)))))
+  const pitch=pub?size*.56:Math.min(size*.56,(space-(size+6)*blocks)/Math.max(1,n-blocks))
   rail.style.setProperty('--zone',size+'px')
   rail.style.setProperty('--overlap',(pitch-size)+'px')
  }
@@ -247,4 +248,19 @@ cut.onkeydown=e=>{
  e.preventDefault()
  const value=divideSets(p)
  saveSplit(value===prior&&p>0&&p<100?divideSets(p>prior?100:0):value)
+}
+
+{
+ const rail=document.getElementById('mine')
+ rail.tabIndex=0
+
+ let mouse,pan=false
+ rail.addEventListener('pointerdown',e=>{pan=false;if(e.pointerType==='mouse')mouse=[e.clientX,rail.scrollLeft]})
+ rail.addEventListener('pointermove',e=>{
+  if(mouse&&rail.scrollWidth>rail.clientWidth&&e.buttons&&Math.abs(e.clientX-mouse[0])>4){pan=true;rail.setPointerCapture(e.pointerId);rail.scrollLeft=mouse[1]+mouse[0]-e.clientX}
+ })
+ rail.onpointerup=rail.onpointercancel=()=>mouse=null
+ rail.addEventListener('click',e=>{if(pan&&e.detail){e.stopImmediatePropagation();pan=false}},true)
+ rail.onwheel=e=>{if(rail.scrollWidth>rail.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();rail.scrollLeft+=e.deltaY}}
+ rail.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();rail.scrollLeft+=e.key==='ArrowRight'?110:-110}}
 }

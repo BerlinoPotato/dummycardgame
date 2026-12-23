@@ -24,6 +24,33 @@ async function test(){
   },locale)
  }
  await sample()
+ await p.evaluate(()=>{
+  state.groups.push({cards:['A♦','A♣','A♥']})
+  for(const g of state.groups){g.owners=[0,0,0];g.opener=0}
+  render()
+ })
+ const railWidth=()=>p.evaluate(()=>el('mine').querySelector('.card').offsetWidth)
+ assert.equal(await railWidth(),46)
+ await p.evaluate(()=>divideSets(40))
+ assert.equal(await railWidth(),46)
+ await p.locator('#mine').press('ArrowRight')
+ assert(await p.evaluate(()=>el('mine').scrollLeft>0))
+ const railRect=await p.locator('#mine').boundingBox()
+ await p.mouse.move(railRect.x+100,railRect.y+22);await p.mouse.down()
+ await p.mouse.move(railRect.x+12,railRect.y+22,{steps:6});await p.mouse.up()
+ assert(await p.evaluate(()=>el('mine').scrollLeft>150))
+ for(const [width,height] of [[744,1133],[768,1024],[1133,744],[1024,768]]){
+  await p.setViewportSize({width,height})
+  await sample()
+  await p.evaluate(()=>{state.discard=R.deck.slice(0,20);render()})
+  assert(await p.evaluate(()=>phone.matches&&el('cards').querySelector('.card').offsetWidth>=95),'mini '+width)
+  await tap('#expandPile')
+  assert.equal(await p.locator('.largeCards .card').count(),20)
+  await p.keyboard.press('Escape')
+ }
+ await p.setViewportSize({width:390,height:844})
+ await p.reload()
+ await sample()
  assert(await p.evaluate(()=>getComputedStyle(el('menu')).backgroundImage.includes('data:image/png')),'embedded logo menu')
  assert.equal(await p.locator('header h1:visible,#menu svg:visible').count(),0)
  await tap('#menu');await tap('#close')
@@ -45,6 +72,10 @@ async function test(){
   assert.deepEqual(await steady(),start)
   assert(await p.evaluate(()=>['publicArea','private'].every(id=>{
    const box=el(id).getBoundingClientRect()
+   if(id==='publicArea'&&!el(id).hidden){
+    const rail=el('mine'),r=rail.getBoundingClientRect()
+    return getComputedStyle(rail).overflowX==='auto'&&r.left>=box.left-1&&r.right<=box.right+1
+   }
    return [...el(id).querySelectorAll('.card')].every(c=>{
     const b=c.getBoundingClientRect()
     return b.left>=box.left-1&&b.right<=box.right+1
