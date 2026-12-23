@@ -135,7 +135,10 @@ const Session=(R=>{
    if(!Array.isArray(s.hands)||s.hands.length!==4||!s.hands.every(Array.isArray)||
     !Array.isArray(s.stock)||!Array.isArray(s.discard)||!Array.isArray(s.groups)||
     !Array.isArray(s.totals)||s.totals.length!==4||!s.totals.every(Number.isSafeInteger))return null
-   if(s.phase==='end'?!s.down&&s.stock.length:(s.phase==='pick'&&!s.stock.length)||s.down)return null
+   if(s.lastChance!==undefined){
+    if(s.lastChance!==true||!s.houseRules||s.stock.length||s.phase==='end'||s.down||
+     s.phase==='pick'&&!s.lastDiscard||!R.legal(R.view(s,s.seat)).length)return null
+   }else if(s.phase==='end'?!s.down&&s.stock.length:(s.phase==='pick'&&!s.stock.length)||s.down)return null
    if(s.down?!seat(s.winner)||s.seat!==s.winner:s.winner!==null)return null
    if(s.hands.some((h,i)=>i===s.winner?h.length!==0:!h.length))return null
    const all=[...s.hands.flat(),...s.stock,...s.discard,...s.groups.flatMap(g=>g.cards),...(s.down?[s.down]:[])]

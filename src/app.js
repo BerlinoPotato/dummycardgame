@@ -364,7 +364,7 @@ el('menu').onclick=()=>{
  d.classList.remove('sheet')
  d.innerHTML='<h2>Dummy · 0.25.3</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Open with a discard and at least one card from your hand. Take all newer discards too. If you draw before opening, keep your groups private unless you can finish this turn with WIN.','เกิดชุดแรกด้วยไพ่ที่เก็บจากกองกลางและไพ่ในมือเดิมอย่างน้อยหนึ่งใบ เก็บไพ่ที่ทิ้งตามมาทั้งหมดด้วย ถ้ายังไม่เกิดแล้วจั่ว ให้เก็บชุดไว้ในมือ เว้นแต่น็อคมืดได้ในตานี้ด้วย WIN')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','เกิดด้วยไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
- (state.prices?t('First out wins. Highest card score wins if the stock runs out.','ไพ่หมดก่อนชนะ ถ้ากองจั่วหมดให้ใช้คะแนนไพ่สูงสุด'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>'+
+ (state.prices?t('After the last draw and discard, only the next player can take to knock. Otherwise highest card score wins.','เมื่อจั่วหมดกองและทิ้งแล้ว คนถัดไปเก็บเพื่อน็อคได้เท่านั้น ถ้าน็อคไม่ได้ให้วัดแต้ม'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>'+
  ['2♣','Q♠'].map(c=>spetoName(c)+c).join(' ')+' = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
  (location.protocol==='file:'?'':'<a href="./index.html" download="Dummy.html">'+t('Download offline game','ดาวน์โหลดเกมออฟไลน์')+'</a>')+
  '<div class="buttons"><button id="restart">'+t('New match','เกมใหม่')+'</button><button id="close" class="primary">'+t('Resume','เล่นต่อ')+'</button></div>'
@@ -839,7 +839,7 @@ function ask(a){
   yes.id='ok'
   return
  }else if(a.type==='take'){
-  title=t('Take these cards?','เก็บไพ่เหล่านี้?')
+  title=state.lastChance?t('Last chance to knock','เก็บเพื่อน็อคเท่านั้น'):t('Take these cards?','เก็บไพ่เหล่านี้?')
   body=mini(state.discard.slice(a.index),'pickup')+'<p>'+t('Group to expose','ชุดที่จะเกิด')+'</p>'
   options=moves().filter(x=>x.type==='take'&&x.index===a.index)
   label=t('Take','เก็บ')
@@ -873,6 +873,7 @@ function ask(a){
   },list).id='stage16'
  }
  if(options){
+  if(state.lastChance)ok.hidden=true
   if(options.length>1&&!a.cards)pending=null
   else pending=options.find(x=>a.cards&&same(a.cards,x.cards))||options[0]
   ok.disabled=!pending

@@ -63,6 +63,30 @@ test('public rank enables one-lap Speto link',()=>{
   restore(added)
  }
 })
+function lastTurn(long,blocked=false){
+ const s=deal()
+ Object.assign(s,{phase:'play',seat:3,turn:4,order:[0,2,1,3],randomSeats:true,head:'J♦',
+  discard:long?['J♦','5♥']:['J♦'],stock:[],hands:[long?['4♥','8♣']:['4♥',blocked?'A♦':'5♥','8♣'],['2♦'],['3♣'],['6♥','7♠']]})
+ s.hands[2].push(...R.deck.filter(c=>![...s.hands.flat(),...s.discard].includes(c)))
+ return R.apply(s,{type:'discard',card:'6♥'})
+}
+for(const long of [false,true])test('last chance survives reload, only winning pickup, long='+long,()=>{
+ let s=lastTurn(long)
+ a.equal(s.phase,'pick');a.equal(s.seat,0)
+ restore(s)
+ const v=R.view(s,0),pick=bot(v)
+ a.deepEqual(R.legal(v).map(m=>m.type),['take'])
+ a.throws(()=>R.applyTurn(s,[pick,{type:'discard',card:'8♣'}]))
+ s=R.apply(s,pick);restore(s)
+ s=R.apply(s,bot(R.view(s,0)))
+ a.equal(s.winner,0);a.equal(s.down,'8♣')
+ a.equal(s.events.some(e=>e.kind==='fool'),!long)
+ restore(s)
+})
+test('last discard without a winning pickup ends immediately',()=>{
+ const s=lastTurn(false,true)
+ a.equal(s.phase,'end');a.equal(s.winner,null);restore(s)
+})
 function restore(state){
  const data={locale:'th'},store={setItem(k,v){this.v=v},getItem(){return this.v}}
  S.start(data,R.deck,0,state.prices,[],false);data.state=state

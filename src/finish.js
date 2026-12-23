@@ -1,6 +1,6 @@
 // Find a legal partition for each possible face-down card. The view contains
 // the player's hand and public groups only. A private arrangement is optional.
-function finishPlans(view){
+function finishPlans(view,firstOnly=false){
  if(view.phase!=='play'||!view.hand.length)return []
  const rules=typeof module==='undefined'?Rules:require('./rules')
  const {hand,groups}=view
@@ -57,6 +57,7 @@ function finishPlans(view){
  for(const card of hand){
   const steps=cover(hand.filter(c=>c!==card),opened)
   if(steps)plans.push({card,steps})
+  if(firstOnly&&steps)break
  }
  return plans
 }

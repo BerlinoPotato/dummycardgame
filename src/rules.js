@@ -54,6 +54,7 @@ const Rules=(()=>{
   const prev=s.lastDiscard
   return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
     ...(s.order?{order:s.order}:{}),
+    ...(s.lastChance?{lastChance:true}:{}),
     ...(shared?{head:s.head,prices:s.prices,revealed,canReveal}:{}),
     ...(pairExpired?{pairExpired:true}:{}),
     ...(shared&&s.spetoPickups?{spetoPickups:s.spetoPickups}:{}),
@@ -84,6 +85,20 @@ const Rules=(()=>{
   return card.at(-1)===first.at(-1)&&(rank(card)===rank(first)-1||rank(card)===rank(last)+1)
  }
  const opened=v=>v.groups.some(g=>g.owners.includes(v.seat))
+ function after(v,m){
+  const groups=v.groups.slice(),cards=m.cards||[m.card]
+  const discard=m.type==='take'?v.discard.slice(0,m.index):v.discard
+  const pool=[...v.hand,...v.discard.slice(discard.length)]
+  if(m.type==='add'){
+   const g=groups[m.index],left=rank(m.card)<rank(g.cards[0])
+   groups[m.index]={...g,cards:left?[m.card,...g.cards]:[...g.cards,m.card]}
+  }else groups.push({cards,owners:cards.map(()=>v.seat)})
+  return {...v,phase:'play',discard,groups,hand:pool.filter(c=>!cards.includes(c))}
+ }
+ function canFinish(v){
+  const plans=typeof module==='undefined'?finishPlans:require('./finish')
+  return plans(v,true).length>0
+ }
  function legal(v){return options(v,false)}
  function options(v,finishing){
   const h=v.hand,out=[]
@@ -105,6 +120,7 @@ const Rules=(()=>{
    }
    for(const card of h)out.push({type:'discard',card})
   }
+  if(v.lastChance)return out.filter(m=>['take','meld','add'].includes(m.type)&&canFinish(after(v,m)))
   return out
  }
  // Grow local copies only. Planning a link never grants permission to play it.
@@ -200,12 +216,18 @@ const Rules=(()=>{
     s.lastDiscard={i,card:a.card}
    }
    delete s.pickup
+   if(!s.down&&!s.stock.length&&s.houseRules){
+    const next=offset(s,i)
+    const candidate={...s,phase:'pick',seat:next,lastChance:true}
+    if(legal(view(candidate,next)).length)return candidate
+   }
+   delete s.lastChance
    if(s.down||!s.stock.length){
     s.phase='end';s.totals=score(s).map((n,j)=>s.totals[j]+n)
    }else{s.phase='pick';s.seat=offset(s,i)}
   }
   return s
  }
- return {deck,deal,offset,rank,leaders,groups,view,legal,fits,privateLinks,opened,apply,applyTurn,score,played,players,points,sum,scoring}
+ return {deck,deal,after,offset,rank,leaders,groups,view,legal,fits,privateLinks,opened,apply,applyTurn,score,played,players,points,sum,scoring}
 })()
 if(typeof module!=='undefined')module.exports=Rules

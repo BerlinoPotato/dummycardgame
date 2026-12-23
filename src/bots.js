@@ -78,16 +78,7 @@ const choose=((R)=>{
  }
 
  // Project a legal contribution without reconstructing any opponent hand.
- function after(v,m){
-  const groups=v.groups.slice(),cards=m.cards||[m.card]
-  const discard=m.type==='take'?v.discard.slice(0,m.index):v.discard
-  const pool=[...v.hand,...v.discard.slice(discard.length)]
-  if(m.type==='add'){
-   const g=groups[m.index],left=R.rank(m.card)<R.rank(g.cards[0])
-   groups[m.index]={...g,cards:left?[m.card,...g.cards]:[...g.cards,m.card]}
-  }else groups.push({cards,owners:cards.map(()=>v.seat)})
-  return {...v,phase:'play',discard,groups,hand:pool.filter(c=>!cards.includes(c))}
- }
+ const after=R.after
 
  function contribution(v,m,result){
   const cards=m.cards||[m.card],p=v.prices
