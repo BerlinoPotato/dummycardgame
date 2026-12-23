@@ -75,6 +75,7 @@ for(const long of [false,true])test('last chance survives reload, only winning p
  a.equal(s.phase,'pick');a.equal(s.seat,0)
  restore(s)
  const v=R.view(s,0),pick=bot(v)
+ a.equal(v.houseRules,true)
  a.deepEqual(R.legal(v).map(m=>m.type),['take'])
  a.throws(()=>R.applyTurn(s,[pick,{type:'discard',card:'8♣'}]))
  s=R.apply(s,pick);restore(s)

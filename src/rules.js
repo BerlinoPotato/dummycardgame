@@ -55,6 +55,7 @@ const Rules=(()=>{
   return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
     ...(s.order?{order:s.order}:{}),
     ...(s.lastChance?{lastChance:true}:{}),
+    ...(s.houseRules?{houseRules:true}:{}),
     ...(shared?{head:s.head,prices:s.prices,revealed,canReveal}:{}),
     ...(pairExpired?{pairExpired:true}:{}),
     ...(shared&&s.spetoPickups?{spetoPickups:s.spetoPickups}:{}),

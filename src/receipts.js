@@ -182,7 +182,7 @@ function paymentText(e,payers,names,targets=[e.to]){
  const covered=award&&e.factor>1
  const linked=covered&&e.kind==='publicSpeto'&&e.source==='add'&&e.card&&R.scoring.linkTarget(e.cover)===e.card
  const win=['win','dark','both','suit','darkSuit'].includes(e.kind)
- const card=linked?null:covered?e.cover:award?e.card:win||e.kind==='reveal'?null:e.cards?.[0]
+ const card=linked?null:covered?e.cover:award?e.card:win||e.kind==='unopened'||e.kind==='reveal'?null:e.cards?.[0]
  const special=e.kind==='publicSpeto'?e.card:e.kind==='hold'?card:null
  const extra=R.scoring.special(special)?(spetoName(special)+(e.cards&&card===special?'':special)).trim():''
  const title=covered?label[e.kind==='publicHead'?'assist':'speto']:

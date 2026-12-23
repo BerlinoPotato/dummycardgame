@@ -161,7 +161,7 @@ function phoneControls(){
   b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}
  }
  compactButton('menu','menu')
- el('status').classList.toggle('quiet',!notice&&!choice)
+ el('status').classList.toggle('quiet',!notice&&!choice&&!state.lastChance)
  compactButton('who','cards',state.hands[0].length)
  for(let i=1;i<state.hands.length;i++){
   const seat=el('seat'+(i-1))

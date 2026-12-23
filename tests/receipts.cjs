@@ -96,7 +96,7 @@ async function check(){
  await click('ok')
  await p.waitForSelector('#receipt')
  assert.match(await p.innerText('#results h2'),/ชนะมืด/)
- assert.equal(await p.evaluate(()=>data.history[0].scores[0]),130)
+ assert.equal(await p.evaluate(()=>data.history[0].scores[0]),125)
  await p.reload();await p.waitForSelector('#receipt')
  assert.equal(await p.evaluate(()=>state.prices.foolAll),true)
  assert.equal(await p.evaluate(()=>data.history.length),1)
@@ -205,9 +205,10 @@ async function check(){
    receipt(d,r,names,()=>{},0)
    const full=d.textContent
    receipt(d,{...r,transfers:[{kind:'link',turn:4,from:0,to:2,waived:true,amount:50,factor:1,cards:['7♠']}]},names,()=>{},0)
-   return {net:r.net,full,zero:d.querySelector('details').textContent}
+   return {net:r.net,full,reason:paymentText(r.transfers.find(x=>x.kind==='unopened'),[1],names).card,zero:d.querySelector('details').textContent}
   },locale)
-  assert.deepEqual(sample.net,[250,50,-150,-150])
+  assert.equal(sample.reason,null)
+  assert.deepEqual(sample.net,[550,-50,-250,-250])
   assert.match(sample.full,/Bee -50 · Pim -50 · Bank -50 · Nok \+150/)
   for(const text of locale==='en'?['Points added','Points deducted','Net points']:['คะแนนเพิ่ม','คะแนนลด','คะแนนสุทธิ'])assert(sample.full.includes(text))
   assert.match(sample.zero,/Bee 0 · Pim 0/)

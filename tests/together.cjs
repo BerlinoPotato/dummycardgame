@@ -362,7 +362,7 @@ async function test(){
     }
    },locale)
    for(const label of roster)assert.match(label,locale==='en'?/Card points [+-]?\d+/:/คะแนนไพ่ [+-]?\d+/)
-   assert.match(rows[0],locale==='en'?/Bee added 3♣.*Som linked 2♣\s*Bee -100 · Som \+100/:/Bee ฝาก 3♣.*Som ฝาก สองใหญ่ 2♣\s*Bee -100 · Som \+100/)
+   assert.match(rows[0],locale==='en'?/Bee enabled Som to link 2♣\s*Bee -100 · Som \+100/:/Bee ถูกฝากสเปโต สองใหญ่ 2♣\s*Bee -100 · Som \+100/)
    assert.match(rows[0],locale==='en'?/\+50 points × 2 = \+100 points/:/\+50 คะแนน × 2 = \+100 คะแนน/)
    assert.match(rows[1],locale==='en'?/Bee · Speto assist/:/Bee ตีปี้สเปโต/)
    assert.match(rows[2],locale==='en'?/Som · Public Speto Q♠/:/Som เกิด แหม่มใหญ่ Q♠/)

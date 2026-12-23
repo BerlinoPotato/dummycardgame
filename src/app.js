@@ -127,7 +127,7 @@ function render(){
  el('seats').innerHTML=s.hands.slice(1).map((_,j)=>j+1).map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
  el('pile').textContent=t('Stock · Discards from oldest to newest','กองจั่ว · ไพ่ทิ้งจากเก่าไปใหม่')
  main.querySelector('.felt>.back')?.remove()
- el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+s.discard.map(c=>face(c,live&&draw)).join('')
+ el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw&&s.stock.length?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+s.discard.map(c=>face(c,live&&draw)).join('')
  el('hand').innerHTML=s.hands[0].map(c=>face(c,!end)).join('')||(s.down?'<div class="card">'+printCard('back')+'</div>':'')
  el('who').classList.toggle('active',live);el('who').textContent=name(0)+' · '+s.hands[0].length
  el('score').textContent=''
@@ -141,7 +141,8 @@ function render(){
  })
  const labels={draw:t('Draw','จั่ว'),take:t('Take','เก็บ'),discard:t('Discard','ทิ้ง'),add:t('Lay off','ฝาก'),meld:t('Meld','เกิด'),knock:'WIN'}
  let line=notice||(!live?name(s.seat)+t(' is playing',' กำลังเล่น'):draw?t('Draw or choose a discard.','จั่วหรือเก็บไพ่'):t('Play a group or discard one card.','เกิดหรือทิ้งไพ่หนึ่งใบ'))
- if(live&&pick>=0)line=(choice?t('Take ','เก็บ '):t('Choose a group · ','เลือกชุด · '))+s.discard.slice(pick).join(' ')
+ if(live&&s.lastChance)line=t('Last chance to knock','เก็บเพื่อน็อคเท่านั้น')
+ else if(live&&pick>=0)line=(choice?t('Take ','เก็บ '):t('Choose a group · ','เลือกชุด · '))+s.discard.slice(pick).join(' ')
  else if(live&&a?.type==='knock')line=t('Discard face down to WIN.','คว่ำไพ่ใบสุดท้ายเพื่อ WIN')
  else if(live&&!draw&&!R.opened(R.view(s,0)))line=t('Keep sets private until you take a discard or win.','เก็บชุดไว้จนกว่าจะเก็บไพ่จากกองทิ้งหรือน็อค')
  else if(live&&selected.length>1&&!a)line=t('Select equal ranks or a suited run. Keep a discard.','เลือกตองหรือเรียงดอกเดียวกัน และเหลือไพ่ทิ้ง')
@@ -362,7 +363,7 @@ el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
- d.innerHTML='<h2>Dummy · 0.25.3</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Open with a discard and at least one card from your hand. Take all newer discards too. If you draw before opening, keep your groups private unless you can finish this turn with WIN.','เกิดชุดแรกด้วยไพ่ที่เก็บจากกองกลางและไพ่ในมือเดิมอย่างน้อยหนึ่งใบ เก็บไพ่ที่ทิ้งตามมาทั้งหมดด้วย ถ้ายังไม่เกิดแล้วจั่ว ให้เก็บชุดไว้ในมือ เว้นแต่น็อคมืดได้ในตานี้ด้วย WIN')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.26.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Open with a discard and at least one card from your hand. Take all newer discards too. If you draw before opening, keep your groups private unless you can finish this turn with WIN.','เกิดชุดแรกด้วยไพ่ที่เก็บจากกองกลางและไพ่ในมือเดิมอย่างน้อยหนึ่งใบ เก็บไพ่ที่ทิ้งตามมาทั้งหมดด้วย ถ้ายังไม่เกิดแล้วจั่ว ให้เก็บชุดไว้ในมือ เว้นแต่น็อคมืดได้ในตานี้ด้วย WIN')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','เกิดด้วยไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  (state.prices?t('After the last draw and discard, only the next player can take to knock. Otherwise highest card score wins.','เมื่อจั่วหมดกองและทิ้งแล้ว คนถัดไปเก็บเพื่อน็อคได้เท่านั้น ถ้าน็อคไม่ได้ให้วัดแต้ม'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>'+
  ['2♣','Q♠'].map(c=>spetoName(c)+c).join(' ')+' = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
@@ -486,14 +487,22 @@ let sound=data.sound!==false,ctx,voices=soundChoices(data.voices)
 function unlock(){
  if(!sound)return
  try{
+  if(ctx?.state==='closed')ctx=null
   ctx??=new (window.AudioContext||window.webkitAudioContext)()
   if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{})
  }catch{}
 }
+// Returning from the background may need a fresh gesture before audio can run.
+function resumeSound(){
+ if(!document.hidden&&ctx&&ctx.state!=='closed')unlock()
+}
+document.addEventListener('visibilitychange',resumeSound)
+window.addEventListener('pageshow',resumeSound)
+document.addEventListener('pointerup',unlock,{capture:true})
 document.addEventListener('pointerdown',unlock,{capture:true})
 document.addEventListener('keydown',unlock,{capture:true})
 function cue(type,count){
- if(!sound||!ctx)return
+ if(!sound||ctx?.state!=='running')return
  try{playSound(type,count)}catch{} // Audio support is optional.
 }
 function flyCard(c,from,to){
@@ -579,7 +588,7 @@ function decorate(){
   b.setAttribute('aria-label',headLabel(b.dataset.card)+t(' fits a group',' ฝากได้'))
   b.insertAdjacentHTML('beforeend','<span class="tag">↗</span>')
  }
- if(human()&&selected.length===1&&state.phase==='pick')el('status').textContent=t('Draw or take before adding a card.','จั่วหรือเก็บก่อนฝาก')
+ if(human()&&!state.lastChance&&selected.length===1&&state.phase==='pick')el('status').textContent=t('Draw or take before adding a card.','จั่วหรือเก็บก่อนฝาก')
  if(choice?.type==='take'){
   const keep=state.discard.slice(pick+1).filter(c=>!choice.cards.includes(c))
   el('status').textContent=t('Expose ','เกิด ')+choice.cards.join(' ')+(keep.length?t(' · Keep ',' · เก็บ ')+keep.join(' '):'')

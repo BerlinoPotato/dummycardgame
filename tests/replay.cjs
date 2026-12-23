@@ -41,6 +41,8 @@ async function solo(p){
  const amplitude=type=>p.evaluate(async type=>{
   const original=ctx
   ctx=new OfflineAudioContext(1,24000,48000)
+  // Offline rendering starts suspended. Model active playback while measuring real samples.
+  Object.defineProperty(ctx,'state',{value:'running'})
   cue(type,3)
   const buffer=await ctx.startRendering()
   ctx=original
