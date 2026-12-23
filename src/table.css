@@ -1315,3 +1315,44 @@ body #table16 header #menu{
  #table16 .felt #cards:has(.card:nth-child(15)){--face:100px;grid-auto-rows:41px}
  #table16 .felt #cards:has(.card:nth-child(22)){--face:90px;grid-auto-rows:39px}
 }
+
+#results:has(#receipt) #receipt .balance{display:grid;grid-template-columns:1fr 1fr;padding:12px;gap:10px;font-size:16px;text-align:center}
+#results:has(>#receipt[tabindex]) #receipt .balance b:last-child{grid-area:1/1/2/3;font-size:29px;line-height:1.15;text-align:center;padding-bottom:10px;border-bottom:1px solid #c4d7ca}
+#results .balance small{font-weight:500;font-size:14px;line-height:1.5}
+#results:has(#receipt) #receipt .balance b:last-child small{font-weight:600;font-size:16px}
+#endReview{position:fixed;top:35%;transform:translate(-50%,-50%);left:50%;z-index:36;background:#f9fcf6;color:#163b30;border-radius:22px;padding:10px 14px 14px;width:min(94vw,430px);max-height:65dvh;overflow:auto;box-shadow:0 9px 34px #041f1890;text-align:center;line-height:1.35}
+#endReview .endhead,#endReview .endbuttons,#endReview .exposed,#endReview .endhead{flex-direction:row-reverse}
+#endReview h2{margin:-41px auto 0;max-width:52%;font-size:25px;color:#124632;overflow-wrap:anywhere}
+#endReview p{margin:8px auto 14px;font-size:16px;color:#36554a}
+#endReview .exposed{justify-content:safe space-evenly;align-items:flex-end;background:radial-gradient(ellipse at top,#347658,#174435);padding:17px 5px 10px;border-radius:14px;color:#daeee1;font-size:clamp(11px,3.4vw,15px);overflow:auto}
+#endReview .shown{display:flex;align-items:end;justify-content:center;margin-bottom:10px}
+#endReview .shown img{transform:rotate(0deg);display:block;width:min(14.8vw,68px);height:auto;border-radius:5px;box-shadow:-1px 2px 5px #021c1659}
+#endReview .shown img+img{margin-left:max(-7.8vw,-36px)}
+#endReview .shown img:first-child:not(:only-child){transform:rotate(-3deg) translateY(3px)}
+#endReview .shown img:last-child:not(:only-child){transform:rotate(3deg) translateY(3px)}
+#endReview .early img+img{margin-left:max(-6.4vw,-30px)}
+#endReview .early img{width:min(13vw,60px)}
+#endReview .closing{color:#ffe198;font-weight:700}
+#endReview .closing img{filter:sepia(1) saturate(2.5);width:min(15.6vw,72px)}
+#endReview button{background:#e3eee5;color:#174233;box-shadow:none;min-height:44px;font-size:16px;padding:5px 9px}
+#endReview .endbuttons button{flex:1}
+#endReview button.primary{background:#246046;color:white}
+#endReview .endhead button{display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;font-size:14px}
+#endReview.minimized{top:45%;padding:1px;width:auto;border-radius:25px}
+#endReview.minimized #inspect{padding:6px 18px;font-size:16px}
+#endReview.minimized #winningPlay,#endReview.minimized .spk{display:none}
+#endReview:not(.minimized) #inspect svg{transform:rotate(180deg)}
+#endReview button:focus-visible{outline:1px solid currentColor}
+@media(forced-colors:active){#endReview,.spk{border:1px solid CanvasText}}
+#endReview .exposed{align-items:center}
+#endReview .last,#endReview .early{padding-bottom:1.35em}
+#endReview .endbuttons{margin-top:14px}
+#endReview p{font-size:18px;font-weight:600}
+#endReview .exposed:not(:has(.last+.last)) .shown img{width:19vw;max-width:80px}
+#endReview .exposed:not(:has(.last+.last)) .shown img+img{margin-left:-9vw}
+
+#endReview .exposed>div{flex:none}
+#endReview .endhead{min-height:44px;position:relative}
+#endReview.minimized #inspect{overflow-wrap:anywhere}
+#endReview .shown img+img{margin-left:max(-7.8vw,-36px)}
+#endReview .exposed:not(:has(.last+.last)) .shown img+img{margin-left:max(-9vw,-39px)}

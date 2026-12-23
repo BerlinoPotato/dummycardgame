@@ -94,10 +94,16 @@ async function check(){
  assert.equal(await p.evaluate(()=>data.history.length),0)
  await click('win16')
  await click('ok')
+ await p.waitForSelector('#winningPlay')
+ assert.match(await p.innerText('#winningPlay'),/น็อคมืด/)
+ assert.equal(await p.locator('#winningPlay .closing img').count(),1)
+ assert(!await p.isVisible('#results'))
+ await click('inspect');assert(!await p.isVisible('#winningPlay'))
+ await click('inspect');await click('toChart')
  await p.waitForSelector('#receipt')
  assert.match(await p.innerText('#results h2'),/ชนะมืด/)
  assert.equal(await p.evaluate(()=>data.history[0].scores[0]),125)
- await p.reload();await p.waitForSelector('#receipt')
+ await p.reload();await click('toChart');await p.waitForSelector('#receipt')
  assert.equal(await p.evaluate(()=>state.prices.foolAll),true)
  assert.equal(await p.evaluate(()=>data.history.length),1)
  const bars=p.locator('#netChart button')
@@ -130,12 +136,12 @@ async function check(){
   const awards=p.locator('#receipt summary').filter({hasText:label})
   if(label==='เกิด สองใหญ่')assert.match(await awards.textContent(),/เกิด สองใหญ่.*2♣/)
   assert.deepEqual(await awards.locator('b').allTextContents(),['+150 คะแนน'])
-  assert.match(await awards.locator('small').innerText(),/Pim -50 · Nok -50 · Bank -50 · คุณ \+150/)
+  assert.match(await awards.locator('small').innerText(),/รับจาก ทุกคน/)
  }
  await p.locator('#receipt .people button').nth(1).tap()
  assert.match(await p.innerText('#receipt .balance'),/คะแนนสุทธิ\s*-/)
  assert.equal(await p.locator('.balance b:last-child').evaluate(e=>getComputedStyle(e).color),'rgb(175, 35, 42)')
- assert.match(await p.innerText('#receipt'),/Pim -50 · Nok -50 · Bank -50 · คุณ \+150/)
+ assert.match(await p.innerText('#receipt'),/จ่ายให้ คุณ/)
  assert.equal(await p.locator('#seeTable').count(),1)
  await p.tap('#receiptDetails')
  const finished=await p.evaluate(()=>{
@@ -228,9 +234,9 @@ async function check(){
   },locale)
   assert.equal(sample.reason,null)
   assert.deepEqual(sample.net,[550,-50,-250,-250])
-  assert.match(sample.full,/Bee -50 · Pim -50 · Bank -50 · Nok \+150/)
+  assert.match(sample.full,/Paid to Nok|จ่ายให้ Nok/)
   for(const text of locale==='en'?['Points added','Points deducted','Net points']:['คะแนนเพิ่ม','คะแนนลด','คะแนนสุทธิ'])assert(sample.full.includes(text))
-  assert.match(sample.zero,/Bee 0 · Pim 0/)
+  assert.match(sample.zero,/Paid to Pim|จ่ายให้ Pim/)
   assert.match(sample.zero,locale==='en'?/No change/:/คะแนนไม่เปลี่ยน/)
   const summary=await p.evaluate(lang=>{
    data.locale=lang
@@ -248,7 +254,7 @@ async function check(){
    if(!d.querySelector('h3 ~ details ~ h3'))throw Error('missing points after payments')
    return [...d.querySelectorAll('summary')].find(x=>x.querySelector('small')).textContent
   },locale)
-  assert.match(summary,locale==='en'?/Bee enabled Nok to link Q♠.*Bee -150 · Nok \+150.*-150 points/:/Bee ถูกฝากสเปโต แหม่มใหญ่ Q♠.*Bee -150 · Nok \+150.*-150 คะแนน/)
+  assert.match(summary,locale==='en'?/Bee enabled Nok to link Q♠.*Nok.*-150 points/:/Bee ถูกฝากสเปโต แหม่มใหญ่ Q♠.*Nok.*-150 คะแนน/)
   await p.evaluate(lang=>{data.locale=lang;tableResults()},locale)
   await bars.first().tap()
   if(locale==='en'){
@@ -270,7 +276,7 @@ async function check(){
     const size=q=>parseFloat(getComputedStyle(el('receipt').querySelector(q)).fontSize)
     const card=el('receipt').querySelector('.receiptCard')
     return card.offsetWidth===(innerWidth>=900?35:30)&&card.offsetHeight*5===card.offsetWidth*7&&
-     size('summary')>=19&&size('details p')>=19&&size('summary b')>=21&&size('.balance b')>=21&&
+     size('summary')>=19&&size('details p')>=19&&size('summary b')>=21&&size('.balance b:last-child')>size('.balance b')&&
      [...el('receipt').querySelectorAll('details')].every(x=>x.open)
    }),'expanded details and type sizes')
    for(const end of [true,false]){
@@ -341,6 +347,7 @@ async function check(){
   return state
  })
  assert.equal(last.stock.length,0)
+ assert(await p.isVisible('#winningPlay'));await click('toChart')
  await click('seeTable')
  assert.equal(await p.locator('#hand button,#shelf button,#cards [data-card]').count(),0)
  await click('expandPile')
@@ -348,6 +355,36 @@ async function check(){
  await click('zoom .closeSets')
  await click('seeResult')
  assert.deepEqual(await p.evaluate(()=>state),last)
+ for(const dark of [false,true]){
+  await p.evaluate(dark=>{
+   el('results').close()
+   data.locale='th'
+   const win=state.winner=2
+   state.down='Q♠';state.wasDark=dark
+   state.groups=['3♥ 3♦ 3♠','10♥ J♥ Q♥ K♥','9♠ 10♠ J♠'].map((s,i)=>{
+    const cards=s.split(' '),opener=i===2?0:win
+    return {cards,owners:cards.map(()=>opener),opener}
+   })
+   state.events=[]
+   data.history=[R.scoring.receipt(state)]
+   data.latestReplay={round:state.round,steps:[
+    {seat:win,moves:[{type:'meld',cards:state.groups[0].cards}]},
+    ...dark?[]:[{seat:win,moves:[{type:'discard',card:'5♦'}]}],
+    {seat:win,moves:[{type:'meld',cards:state.groups[1].cards},{type:'knock'}]}]}
+   render()
+  },dark)
+  assert.equal(await p.locator('#winningPlay img').count(),dark?8:5)
+  assert.match(await p.innerText('#winningPlay'),/คว่ำแหม่มใหญ่ Q♠ และเป็นดัมมี่ด้วย/)
+  await click('toChart')
+ }
+ await p.evaluate(()=>{
+  el('results').close();state.winner=null;state.down=null
+  data.history=[{...data.history[0],winners:[1,2],scores:[0,185,185,0]}]
+  render()
+ })
+ assert.match(await p.innerText('#winningPlay'),/185/)
+ assert.equal(await p.locator('#winningPlay img').count(),0)
+ await click('goNext');await p.waitForFunction(()=>state.round===2)
  assert.deepEqual(errors,[])
  console.log('PASS setup, locked rates, cancel, dark receipt, reload, archive and mobile layout')
  }finally{await browser.close()}

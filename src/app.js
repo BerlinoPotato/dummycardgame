@@ -114,6 +114,8 @@ function returnToSummary(){
  if(previous.body!==undefined)d.querySelector('#receipt').scrollTop=previous.body
 }
 function render(){
+ const collapsed=el('endReview')?.classList.contains('minimized')
+ el('endReview')?.remove()
  cancelDrag()
  normalizeFans()
  el('groupHand')?.remove();el('splitAll')?.remove()
@@ -197,7 +199,7 @@ function render(){
  offerFinish()
  if(phone.matches)sizeHand()
  if(Room.active)Room.controls()
- else if(end&&!finalView&&!el('results').open)results()
+ else if(end&&!finalView&&!el('results').open){results();if(collapsed)el('inspect')?.click()}
  handControls()
  el('action').classList.toggle('throw',live&&!el('action').disabled&&el('action').textContent===labels.discard)
  // Update sibling button widths even on WebKit when the group control is added.
@@ -343,7 +345,7 @@ function begin(previous){
 }
 function results(review){
  botLine=null;el('turn').hidden=true
- if(state.prices)return tableResults()
+ if(state.prices)return winningTable()
  const d=el('results'),final=state.round===4
  d.innerHTML='<h2></h2>'+standings()+
  '<div class="buttons"><button id="next" class="primary">'+(final?t('New match','เกมใหม่'):t('Next hand','ตาถัดไป'))+'</button></div>'

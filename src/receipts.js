@@ -234,9 +234,11 @@ function receiptBreakdown(r,names,seat,out){
   return row(l.kind==='played'?receiptCards(l.cards):label[l.kind],l.points,why)
  }).join('')
  const payments=paymentGroups(r.transfers,seat).map(({event:e,payers,targets})=>{
-  const {cause,card,direction}=paymentText(e,payers,names,targets)
+  const {cause,card}=paymentText(e,payers,names,targets)
   const paid=payers.includes(seat),count=paid?targets.length:payers.length
   const n=e.waived?0:e.amount*count*(paid?-1:1)
+  const others=paid?targets:payers
+  const direction=(paid?t('Paid to ','จ่ายให้ '):t('From ','รับจาก '))+(others.length===names.length-1?t('everyone','ทุกคน'):others.map(i=>names[i]).join(', '))
   const title='<strong>'+cause+(card?' '+receiptCard(card):'')+'</strong><small>'+direction+'</small>'
   const factor=e.factor*count
   const why=(e.turn!==undefined?t('Turn ','รอบ ')+e.turn+' · ':'')+receiptCards(e.cards)+
@@ -291,4 +293,62 @@ function tableResults(){
  d.className='sheet';d.oncancel=e=>e.preventDefault()
  receipt(d,data.history[state.round-1]||R.scoring.receipt(state),tableSeats.map(name))
  if(!d.open)d.showModal()
+}
+
+// Only the last uninterrupted turn is public here. Old saves can lack a replay.
+function lastPlays(s,film){
+ const plays=[]
+ if(!s.down)return plays
+ if(s.wasDark)return s.groups.flatMap(g=>{
+  const cards=g.cards.filter((_,i)=>g.owners[i]===s.winner)
+  return cards.length?[cards]:[]
+ })
+ if(film?.round!==s.round||!Array.isArray(film.steps))return plays
+ for(let i=film.steps.length-1;i>=0;i--){
+  const step=film.steps[i]
+  if(step?.seat!==s.winner||!Array.isArray(step.moves))break
+  for(const m of [...step.moves].reverse()){
+   if(m.type==='draw'||m.type==='discard')return plays
+   if(m.type==='add')plays.unshift([m.card])
+   if(m.type==='take'||m.type==='meld')plays.unshift(m.cards)
+   if(m.type==='take')return plays
+  }
+ }
+ return plays
+}
+function winningTable(){
+ const r=data.history[state.round-1]||R.scoring.receipt(state)
+ const won=r.winners.map(i=>name(i)).join(' & ')
+ const a=document.createElement('section')
+ a.id='endReview'
+ const down=state.down
+ const dummy=down&&state.groups.some(g=>R.fits(g.cards,down))
+ const special=down&&R.scoring.special(down)
+ const closing=dummy&&!special?t('Closed with a Dummy ','คว่ำมี้ '):t('Closed with ',special?'คว่ำ':'คว่ำด้วย ')
+ const reason=down?[
+  r.dark?t('Dark knock','น็อคมืด'):'',
+  !r.dark||special||dummy?closing+spetoName(down)+down+(dummy&&special?t(' and made a Dummy',' และเป็นดัมมี่ด้วย'):''):''
+ ].filter(Boolean).join(' · '):r.scores[r.winners[0]]+t(' card points',' แต้ม')
+ const faceUp=c=>R.deck.includes(c)?printCard(c).replace('alt=""','alt="'+c+'"'):''
+ const plays=lastPlays(state,data.latestReplay)
+ const shown=plays.filter(Array.isArray).map(cards=>'<div class="last"><div class="shown">'+cards.map(faceUp).join('')+'</div></div>').join('')
+ const cards=down?'<div class="exposed">'+shown+'<div class="closing"><div class="shown">'+faceUp(down)+'</div>'+t('Closing','ไพ่คว่ำ')+'</div></div>':''
+ a.innerHTML='<div class="endhead"></div><div id="winningPlay"><h2></h2><p></p>'+cards+'<div class="endbuttons"></div></div>'
+ a.querySelector('h2').textContent=won+(r.winners.length>1?t(' tie',' เสมอ'):t(' wins','ชนะ'))
+ a.querySelector('p').textContent=reason
+ document.body.append(a)
+ const toggle=button('',()=>{a.classList.toggle('minimized');sync()},a.firstChild)
+ toggle.id='inspect'
+ toggle.setAttribute('aria-controls','winningPlay')
+ function sync(){
+  const hide=a.classList.contains('minimized')
+  toggle.setAttribute('aria-expanded',String(!hide))
+  toggle.textContent=hide?won+t(' · Winning hand',' · ดูไพ่ชนะ'):t('Collapse','ย่อ')
+  toggle.insertAdjacentHTML('beforeend','<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7l6 6 6-6"/></svg>')
+ }
+ sync()
+
+ const actions=a.querySelector('.endbuttons')
+ button(t('Summary','สรุปผล'),()=>{a.remove();tableResults()},actions,'primary').id='toChart'
+ button(t('Next hand','ตาถัดไป'),()=>{a.remove();begin(state)},actions).id='goNext'
 }
