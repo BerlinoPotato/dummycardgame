@@ -1,5 +1,7 @@
 # Dummy 0.26.0
 
+[iPhone and Android commercialization handover](docs/COMMERCIALIZATION.md) · Release status, proposed business model and open decisions.
+
 Open each hand by taking a discard into a group with at least one card already in your hand. You also take every newer discard. Once opened, you may meld and add to public groups, even on that same turn. Grouping privately or showing both Spetos leaves you unopened.
 
 If you draw from the stock before opening, you can only expose your first group as part of a complete dark win (น็อคมืด). Choose **WIN** to review all plays and the last face-down card. Cancel to keep the drawn card. A winning pickup also offers **WIN** before you take the cards. Cancelling that review leaves the pile intact. Taking separately still allows a dark win if you started the turn unopened.
