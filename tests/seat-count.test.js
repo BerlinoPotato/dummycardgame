@@ -78,7 +78,7 @@ for(const [n,order] of [[3,[0,2,1]],[4,[0,3,2,1]]]){
   a.equal(next.dealer,1)
   a.notDeepEqual(next.order,order)
  })
- test(n+' seats use the shuffled predecessor for pickup, cover and winning discard',()=>{
+ test(n+' seats use the shuffled predecessor for pickup and winning discard without support',()=>{
   let s=R.deal(R.deck,null,1,R.scoring.sharedDefaults,n,true)
   s.order=order;s.phase='play';s.turn=1
   s.hands=[['3♣','4♣','A♣'],['2♣','5♥'],['Q♠'],['9♥']].slice(0,n)
@@ -88,7 +88,7 @@ for(const [n,order] of [[3,[0,2,1]],[4,[0,3,2,1]]]){
   a.equal(s.winningPickup.i,1)
   const r=R.scoring.receipt(s)
   a.deepEqual(r.order,order)
-  a.deepEqual(r.transfers.filter(e=>e.kind==='publicSpeto').map(e=>[e.from,e.to,e.amount]),[[1,0,50*(n-1)]])
+  a.deepEqual(r.transfers.filter(e=>e.kind==='publicSpeto').map(e=>[e.from,e.to,e.amount]),Array.from({length:n-1},(_,i)=>[i+1,0,50]))
   a.ok(r.transfers.some(e=>e.kind==='fool'&&e.from===1&&e.to===0))
  })
 }
@@ -125,7 +125,7 @@ test('reveal, link and covered pickup validate against the order of the hand tha
  const s=data.state
  s.order=[0,3,2,1]
  s.groups=[{cards:['8♠','9♠','10♠'],owners:[3,3,3],opener:3}]
- s.hands=[['9♣','A♦'],['3♥'],['3♣','4♣','A♣'],['Q♠','2♣','J♠','6♦']]
+ s.hands=[['3♣','A♦'],['3♥'],['4♣','A♣'],['Q♠','2♣','J♠','6♦']]
  s.stock=R.deck.filter(c=>![s.head,...s.hands.flat(),...s.groups[0].cards].includes(c))
  function step(action){
   data.state=R.apply(data.state,action)
@@ -133,12 +133,12 @@ test('reveal, link and covered pickup validate against the order of the hand tha
   a.deepEqual(S.restore(store),data)
  }
  step({type:'draw'})
- step({type:'discard',card:'9♣'})
+ step({type:'discard',card:'3♣'})
  step({type:'reveal'})
  step({type:'draw'})
  step({type:'add',card:'J♠',index:0})
  step({type:'discard',card:'2♣'})
- step({type:'take',index:2,cards:['2♣','3♣','4♣']})
+ step({type:'take',index:1,cards:['2♣','3♣','4♣']})
  step({type:'knock'})
  a.equal(data.history[0].transfers.find(e=>e.kind==='publicSpeto').from,3)
  S.start(data,R.deck,1,R.scoring.sharedDefaults,names,false)

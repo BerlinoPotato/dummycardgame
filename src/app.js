@@ -798,7 +798,7 @@ function reviewTurn(action,plan=[],paths=null,complete=false){
  if(!list.children.length)list.textContent=t('No optional plays','ไม่มีชุดให้เลือกเพิ่ม')
  if(knock&&after.prices){
   // Only preview public win factors. Hidden deductions stay private.
-  const transfers=R.scoring.receipt(after).transfers.filter(x=>['win','dark','both','suit','darkSuit'].includes(x.kind))
+  const transfers=R.scoring.receipt(after).transfers.filter(x=>['win','unopened','dark','both','suit','darkSuit'].includes(x.kind))
   const labels=ruleLabels()
   list.insertAdjacentHTML('beforeend','<h3>'+t('Win points before deductions','คะแนนชนะก่อนหัก')+'</h3>'+
    transfers.map(x=>'<p class="priceRow"><span>'+labels[x.kind]+' · '+after.prices.win+' × '+x.factor+'</span><b>'+

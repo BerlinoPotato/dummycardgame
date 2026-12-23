@@ -37,7 +37,7 @@ function soundLabel(type){
   select:t('Select','เลือก'),lift:t('Lift','ยก'),insert:t('Insert','แทรก'),keep:t('Keep','เก็บไว้'),group:t('Group','จัดกลุ่ม'),split:t('Split','แยก'),
   deal:t('Deal','แจก'),draw:t('Draw','จั่ว'),take:t('Take','เก็บ'),meld:t('Meld','เกิด'),add:t('Lay off','ฝาก'),discard:t('Discard','ทิ้ง'),
   reveal:t('Show pair','โชว์คู่'),knock:t('Knock','น็อค'),turn:t('Turn','ถึงตา'),penalty:t('Deduction','หักคะแนน'),
-  victory:t('Win','ชนะ'),oops:t('Winning discard','ทิ้งโง่'),open:t('Open','เปิด'),zoom:t('Zoom','ขยาย'),scroll:t('Scroll','เลื่อน'),rename:t('Rename','เปลี่ยนชื่อ')
+  victory:t('Win','ชนะ'),oops:t('Winning discard','ตีโง่'),open:t('Open','เปิด'),zoom:t('Zoom','ขยาย'),scroll:t('Scroll','เลื่อน'),rename:t('Rename','เปลี่ยนชื่อ')
  }
  return labels[type]
 }
@@ -151,7 +151,7 @@ function showResults(d,final,review){
  d.classList.add('pod12')
  d.querySelector('h2').innerHTML=heading+'<small>'+text+'</small>'
  const table=d.querySelector('table');table.hidden=true
- table.insertAdjacentHTML('beforebegin',(blunder&&state.down?'<p class="oops">ทิ้งโง่ · '+name(blunder.i)+' '+blunder.card+' → '+name(state.winner)+'</p>':'')+'<div id="steps12"><ol>'+order.slice(0,3).map(item).join('')+'</ol><ul>'+item(order[3])+'</ul></div>')
+ table.insertAdjacentHTML('beforebegin',(blunder&&state.down?'<p class="oops">ตีโง่ · '+name(blunder.i)+' '+blunder.card+' → '+name(state.winner)+'</p>':'')+'<div id="steps12"><ol>'+order.slice(0,3).map(item).join('')+'</ol><ul>'+item(order[3])+'</ul></div>')
  const b=button('',()=>{toggle(table.hidden);cue('open')},d.querySelector('.buttons'))
  function toggle(scorecard){
   table.hidden=!scorecard

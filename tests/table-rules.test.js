@@ -91,13 +91,13 @@ for(const [count,shares] of [[3,100],[4,150]]){
   for(const [kind,to,source] of [['publicSpeto',1,'add'],['publicHead',0,'take']]){
    const rows=r.transfers.filter(e=>e.kind===kind)
    a.equal(rows.reduce((n,e)=>n+e.amount,0),shares)
-   a.ok(rows.every(e=>e.to===to&&e.from!==to&&e.source===source&&e.cover===null))
+   a.ok(rows.every(e=>e.to===to&&e.from!==to&&e.source===source&&e.cover===(source==='add'?'3♣':null)))
   }
   a.equal(r.net.reduce((n,v)=>n+v),0)
  })
 }
 for(const [run,card] of [[['9♠','10♠','J♠'],'Q♠'],[['3♣','4♣','5♣'],'2♣']]){
- test('an original meld ending beside '+card+' leaves ordinary shares on a later link',()=>{
+ test('an original meld ending beside '+card+' covers the award on a prompt link',()=>{
   let s=shared(3)
   s.phase='play';s.turn=1;s.head='A♦';s.discard=[s.head]
   s.groups=[group(['6♥','7♥','8♥'],1),group(['5♦','6♦','7♦'],0)]
@@ -106,7 +106,7 @@ for(const [run,card] of [[['9♠','10♠','J♠'],'Q♠'],[['3♣','4♣','5♣'
   s=play(play(play(s,'meld'),'discard','9♦'),'draw')
   const r=R.scoring.receipt(play(s,'add',card))
   a.deepEqual(r.transfers.map(e=>[e.kind,e.from,e.to,e.cover,e.amount]),
-   [['publicSpeto',0,1,null,50],['publicSpeto',2,1,null,50]])
+   [['publicSpeto',0,1,card==='Q♠'?'J♠':'3♣',100]])
  })
 }
 test('two pending runs stay independent when one Speto goes to a set',()=>{
@@ -122,12 +122,12 @@ test('two pending runs stay independent when one Speto goes to a set',()=>{
  a.deepEqual(R.scoring.receipt(s).transfers.map(e=>[e.card,e.from,e.amount]),
   [['Q♠',0,50],['Q♠',1,50],['Q♠',3,50],['2♣',0,150]])
 })
-test('carried Speto earns ordinary shares only on later meld, discarded Speto gets direct cover',()=>{
+test('carried Speto earns ordinary shares only on later meld, unsupported Speto also earns ordinary shares',()=>{
  let s=shared()
  s.head='5♥';s.discard=['5♥','Q♠'];s.lastDiscard={card:'Q♠',i:3}
  s.hands[0]=['4♥','6♥','Q♦','Q♣','7♣']
  const direct=play(s,'take','Q♠')
- a.deepEqual(R.scoring.receipt(direct).net,[150,0,0,-150])
+ a.deepEqual(R.scoring.receipt(direct).net,[150,-50,-50,-50])
  s=play(s,'take','5♥')
  a.deepEqual(R.scoring.receipt(s).net,[150,-50,-50,-50])
  s=play(s,'meld')
@@ -174,9 +174,10 @@ test('stock tie, held speto, suit and fifth hand',()=>{
  a.equal(R.deal(R.deck,s).round,5)
 })
 
-test('points pay one base rate per loser with stable remainder and legacy opt-out',()=>{
+test('legacy points pay one base rate per loser with stable remainder and legacy opt-out',()=>{
  for(const count of [3,4]){
   const s=shared(count)
+  delete s.houseRules
   s.phase='end';s.hands=[['2?'],['K?'],['Q?'],['10?']].slice(0,count)
   a.deepEqual(R.scoring.receipt(s).net,Array(count).fill(0))
   s.pointsPay=true;s.wasDark=true
@@ -191,12 +192,12 @@ test('points pay one base rate per loser with stable remainder and legacy opt-ou
  }
 })
 
-test('shared rates pay 100 per loser on knock and 50 for each other base event',()=>{
+test('shared rates deduct 200 per unopened loser on knock and 50 for each other base event',()=>{
  const s=shared()
  for(const key of ['publicHead','publicSpeto','full','link','hold','reveal','fool'])a.equal(s.prices[key],50,key)
  s.phase='end';s.winner=0;s.down='7♣';s.hands=[[],['3♦'],['5♦'],['6♦']]
  s.groups=[group(['3♠','3♥','3♣'],0)]
- a.deepEqual(R.scoring.receipt(s).net,[300,-100,-100,-100])
+ a.deepEqual(R.scoring.receipt(s).net,[600,-200,-200,-200])
 })
 for(const count of [3,4])test(count+' seats expire each run after one lap and ignore undated links',()=>{
  let s=shared(count)

@@ -58,7 +58,7 @@ const Session=(R=>{
     const award=awards.get(key)
     if(award.details!==details||award.payers.has(e.from))return false
     award.payers.add(e.from)
-   }else if(![...fine,'hold','win','dark','both','suit','darkSuit'].includes(e.kind))return false
+   }else if(![...fine,'hold','dummy','closedSpeto','unopened','win','dark','both','suit','darkSuit'].includes(e.kind))return false
    if(!cards(e.cards)||
      !seat(e.from)||!seat(e.to)||!integer(e.amount)||e.amount<0||!integer(e.factor)||
      typeof e.waived!=='boolean'||(e.turn!==undefined&&!integer(e.turn)))return false
@@ -77,8 +77,12 @@ const Session=(R=>{
     g.spetoLink===undefined||R.offset(s,s.dealer,g.spetoTurn-1)!==g.owners[g.cards.indexOf(g.spetoLink)]))return false
    if(g.spetoLink===undefined)continue
    const target=R.scoring.linkTarget(g.spetoLink),j=g.cards.indexOf(g.spetoLink)
-   if(!shared||!target||j<0||R.rank(g.cards[0])===R.rank(g.cards[1])||
-    (target==='Q♠'?j:g.cards.length-1-j)<3)return false
+   if(!shared||!target||j<0)return false
+   const set=R.rank(g.cards[0])===R.rank(g.cards[1])
+   if(set){
+    if(!s.houseRules||R.rank(target)!==R.rank(g.cards[0])||g.cards.filter(c=>c!==target).length!==3)return false
+   }else if((target==='Q♠'?g.spetoLink!=='J♠':g.spetoLink!=='3♣')||
+    (target==='Q♠'?j:g.cards.length-1-j)<(s.houseRules?2:3))return false
    const k=g.cards.indexOf(target)
    if(k>=0){
     const award=s.events.find(e=>e.kind==='publicSpeto'&&e.source==='add'&&e.card===target)

@@ -71,7 +71,7 @@ test('stock exhaustion keeps original seating until the next finish and never ad
   assert.equal(frames.at(-1).remaining,0)
   assert.deepEqual(frames.at(-1).hand,r.state.hands[2])
   assert.deepEqual(frames.at(-1).net,v.receipts.at(-1).net)
-  assert.ok(frames.at(-1).charges.some(x=>x.kind==='win'))
+  assert.ok(frames.at(-1).charges.some(x=>['win','unopened'].includes(x.kind)))
   r.seats.forEach(s=>s.ready=true)
   play(r,{type:'start'})
   play(r,draw)

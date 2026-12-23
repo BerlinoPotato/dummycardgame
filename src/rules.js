@@ -39,7 +39,7 @@ const Rules=(()=>{
   const hands=Array.from({length:count},()=>[]),dealt=count===3?27:28
   const table={hands,...seating}
   cards.slice(0,dealt).forEach((c,i)=>hands[offset(table,dealer,i)].push(c))
-  return {...(prev?.pointsPay===true?{pointsPay:true}:{}),...table,stock:cards.slice(dealt+1),discard:[cards[dealt]],groups:[],seat:dealer,dealer,first,
+  return {...(scoring.isShared(prices)?{houseRules:true}:{}),...(prev?.pointsPay===true?{pointsPay:true}:{}),...table,stock:cards.slice(dealt+1),discard:[cards[dealt]],groups:[],seat:dealer,dealer,first,
    ...(prices?{prices:{...prices},events:[],turn:0,head:cards[dealt],wasDark:false}:{}),
    phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:Array(count).fill(0),down:null,winner:null}
  }
@@ -133,7 +133,7 @@ const Rules=(()=>{
   for(const g of s.groups)g.cards.forEach((c,j)=>result[g.owners[j]]+=points(c))
   return result
  }
- const scoring=(typeof module==='undefined'?tableScoring:require('./scoring'))({groups,rank,sum,played,offset})
+ const scoring=(typeof module==='undefined'?tableScoring:require('./scoring'))({groups,rank,sum,played,offset,fits})
  const score=s=>s.prices?scoring.score(s):played(s).map((n,i)=>n-sum(s.hands[i])+(s.winner===i?50:0))
  const players=s=>s.totals.flatMap((n,i)=>n===Math.max(...s.totals)?[i]:[])
  function apply(input,action){
@@ -158,7 +158,7 @@ const Rules=(()=>{
   const remove=c=>h.splice(h.indexOf(c),1)
   if(a.type==='take'||a.type==='draw'){
    const prev=s.lastDiscard
-   if(prev&&i===offset(s,prev.i)&&a.cards?.includes(prev.card)&&prev.card===s.discard.at(-1))s.pickup=prev
+   if(prev&&(!s.houseRules||a.index===s.discard.length-1)&&i===offset(s,prev.i)&&a.cards?.includes(prev.card)&&prev.card===s.discard.at(-1))s.pickup=prev
    else delete s.pickup
    delete s.lastDiscard
   }
@@ -173,7 +173,15 @@ const Rules=(()=>{
     h.push(...picked)
    }
    a.cards.forEach(remove)
-   s.groups.push({cards:a.cards,owners:a.cards.map(()=>i),opener:i})
+   const group={cards:a.cards,owners:a.cards.map(()=>i),opener:i}
+   s.groups.push(group)
+   if(s.houseRules){
+    for(const target of ['Q♠','2♣']){
+     if(a.cards.includes(target)||!fits(a.cards,target))continue
+     group.spetoLink=a.cards.find(c=>scoring.linkTarget(c)===target)
+     group.spetoTurn=s.turn
+    }
+   }
    s.phase='play'
   }
   if(a.type==='add'){
@@ -181,7 +189,7 @@ const Rules=(()=>{
    remove(a.card);g.cards[side](a.card);g.owners[side](i)
    // The owner alone can't distinguish a later extension from an original meld.
    const target=scoring.linkTarget(a.card)
-   if(target&&scoring.isShared(s.prices)&&fits(g.cards,target)){g.spetoLink=a.card;g.spetoTurn=s.turn}
+   if(target&&!g.cards.includes(target)&&scoring.isShared(s.prices)&&fits(g.cards,target)){g.spetoLink=a.card;g.spetoTurn=s.turn}
   }
   if(a.type==='knock'||a.type==='discard'){
    if(a.type==='knock'){

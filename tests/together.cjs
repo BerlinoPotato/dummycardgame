@@ -366,7 +366,7 @@ async function test(){
    assert.match(rows[0],locale==='en'?/\+50 points × 2 = \+100 points/:/\+50 คะแนน × 2 = \+100 คะแนน/)
    assert.match(rows[1],locale==='en'?/Bee · Speto assist/:/Bee ตีปี้สเปโต/)
    assert.match(rows[2],locale==='en'?/Som · Public Speto Q♠/:/Som เกิด แหม่มใหญ่ Q♠/)
-   assert.match(rows[3],locale==='en'?/Winning discard\s*Bee -100 · Mint \+100/:/ทิ้งโง่\s*Bee -100 · Mint \+100/)
+   assert.match(rows[3],locale==='en'?/Winning discard\s*Bee -100 · Mint \+100/:/ตีโง่\s*Bee -100 · Mint \+100/)
   }
   const positions=p=>p.evaluate(()=>[...document.querySelectorAll('.station')].map(node=>[
    node.querySelector('.seat b').textContent,node.querySelector('.seat img').src]))

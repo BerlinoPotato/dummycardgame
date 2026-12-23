@@ -1,4 +1,4 @@
-function tableScoring({groups,rank,sum,played,offset}){
+function tableScoring({groups,rank,sum,played,offset,fits}){
  const defaults=Object.freeze({win:50,head:50,full:50,link:50,assist:50,speto:50,fool:100,hold:100,dark:2,both:4,suit:2,darkSuit:4,stack:true})
  const sharedDefaults=Object.freeze({win:100,head:50,publicHead:50,publicSpeto:50,reveal:50,full:50,link:50,fool:50,hold:50,dark:2,both:4,suit:2,darkSuit:4,stack:true})
  const isShared=p=>!!p&&Object.hasOwn(p,'publicHead')
@@ -6,7 +6,7 @@ function tableScoring({groups,rank,sum,played,offset}){
  const winOnly=(win=defaults.win)=>({win,...baseRates,stack:true})
  const isWinOnly=p=>Object.keys(baseRates).every(k=>p[k]===baseRates[k])
  const special=c=>c==='2♣'||c==='Q♠'
- const linkTarget=c=>c==='J♠'?'Q♠':c==='3♣'?'2♣':null
+ const linkTarget=c=>c==='J♠'||/^Q[♥♦♣]$/.test(c)?'Q♠':c==='3♣'||/^2[♠♥♦]$/.test(c)?'2♣':null
  function linkPayer(g,card,turn,count){
   const elapsed=turn-g.spetoTurn
   return linkTarget(g.spetoLink)===card&&elapsed>=0&&elapsed<count?g.owners[g.cards.indexOf(g.spetoLink)]:null
@@ -36,7 +36,7 @@ function tableScoring({groups,rank,sum,played,offset}){
   if(isShared(s.prices)&&['take','meld','add'].includes(a.type)){
    const prev=s.lastDiscard
    const covered=a.type==='take'&&prev&&prev.card===s.discard.at(-1)&&
-    a.cards.includes(prev.card)&&i===offset(s,prev.i)
+    a.cards.includes(prev.card)&&(!s.houseRules||a.cards.some(c=>c!==prev.card&&s.discard.includes(c)))&&i===offset(s,prev.i)
    const cards=a.cards||[a.card]
    function award(kind,card){
     const g=kind==='publicSpeto'&&a.type==='add'&&s.groups[a.index]
@@ -52,7 +52,7 @@ function tableScoring({groups,rank,sum,played,offset}){
   }else if(a.type==='take'){
    const prev=s.lastDiscard
    if(a.cards.includes(s.head))event('head',null,i,a.cards)
-   if(prev&&prev.card===s.discard.at(-1)&&a.cards.includes(prev.card)&&i===offset(s,prev.i)){
+   if(prev&&prev.card===s.discard.at(-1)&&a.cards.includes(prev.card)&&(!s.houseRules||a.cards.some(c=>c!==prev.card&&s.discard.includes(c)))&&i===offset(s,prev.i)){
     const cards=[prev.card,...a.cards.filter(c=>c!==prev.card)]
     if(cards.includes(s.head)&&prev.card!==s.head)event('assist',prev.i,i,cards,s.turn-1)
     if(cards.some(special))event('speto',prev.i,i,cards,s.turn-1)
@@ -69,7 +69,7 @@ function tableScoring({groups,rank,sum,played,offset}){
    event('fool',s.pickup.i,i,[s.pickup.card,...g.cards.filter(c=>c!==s.pickup.card)],s.turn-1)
   }
  }
- const bonus=(s,i)=>s.events.some(e=>isHead(e)&&e.to===i)?s.prices.head:0
+ const bonus=(s,i)=>s.events.some(e=>isHead(e)&&e.to===i)?s.prices.head-(s.houseRules&&!special(s.head)?sum([s.head]):0):0
  const score=s=>played(s).map((n,i)=>n-sum(s.hands[i])+bonus(s,i))
  function receipt(s){
   const p=s.prices,scores=score(s),w=s.winner,net=s.hands.map(()=>0),transfers=[]
@@ -82,7 +82,11 @@ function tableScoring({groups,rank,sum,played,offset}){
     if(cards.length)list.push({kind:'played',cards,group:g.cards,points:sum(cards)})
    }
    const head=s.events.find(e=>isHead(e)&&e.to===i)
-   if(head&&p.head)list.push({kind:'head',cards:[s.head],group:head.cards,points:p.head})
+   if(head&&s.houseRules){
+    const line=list.find(l=>l.cards.includes(s.head))
+    line.points+=bonus(s,i)
+    line.head=s.head
+   }else if(head&&p.head)list.push({kind:'head',cards:[s.head],group:head.cards,points:p.head})
    if(s.hands[i].length)list.push({kind:'held',cards:s.hands[i],points:-sum(s.hands[i])})
    if(i===w)list.push({kind:'down',cards:[s.down],points:0})
    return list
@@ -108,12 +112,21 @@ function tableScoring({groups,rank,sum,played,offset}){
    pay(e,p[e.kind]*(e.kind==='speto'?opponents:1),e.kind==='speto'?opponents:1,!p.stack&&best!==e)
   }
   const dark=w!==null&&s.wasDark
+  if(s.houseRules&&s.phase==='end'&&w!==null){
+   function closing(kind){
+    for(const from of seats)pay({kind,from,to:w,cards:[s.down],turn:s.turn},p.publicSpeto)
+   }
+   if(special(s.down))closing('closedSpeto')
+   if(s.groups.some(g=>fits(g.cards,s.down)))closing('dummy')
+  }
   if(s.phase==='end')for(const i of seats){
    for(const c of s.hands[i].filter(special))pay({kind:'hold',cards:[c],from:i,to:null},p.hold)
    if(w===null&&s.pointsPay===true&&!winners.includes(i)){
     // Absolute seat order is stable even when clients rotate their view.
-    const share=Math.floor(p.win/winners.length),extra=p.win%winners.length
-    winners.forEach((to,j)=>pay({kind:'win',cards:[],from:i,to},share+Number(j<extra)))
+    const unopened=s.houseRules&&!opened(s,i)
+    const loss=unopened?p.win*2:p.win
+    const share=Math.floor(loss/winners.length),extra=loss%winners.length
+    winners.forEach((to,j)=>pay({kind:unopened?'unopened':'win',cards:[],from:i,to},share+Number(j<extra),unopened?2:1))
    }
    if(w===null||i===w)continue
    const cards=lines[w].filter(l=>l.kind==='played').flatMap(l=>l.cards)
@@ -124,7 +137,9 @@ function tableScoring({groups,rank,sum,played,offset}){
    if(color)options.push(dark?'darkSuit':'suit')
    const factor=k=>k==='win'?1:p[k]
    const kind=options.reduce((a,b)=>factor(b)>factor(a)?b:a)
-   pay({kind,cards,from:i,to:w},p.win*factor(kind),factor(kind))
+   const unopened=s.houseRules&&!dark&&!opened(s,i)
+   const multiplier=factor(kind)*(unopened?2:1)
+   pay({kind:unopened?'unopened':kind,cards,from:i,to:w},p.win*multiplier,multiplier)
   }
   return {round:s.round,...(s.order?{order:[...s.order]}:{}),winners,dark:!!dark,scores,lines,net,transfers}
  }
@@ -142,7 +157,7 @@ function tableScoring({groups,rank,sum,played,offset}){
    if(!row.to.includes(e.to))row.to.push(e.to)
   }
   const list=[...rows.values()]
-  const unpaid=winners.filter(i=>!list.some(e=>['win','dark','both','suit','darkSuit'].includes(e.kind)&&e.to.includes(i)))
+  const unpaid=winners.filter(i=>!list.some(e=>['win','unopened','dark','both','suit','darkSuit'].includes(e.kind)&&e.to.includes(i)))
   if(unpaid.length)list.push({kind:'win',from:[],to:unpaid,amount:0})
   return list
  }
