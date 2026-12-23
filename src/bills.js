@@ -24,14 +24,14 @@ function clearBills(){
 function nextBill(){
  clearInterval(billTick);el('bill')?.remove()
  if(!billQueue.length)return
- const {players,change,source}=billQueue.shift(),box=document.createElement('section')
+ const {reason,players,change,source,compact}=billQueue.shift(),box=document.createElement('section')
  box.id='bill';box.setAttribute('role','status')
  box.innerHTML='<button type="button"><svg aria-hidden="true" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" pathLength="1" stroke-dasharray="1"/></svg>×</button><strong></strong>'
  const ring=box.querySelector('circle')
  box.firstChild.setAttribute('aria-label',t('Close','ปิด'))
  box.firstChild.onclick=nextBill
  const label=box.lastChild
- label.textContent=players+change+source
+ label.textContent=compact?compact.full:reason+players+change+source
  // Preserve the full accessible text when wide names would cover the cards.
  const full=label.textContent
  const start=performance.now(),ms=duration()*1000
@@ -42,7 +42,8 @@ function nextBill(){
    label.textContent=full
    if(label.offsetHeight>42){
     const part=text=>{const span=document.createElement('span');span.textContent=text;return span}
-    label.replaceChildren(part(players),change,part(source))
+    if(compact)label.replaceChildren(reason,part(players),compact.cost)
+    else label.replaceChildren(reason,part(players),change,part(source))
     label.setAttribute('aria-label',full)
    }
   }
@@ -60,12 +61,20 @@ function announceBills(before,after,who,seats=state.hands.length){
   const index=prior.indexOf(JSON.stringify(row))
   if(index!==-1){prior.splice(index,1);continue}
   const {from,to,amount}=row
+  const rule=ruleLabels()[row.kind]
+  const reason=rule?rule+' - ':''
+  if(rule&&from.length===1&&to.length===seats-1&&!to.includes(from[0])){
+   const payer=who(from[0])
+   const full=t(reason+payer+' pays everyone '+amount+' points each',payer+reason+payer+'เสีย '+amount+' คะแนนให้ทุกคน')
+   billQueue.push({reason,players:payer,compact:{full,cost:t(' pays '+amount+' each',' จ่ายคนละ '+amount)}})
+   continue
+  }
   const everyone=to.length===1&&from.length===seats-1&&!from.includes(to[0])
   const source=everyone?t('everyone','ทุกคน'):from.map(who).join(', ')
   const points=amount*from.length
   const each=to.length>1?t(' each','ต่อคน'):''
   const connector=points?t(' from ',everyone?'จาก':'จาก '):''
-  billQueue.push({players:to.map(who).join(', '),change:' '+signedPoints(points)+each+connector,source:points?source:''})
+  billQueue.push({reason,players:to.map(who).join(', '),change:' '+signedPoints(points)+each+connector,source:points?source:''})
  }
  if(!el('bill'))nextBill()
 }

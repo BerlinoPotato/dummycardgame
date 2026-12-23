@@ -14,20 +14,30 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),proc
    await p.evaluate(lang=>{
     data.locale=lang
     el('opening').close();main.style.visibility='';render()
+    announceBills([],[{kind:'full',from:[1],to:[0,2,3],amount:50}],i=>i===1&&lang==='th'?'พิม':name(i))
+   },locale)
+   assert.equal(await p.innerText('#bill strong'),locale==='en'?'Full meld - Pim pays everyone 50 points each':'พิมตีเต็ม - พิมเสีย 50 คะแนนให้ทุกคน')
+   await p.click('#bill button')
+   await p.evaluate(()=>announceBills([],[{kind:'full',from:[1],to:[0,2,3],amount:75}],()=>'W'.repeat(16)))
+   assert(await p.locator('#bill').evaluate(b=>b.offsetHeight<=46&&b.scrollWidth<=b.clientWidth))
+   assert.match(await p.innerText('#bill strong'),/Full meld.*75|ตีเต็ม.*75/s)
+   assert.match(await p.getAttribute('#bill strong','aria-label'),/W{16}.*75/)
+   await p.click('#bill button')
+   await p.evaluate(()=>{
     const rows=[{kind:'speto',from:[3],to:[1],amount:150},{kind:'publicSpeto',from:[0,2,3],to:[1],amount:50}]
     announceBills([],rows,name)
     announceBills(rows,rows,name)
-   },locale)
-   assert.equal(await p.innerText('#bill strong'),locale==='en'?'Pim +150 points from Bank':'Pim +150 คะแนนจาก Bank')
+   })
+   assert.equal(await p.innerText('#bill strong'),locale==='en'?'Speto assist - Pim +150 points from Bank':'ตีปี้สเปโต - Pim +150 คะแนนจาก Bank')
    await p.click('#bill button')
-   assert.equal(await p.innerText('#bill strong'),locale==='en'?'Pim +150 points from everyone':'Pim +150 คะแนนจากทุกคน')
+   assert.equal(await p.innerText('#bill strong'),locale==='en'?'Public Speto - Pim +150 points from everyone':'เกิดสเปโต - Pim +150 คะแนนจากทุกคน')
    await p.waitForFunction(()=>Number(document.querySelector('#bill circle')?.getAttribute('stroke-dashoffset'))>0)
    assert(await p.locator('#bill').evaluate(b=>b.scrollWidth<=b.clientWidth))
    await p.waitForSelector('#bill',{state:'detached'})
    await p.evaluate(()=>{
     announceBills([],[{kind:'hold',from:[1],to:[0,2,3],amount:50},{kind:'win',from:[],to:[1],amount:0}],name)
    })
-   assert.match(await p.innerText('#bill strong'),/\+50.*Pim/)
+   assert.match(await p.innerText('#bill strong'),/Pim.*50/)
    await p.click('#bill button')
    assert.match(await p.innerText('#bill strong'),/Pim.*0/)
    await p.evaluate(()=>{
