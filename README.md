@@ -1,4 +1,4 @@
-# Dummy 0.26.0
+# Dummy 0.27.0
 
 [iPhone and Android commercialization handover](docs/COMMERCIALIZATION.md) · Release status, proposed business model and open decisions.
 
@@ -10,7 +10,7 @@ If you draw from the stock before opening, you can only expose your first group 
 
 Tap the Dummy logo at the top right to open the Game menu. When confirming a discard, the selected card sits directly on the felt. Tap the mint **Discard** (ทิ้งไพ่) button to play it or **Keep** (ไม่ทิ้ง) to return to your hand.
 
-- Select cards in order and choose **Group**. Drag a card or selection onto another card to join it, or into a gap to separate it. Hold a grouped card briefly before dragging to move its whole fan. Drop on the empty felt below your cards to start a second row. Drag the last card back up to return to one row. Cards keep their size and overlap more as the hand fills.
+- Select cards in order and choose **Group**. Drag a card or selection onto another card to join it, or into a gap to separate it. Hold a grouped card briefly before dragging to move its whole fan. Drop in open space anywhere across three rows, even with just one card. Horizontal placement is free within the available space. Drop on an exposed rank to join a fan. Cards keep their size and overlap more as the hand fills.
 - Use **Alt+Left** or **Alt+Right** to reorder cards, **Alt+Up** or **Alt+Down** to switch rows and **Alt+S** to separate cards. Tap a grouped card and choose **Split** to separate just that card. **↔** separates all groups.
 - Drag the boundary between public and private sets to resize them. Drag to an edge to hide a panel and back to reopen it. With the boundary focused, use **Left** or **Right** to adjust it, **Home** to hide public sets or **End** to hide private sets. Arrangements and panel sizes stay on this device across reloads, separately for Solo and Play Together.
 - After opening, tap a grouped card and choose **Meld** or drag a legal group to the public area. Confirming makes the group public. To end a turn, select a card and choose **Discard** (ทิ้ง) on the left, or drag it to the pile. **Keep** or Escape cancels.
@@ -31,7 +31,7 @@ Keep test data private. Room records persist in `rooms.sqlite` beside the key. P
 
 On a portrait phone, tap the upper-left stock to draw. Discards fan seven across and rise as the pile fills, up to 25 cards. Tap an exposed rank or use the magnifier to see all discards, oldest first. Tap a name for public sets, a +N badge for more sets or the eye for all sets. Amber marks one card left. Your private cards stay under the lock.
 
-The table reserves space for both rows so the discard pile and set panels stay in place. The Q♠ and 2♣ reminder disappears when the player who showed them starts their next turn. The points and replay still show the reveal. On portrait phones, the last play and score notices share a space below the discard pile so the cards stay still. A notice shows the player's total increase and where it came from. The ring around × shows the time remaining. Tap × to advance to the next notice. Display preferences let you set the duration from 1 to 60 seconds, initially 3.
+The hand uses three closer rows and moves up where space permits. The middle pile stays fixed. The Q♠ and 2♣ reminder disappears when the player who showed them starts their next turn. The points and replay still show the reveal. On portrait phones, the last play and score notices share a space below the discard pile so the cards stay still. Scoring notices name the rule and payment. When one player pays everyone, the amount shown is per opponent. The ring around × shows the time remaining. Tap × to advance to the next notice. Display preferences let you set the duration from 1 to 60 seconds, initially 3.
 
 To review a public play on a phone, choose **Review turn** in the meld or link dialog, then select a discard. Check the plays before confirming. Back leaves the turn unchanged.
 
