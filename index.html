@@ -3781,8 +3781,9 @@ function handDrop(a,x,y){
  const start=b=>parseFloat(b.style.left)+Math.sin(parseFloat(b.style.rotate)*Math.PI/180)*metrics.height*.79
  const span=target&&next?.dataset.row===target.dataset.row?start(next)-start(target):metrics.size
  const after=target&&xx>start(target)+Math.min(metrics.size,Math.max(24,metrics.size*.36,span))*.5
- const held=a.group&&placed.find(p=>p.cards.includes(a.c))
- const center=held?(held.left+held.right)/2:a.b.offsetLeft+metrics.size/2
+ // Start from the unrotated layout anchor. Rendering adds the tilt offset.
+ const held=placed.find(p=>p.cards.includes(a.c))
+ const center=a.group?(held.left+held.right)/2:start(a.b)+metrics.size/2
  return {row,x:Math.max(0,Math.min(metrics.w,center+x-a.x)),pointer:xx,target:target?.dataset.card,after}
 }
 

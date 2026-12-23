@@ -98,6 +98,13 @@ async function test(){
   await p.mouse.up()
   assert.equal(await row(),'0','center grab stays on its row')
   assert.equal(await left()-savedLeft,67)
+  await sample(1,false,2)
+  const tilted=await single.boundingBox()
+  const cx=tilted.x+tilted.width/2,cy=tilted.y+tilted.height/2
+  await p.mouse.move(cx,cy);await p.mouse.down()
+  await p.mouse.move(cx-20,cy,{steps:5});await p.mouse.up()
+  const shift=(await single.boundingBox()).x-tilted.x
+  assert(Math.abs(shift+20)<1,'20 px left drag of tilted card moved '+shift+' px')
   await sample(2)
   await group(groups[0]);await group(groups[1])
   await p.mouse.move(...await corner('8♠'));await p.mouse.down()
