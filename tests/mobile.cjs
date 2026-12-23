@@ -39,6 +39,15 @@ async function test(){
  await p.mouse.move(railRect.x+100,railRect.y+22);await p.mouse.down()
  await p.mouse.move(railRect.x+12,railRect.y+22,{steps:6});await p.mouse.up()
  assert(await p.evaluate(()=>el('mine').scrollLeft>150))
+ const touch=await p.context().newCDPSession(p)
+ const beforeSwipe=await p.evaluate(()=>{el('mine').scrollLeft=0;return JSON.stringify([state,selected])})
+ for(let i=0;i<=10;i++){
+  await touch.send('Input.dispatchTouchEvent',{type:i===0?'touchStart':i===10?'touchEnd':'touchMove',
+   touchPoints:i===10?[]:[{x:railRect.x+railRect.width-15-i*10,y:railRect.y+24}]})
+  await p.waitForTimeout(30)
+ }
+ assert(await p.evaluate(()=>el('mine').scrollLeft>40&&!document.querySelector('dialog[open]')))
+ assert.equal(await p.evaluate(()=>JSON.stringify([state,selected])),beforeSwipe)
  for(const [width,height] of [[744,1133],[768,1024],[1133,744],[1024,768]]){
   await p.setViewportSize({width,height})
   await sample()

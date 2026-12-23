@@ -21,6 +21,7 @@ async function test(){
  await p.fill('#rates [name=win]','175')
  for(const lang of ['en','th']){
   await p.click('#readGuide')
+  assert(await p.evaluate(()=>Math.abs(el('bookTitle').getBoundingClientRect().top-el('closeBook').getBoundingClientRect().top)<15),'guide title and Back share a row')
   assert.equal(await p.innerText('#bookTitle'),lang==='en'?'Dummy guide':'คู่มือ Dummy')
   for(const [i,count] of [5,6,4].entries()){
    await p.locator('#manual nav button').nth(i).click()
