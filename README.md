@@ -1,4 +1,4 @@
-# Dummy 0.28.0
+# Dummy 0.29.0
 
 [iPhone and Android commercialization handover](docs/COMMERCIALIZATION.md) · Release status, proposed business model and open decisions.
 
@@ -7,6 +7,8 @@ Open each hand by taking a discard into a group with at least one card already i
 If you draw from the stock before opening, you can only expose your first group as part of a complete dark win (น็อคมืด). Choose **WIN** to review all plays and the last face-down card. Cancel to keep the drawn card. A winning pickup also offers **WIN** before you take the cards. Cancelling that review leaves the pile intact. Taking separately still allows a dark win if you started the turn unopened.
 
 ## At the table
+
+Open Guide on the setup screen for controls, rules and bot strategy. Public groups scroll horizontally inside their panel. After a Solo win, collapse the winning play to inspect your hand, open Summary for individual payments or choose Next hand. If audio is interrupted, tap the temporary speaker to resume.
 
 Tap the Dummy logo at the top right to open the Game menu. When confirming a discard, the selected card sits directly on the felt. Tap the mint **Discard** (ทิ้งไพ่) button to play it or **Keep** (ไม่ทิ้ง) to return to your hand.
 
@@ -65,7 +67,7 @@ Before the opening draw choose Thai or English, adjust point values and decide w
 
 Card scores count contributions to public groups minus cards in hand. The face-down card scores zero. The original upcard in a meld uses its Head value once, plus 50 if it is a Speto. Calculate win points separately for each opponent. A dark winner had no public cards before the winning turn. Both dark applies to each still-dark opponent individually. One suit counts only cards contributed by the winner. Use the largest applicable winning multiplier. An unopened loss doubles the win component against an ordinary or one-suit winner. A dark winner uses the existing dark multipliers.
 
-If you expose or extend a set or run that allows Q♠ or 2♣ and another player adds that Speto there before your next turn, only you lose points for their Speto. Each group has its own one-lap limit. At four seats, a 50-point Speto assist means −150 for you and +150 for them. Otherwise each opponent loses 50 points. This also applies to a self-link, a play elsewhere or an undated link from an old save. Prior scores stay unchanged.
+On new hands, exposing three queens without Q♠ or three twos without 2♣ makes you pay for everyone if another player adds the missing Speto there at any point during the hand. Runs keep the one-lap limit. Previously saved hands finish under their original rule. At four seats, a 50-point Speto assist means −150 for you and +150 for them. Otherwise each opponent loses 50 points. This also applies to a self-link, a play elsewhere or an undated link from an old save. Prior scores stay unchanged.
 
 A discard completing a triple in the pile or extending an exposed group deducts points for each opponent under each applicable rule. The gold crown marks the original Head, with a gold rank in compact sets. On new Solo and room tables the contributor scores 50 points per opponent by default for the public Head and each public Speto (2♣ or Q♠), including links. One card can earn both. If the next player uses the latest discard with a special card and the same group includes an earlier middle card, only the discarder loses points for that bonus. Carrying a card does not trigger this rule. Bonuses apply independently of deductions. Only a winning pickup of the latest card alone triggers winning-discard points. With combined deductions off, only the largest deduction applies to that discard. Each unplayed Speto deducts points for each opponent.
 
