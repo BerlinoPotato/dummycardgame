@@ -21,9 +21,8 @@ let positions={},placed=[],metrics={}
 function handRows(){
  const groups=handBlocks().map(cards=>{
   const pos=positions[cards[0]]
-  return {cards,row:pos?.row===1?1:0,x:Number.isFinite(pos?.x)&&pos.x>=0&&pos.x<=1?pos.x:undefined}
+  return {cards,row:[1,2].includes(pos?.row)?pos.row:0,x:Number.isFinite(pos?.x)&&pos.x>=0&&pos.x<=1?pos.x:undefined}
  })
- if(groups.every(g=>g.row))for(const g of groups)g.row=0
  return groups.sort((a,b)=>a.row-b.row)
 }
 function rememberPositions(groups){
@@ -63,7 +62,7 @@ function restoreFans(local){
  for(const {row,block} of wide.sort((a,b)=>a.row-b.row))rows.splice(row,0,[block])
  storeBlocks([...rows.flat(),...pending])
 }
-function placeHand(cards,{target,after,row,x,at}){
+function placeHand(cards,{target,after,row,x,at,pointer=x}){
  if(!cards.length||cards.includes(target)||new Set(cards).size!==cards.length)return
  const groups=handRows(),all=groups.flatMap(g=>g.cards)
  if(cards.some(c=>!all.includes(c)))return
@@ -74,7 +73,7 @@ function placeHand(cards,{target,after,row,x,at}){
   g.cards.splice(g.cards.indexOf(target)+Number(after),0,...cards)
  }else{
   const stays=c=>!cards.includes(c)
-  const next=placed.find(p=>p.row===row&&(p.left+p.right)/2>x&&p.cards.some(stays))?.cards.find(stays)
+  const next=placed.find(p=>p.row===row&&(p.left+p.right)/2>pointer&&p.cards.some(stays))?.cards.find(stays)
   const i=groups.findIndex(g=>g.cards.includes(next))
   groups.splice(at??(i<0?groups.length:i),0,{cards,row,x:x/metrics.w})
  }
@@ -130,12 +129,14 @@ function fanGhost(a){
 }
 function handDrop(a,x,y){
  const h=el('hand'),r=h.getBoundingClientRect()
- if(!a.hand||a.side||x<r.left||x>r.right||y<r.top||y>r.bottom)return
+ if(!a.hand||a.side||x<r.left||x>r.right||y<r.top||y>r.bottom+metrics.lift)return
  const xx=x-r.left,yy=y-r.top
- let row=metrics.rows===1?Number(yy>metrics.height+24):Number(yy>metrics.step+14)
+ // Measure travel from the grab point so horizontal drags stay on their row.
+ let row=Math.max(0,Math.min(2,Number(a.b.dataset.row)+Math.round((y-a.y)/metrics.step)))
  let target=document.elementFromPoint(x,y)?.closest('#hand button')
- if(metrics.rows===1&&row===1)target=null
- if(!target&&metrics.rows===2&&yy>metrics.step)row=1
+ // The face below an exposed rank leaves room to place a card in a lower row.
+ if(target&&((a.group||[a.c]).includes(target.dataset.card)||
+    (row>Number(target.dataset.row)&&yy-target.offsetTop>metrics.height*.38)))target=null
  if(target)row=Number(target.dataset.row)
 
  // Compare against the exposed index, not the lower tip of a rotated card.
@@ -143,14 +144,19 @@ function handDrop(a,x,y){
  const start=b=>parseFloat(b.style.left)+Math.sin(parseFloat(b.style.rotate)*Math.PI/180)*metrics.height*.79
  const span=target&&next?.dataset.row===target.dataset.row?start(next)-start(target):metrics.size
  const after=target&&xx>start(target)+Math.min(metrics.size,Math.max(24,metrics.size*.36,span))*.5
- return {row,x:xx,target:target?.dataset.card,after}
+ const held=a.group&&placed.find(p=>p.cards.includes(a.c))
+ const center=held?(held.left+held.right)/2:a.b.offsetLeft+metrics.size/2
+ return {row,x:Math.max(0,Math.min(metrics.w,center+x-a.x)),pointer:xx,target:target?.dataset.card,after}
 }
 
 function markHandDrop(a,x,y){
  const slot=handDrop(a,x,y)
  if(!slot)return false
  const h=el('hand')
- if(metrics.rows===1&&slot.row===1)h.classList.add('newRow')
+ if(!slot.target){
+  h.style.setProperty('--drop-y',(12+slot.row*metrics.step)+'px')
+  h.classList.add('newRow')
+ }
  if(slot.target)h.querySelector('[data-card="'+slot.target+'"]').classList.add('target')
  return true
 }
@@ -163,7 +169,7 @@ document.addEventListener('keydown',e=>{
  const cards=selected.includes(c)&&selected.length>1?selected:[c]
  if(e.key.toLowerCase()==='s')return separateCards(cards)
  if(e.key==='ArrowUp'||e.key==='ArrowDown'){
-  const row=Number(e.key==='ArrowDown')
+  const row=Math.max(0,Math.min(2,p.row+(e.key==='ArrowDown'?1:-1)))
   if(row!==p.row)placeHand(cards,{row,x:(p.left+p.right)/2})
   return
  }
@@ -179,16 +185,20 @@ function layoutFans(h){
  if(!active){h.style.height='';return false}
  h.style.gridTemplateColumns=''
  const groupsView=handRows()
- const w=h.clientWidth,rows=groupsView.some(g=>g.row)?2:1
- // Reserve both rows even when the lower one is an empty drop target.
+ const w=h.clientWidth,rows=3
+ // Preserve the old footer footprint so the pile never reflows.
  const size=Math.floor(Math.min(101,innerHeight*.119,w*.255))
- const height=Math.ceil(size*1.40),step=height*(innerHeight<630 ? .43 : .58)
+ const height=Math.ceil(size*1.40),reserve=Math.ceil(height+36+height*(innerHeight<630 ? .43 : .58))
+ const lift=innerWidth<innerHeight?Math.max(0,Math.min(43,Math.floor((innerHeight-730)*.22))):0
+ main.style.setProperty('--hand-lift',lift+'px')
+ const step=(reserve+lift-height-26)/2
  h.style.setProperty('--face',size+'px')
- h.style.height=Math.ceil(height+36+step)+'px'
- metrics={rows,height,step,w,size}
+ h.style.height=reserve+'px'
+ metrics={rows,height,step,w,size,lift}
  placed=[]
  for(let row=0;row<rows;row++){
   const list=groupsView.filter(g=>g.row===row)
+  if(!list.length)continue
   const units=list.reduce((n,g)=>n+g.cards.length-1,0)
   const margin=10,count=list.length-1
   const room=w-2*margin-size
@@ -199,7 +209,7 @@ function layoutFans(h){
   const tilt=Math.max(.22,spread)
   const pitch=Math.min(size*.42,(room-count*extra)/intervals)
   const between=count?Math.min(size+14,(room-pitch*units)/count):size
-  const gap=between-size
+  const gap=(list.some(g=>g.x!=null)?Math.min(between,size*.43):between)-size
   const width=g=>size+pitch*(g.cards.length-1)
   const total=list.reduce((n,g)=>n+width(g),0)+gap*(list.length-1)
   let cursor=margin,origin=Math.max(margin,(w-total)/2)
@@ -219,7 +229,7 @@ function layoutFans(h){
     const loose=units===0&&list.length>1
     const k=i-(n-1)/2,a=tilt*(loose?(list.indexOf(g)/(list.length-1)-.5)*28:k*arc),rad=a*Math.PI/180
     const left=x+i*pitch-Math.sin(rad)*height*.79
-    const top=18+row*step+(loose?a*a*.055:Math.abs(a)*.28+(gap<0&&list.indexOf(g)%2?7:0))
+    const top=12+row*step+(loose?a*a*.055:Math.abs(a)*.28+(gap<0&&list.indexOf(g)%2?7:0))
     b.dataset.row=row
     Object.assign(b.style,{width:size+'px',left:left+'px',top:top+'px',rotate:a+'deg',zIndex:1+row*100+state.hands[0].indexOf(c)})
     b.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowDown Alt+ArrowUp Alt+S')
