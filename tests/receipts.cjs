@@ -374,6 +374,7 @@ async function check(){
    render()
   },dark)
   assert.equal(await p.locator('#winningPlay img').count(),dark?8:5)
+  assert(await p.evaluate(()=>el('goNext').offsetWidth>110&&document.querySelector('.closing').offsetLeft>document.querySelector('.last').offsetLeft),'winning cards and actions side by side')
   assert.match(await p.innerText('#winningPlay'),/คว่ำแหม่มใหญ่ Q♠ และเป็นดัมมี่ด้วย/)
   await click('toChart')
  }

@@ -1,6 +1,6 @@
 const fs=require('node:fs')
 const read=name=>fs.readFileSync('src/'+name,'utf8').replaceAll('\r\n','\n')
-const js=['scoring','rules','replay','session','bots','deck','features','receipts','bills','finish','mobile','online','lobby','hand','app','builder'].map(name=>read(name+'.js')).join('\n;\n')
+const js=['scoring','rules','replay','session','bots','deck','features','guide','receipts','bills','finish','mobile','online','lobby','hand','app','builder'].map(name=>read(name+'.js')).join('\n;\n')
 const favicon=fs.readFileSync('icons/icon-32.png','base64')
 const css=read('table.css').replace('LOGO_HERE',fs.readFileSync('icons/icon-512.png','base64'))
 const html=read('table.html').replace('FAVICON_HERE',favicon).replace('CSS_HERE',()=>css).replace('JS_HERE',()=>js)

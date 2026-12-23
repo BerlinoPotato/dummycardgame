@@ -108,7 +108,7 @@ function phoneMenu(panel){
  const bar=document.createElement('div')
  bar.className='buttons'
  panel.querySelector('h2').after(bar)
- button(el('sound').textContent,()=>el('sound').click(),bar).id='phoneSound'
+ speaker(bar,'phoneSound')
  button(el('lang').textContent,()=>{el('lang').click();el('menu').click()},bar)
 }
 function showHandCount(i,n){

@@ -114,6 +114,7 @@ function returnToSummary(){
  if(previous.body!==undefined)d.querySelector('#receipt').scrollTop=previous.body
 }
 function render(){
+ if(state.phase==='end')dismissRecovery()
  const collapsed=el('endReview')?.classList.contains('minimized')
  el('endReview')?.remove()
  cancelDrag()
@@ -495,8 +496,44 @@ function unlock(){
  }catch{}
 }
 // Returning from the background may need a fresh gesture before audio can run.
+function speakerIcon(b,off=!sound){
+ if(!b)return
+ b.classList.add('spk')
+ const label=off?t('Enable sound','เปิดเสียง'):t('Mute all','ปิดเสียงทั้งหมด')
+ b.setAttribute('aria-label',b.id==='phoneSound'||b.id==='sound'?
+  (off?t('Muted','ปิดเสียง'):t('Sound on','เปิดเสียง')):label)
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z '+(off?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8 M19 5q7 7 0 14')+'"/></svg>'
+}
+function speaker(host,id){
+ const b=button('',()=>el('sound').click(),host)
+ b.id=id
+ speakerIcon(b)
+}
+let recoveryTimer
+function dismissRecovery(){
+ clearTimeout(recoveryTimer)
+ el('returnSound')?.remove()
+}
 function resumeSound(){
- if(!document.hidden&&ctx&&ctx.state!=='closed')unlock()
+ dismissRecovery()
+ if(document.hidden||!sound||el('opening').open||state.phase==='end')return
+ if(ctx&&ctx.state!=='closed')unlock()
+ if(ctx?.state==='running')return
+ const host=document.querySelector('dialog[open]')||document.body
+ if(host!==document.body&&host.querySelector('.spk'))return
+ const b=button('',()=>{
+  unlock()
+  const check=()=>{
+   if(!b.isConnected||ctx?.state!=='running')return
+   cue('open')
+   dismissRecovery()
+  }
+  if(ctx?.state==='running')check()
+  else ctx?.addEventListener('statechange',check,{once:true})
+ },host)
+ b.id='returnSound'
+ speakerIcon(b,true)
+ recoveryTimer=setTimeout(dismissRecovery,4000)
 }
 document.addEventListener('visibilitychange',resumeSound)
 window.addEventListener('pageshow',resumeSound)
@@ -570,8 +607,7 @@ function seatGroups(){
  })
 }
 function decorate(){
- el('sound').textContent=sound?t('Sound on','เปิดเสียง'):t('Muted','ปิดเสียง')
- if(el('phoneSound'))el('phoneSound').textContent=el('sound').textContent
+ for(const id of ['sound','phoneSound','summarySound','master'])speakerIcon(el(id))
  el('mine').replaceChildren()
  const places=state.hands.length===3?['side east','side west']:['side east','north','side west']
  for(const [j,place] of places.entries()){
@@ -600,6 +636,7 @@ function decorate(){
 el('scroll').oninput=e=>el('hand').scrollLeft=+e.target.value
 el('hand').onscroll=()=>el('scroll').value=el('hand').scrollLeft
 el('sound').onclick=()=>{
+ dismissRecovery()
  sound=!sound
  if(!sound&&ctx){try{ctx.close().catch(()=>{})}catch{}ctx=null}
  persist();unlock();cue('open');render()

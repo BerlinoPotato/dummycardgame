@@ -36,7 +36,7 @@ async function solo(p){
  await p.reload()
  await p.click('#menu')
  await p.click('#actionSounds')
- assert.equal(await p.textContent('#master'),'Enable sound')
+ assert.equal(await p.getAttribute('#master','aria-label'),'Enable sound')
  assert.deepEqual(await p.locator('#sounds select').evaluateAll(xs=>xs.map(x=>x.value)),['Off','Bell','Bell','Wood'])
  const amplitude=type=>p.evaluate(async type=>{
   const original=ctx
@@ -63,6 +63,7 @@ async function solo(p){
  const saved=()=>p.evaluate(()=>JSON.stringify([state,selected,data,aside,fans,localStorage.getItem(Session.key)]))
  const before=await saved()
  await p.click('#toChart')
+ assert(await p.isVisible('#summarySound svg'))
  await p.click('#results #replay')
  assert.equal(await p.locator('#replayHand img').count(),7)
  assert.equal(await p.locator('#replayGroups img').count(),0)
@@ -108,7 +109,7 @@ async function solo(p){
  await p.setViewportSize({width:360,height:720})
  await p.click('#replayExit')
  await p.click('#actionSounds')
- assert.equal(await p.textContent('#master'),'ปิดเสียงทั้งหมด')
+ assert.equal(await p.getAttribute('#master','aria-label'),'ปิดเสียงทั้งหมด')
  await p.addInitScript(()=>{window.AudioContext=window.webkitAudioContext=undefined})
  await p.reload()
  await p.click('#menu')

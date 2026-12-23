@@ -18,6 +18,22 @@ async function test(){
  p.setDefaultTimeout(3500)
  await p.goto(file)
  assert(await p.isVisible('#opening'))
+ await p.fill('#rates [name=win]','175')
+ for(const lang of ['en','th']){
+  await p.click('#readGuide')
+  assert.equal(await p.innerText('#bookTitle'),lang==='en'?'Dummy guide':'คู่มือ Dummy')
+  for(const [i,count] of [5,6,4].entries()){
+   await p.locator('#manual nav button').nth(i).click()
+   assert.equal(await p.locator('#manual details').count(),count)
+   await p.locator('#manual summary').last().click()
+   assert(await p.locator('#manual details').last().locator('p').isVisible())
+  }
+  if(lang==='en')await p.click('#closeBook')
+  else await p.keyboard.press('Escape')
+  assert.equal(await p.inputValue('#rates [name=win]'),'175')
+  await p.click('#setupLang')
+ }
+ await p.reload()
  const start=async()=>{
   await p.click('#startTable')
   await p.click('#drawNow')
@@ -181,6 +197,7 @@ async function test(){
   const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('dummy.solo.v1')))
   const s=data.state
   if(s.phase==='end'){
+   await click('#toChart')
    if(s.round===4)break
    await click('#next')
   }else if(s.seat!==0||await p.evaluate(()=>!human())){

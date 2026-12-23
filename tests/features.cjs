@@ -37,6 +37,18 @@ async function test(){
   finally{data.locale=old}
  }),['Deduction','หักคะแนน'])
  await sample(1)
+ await p.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'))})
+ assert(await p.isVisible('#returnSound svg'))
+ await p.click('#returnSound')
+ await p.waitForFunction(()=>ctx?.state==='running'&&!el('returnSound'))
+ await p.evaluate(async()=>{await ctx.close();window.dispatchEvent(new Event('pageshow'))})
+ await p.waitForSelector('#returnSound')
+ await p.waitForSelector('#returnSound',{state:'detached',timeout:5500})
+ await p.click('#sound')
+ await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+ assert(!await p.isVisible('#returnSound'))
+ await p.click('#sound')
+
  assert.equal(await p.locator('#mine .card').count(),15)
  assert(await p.locator('#mine').evaluate(r=>{
   const b=r.getBoundingClientRect()

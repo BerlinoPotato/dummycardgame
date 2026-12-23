@@ -48,12 +48,11 @@ function soundButton(parent){
   d.id='sounds';document.body.append(d)
   const h=document.createElement('h2')
   h.textContent=title;d.append(h)
-  const label=()=>sound?t('Mute all','ปิดเสียงทั้งหมด'):t('Enable sound','เปิดเสียง')
-  const master=button(label(),()=>{
-   el('sound').click();master.textContent=label()
+  const master=button('',()=>{
+   el('sound').click();speakerIcon(master)
    if(Room.active)Lobby.home()
   },d)
-  master.id='master'
+  master.id='master';speakerIcon(master)
   const names={Hand:'ในมือ',Play:'เล่นไพ่',Alerts:'แจ้งเตือน',Menu:'เมนู'}
   for(const [group,types] of Object.entries(soundGroups)){
    const row=document.createElement('section'),label=document.createElement('label'),select=document.createElement('select')

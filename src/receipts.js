@@ -75,6 +75,7 @@ function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scori
  d.classList.add('sheet')
  d.innerHTML='<h2 id="drawTitle">'+t('Table rules','กติกาโต๊ะ')+'</h2><form><div class="buttons"><span>'+t('0 = off','0 = ปิด')+'</span><button type="button" id="setupLang">'+t('ไทย','EN')+'</button></div>'+
   displaySettings()+seatingOption(randomSeats)+rates(prices)+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
+ guideButton()
  const form=d.querySelector('form')
  const shuffle=form.querySelector('#randomSeats')
  d.oncancel=e=>e.preventDefault()
@@ -282,6 +283,7 @@ function receipt(d,r,names,back,seat=back?r.winners[0]:null){
   if(d===el('results')){
    addTableButton(d,d.querySelector('h2'))
    replayButton(d.querySelector('h2'))
+   speaker(d.querySelector('h2'),'summarySound')
   }
   button(t('History','ประวัติ'),()=>tableHistory(d,()=>tableResults()),controls).id='history'
   button(t('Next hand','ตาถัดไป'),()=>{d.close();d.replaceChildren();begin(state)},controls,'primary').id='next'
@@ -348,6 +350,7 @@ function winningTable(){
  }
  sync()
 
+ speaker(a.firstChild,'finishSound')
  const actions=a.querySelector('.endbuttons')
  button(t('Summary','สรุปผล'),()=>{a.remove();tableResults()},actions,'primary').id='toChart'
  button(t('Next hand','ตาถัดไป'),()=>{a.remove();begin(state)},actions).id='goNext'
