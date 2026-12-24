@@ -20,7 +20,10 @@ let aliases=[0,1,2,3].map(i=>{
  return typeof n==='string'&&n.length<=16&&!/[<>&"']/u.test(n)?n.trim():''
 })
 const name=i=>aliases[i]||defaultName(i)
-const human=()=>Room.canPlay()&&state.seat===0&&!botLine&&state.phase!=='end'
+let openingReveal=null
+const beforeHead=()=>state.phase==='pair'||state.phase==='show'||openingReveal===state
+const human=()=>Room.canPlay()&&state.seat===0&&!botLine&&state.phase!=='end'&&
+ (!beforeHead()||state.phase==='pair'&&R.view(state,0).canReveal)
 const moves=()=>R.legal(R.view(state,0))
 const same=(x,y)=>x.length===y.length&&x.every(c=>y.includes(c))
 function persist(){
@@ -120,17 +123,18 @@ function render(){
  cancelDrag()
  normalizeFans()
  el('groupHand')?.remove();el('splitAll')?.remove()
- const s=state,live=human(),draw=s.phase==='pick',end=s.phase==='end',a=selectedMove()
+ main.classList.toggle('beforeHead',beforeHead())
+ const s=state,live=human()&&!beforeHead(),draw=s.phase==='pick',end=s.phase==='end',a=selectedMove()
  if(finalView&&(!end||finalView.state!==s))leaveFinalView()
  if(finalView)el('seeResult').textContent=t('Summary','สรุปผล')
  document.documentElement.lang=data.locale
  el('meta').textContent=t('Hand ','ตาที่ ')+s.round+(s.prices?' · ':' / 4 · ')+t('Solo','เล่นคนเดียว')
  el('lang').textContent=t('ไทย','EN');el('menu').textContent=t('Game','เกม')
  main.classList.toggle('melds',s.groups.length>0)
- el('seats').innerHTML=s.hands.slice(1).map((_,j)=>j+1).map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
+ el('seats').innerHTML=s.hands.slice(1).map((_,j)=>j+1).map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&!beforeHead()&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&!beforeHead()&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
  el('pile').textContent=t('Stock · Discards from oldest to newest','กองจั่ว · ไพ่ทิ้งจากเก่าไปใหม่')
  main.querySelector('.felt>.back')?.remove()
- el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw&&s.stock.length?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+s.discard.map(c=>face(c,live&&draw)).join('')
+ el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw&&s.stock.length?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+(beforeHead()?[]:s.discard).map(c=>face(c,live&&draw)).join('')
  el('hand').innerHTML=s.hands[0].map(c=>face(c,!end)).join('')||(s.down?'<div class="card">'+printCard('back')+'</div>':'')
  el('who').classList.toggle('active',live);el('who').textContent=name(0)+' · '+s.hands[0].length
  el('score').textContent=''
@@ -150,6 +154,7 @@ function render(){
  else if(live&&!draw&&!R.opened(R.view(s,0)))line=t('Keep sets private until you take a discard or win.','เก็บชุดไว้จนกว่าจะเก็บไพ่จากกองทิ้งหรือน็อค')
  else if(live&&selected.length>1&&!a)line=t('Select equal ranks or a suited run. Keep a discard.','เลือกตองหรือเรียงดอกเดียวกัน และเหลือไพ่ทิ้ง')
  else if(live&&options.length&&selected.length&&!choice)line=t('Tap a group to add, or discard.','แตะชุดเพื่อฝาก หรือทิ้งไพ่')
+ if(beforeHead())line=t('Dealing','แจกไพ่')
  el('status').textContent=end?t('Hand complete','จบตา'):line
  const single=!draw&&selected.length===1
  el('hint').hidden=el('action').hidden=!live
@@ -205,11 +210,11 @@ function render(){
  el('action').classList.toggle('throw',live&&!el('action').disabled&&el('action').textContent===labels.discard)
  // Update sibling button widths even on WebKit when the group control is added.
  document.querySelector('.moves').classList.toggle('grouping',!!el('groupHand'))
- if(!reveal.hidden)queueMicrotask(offerPair)
+ if(s.phase==='pair'||!reveal.hidden)queueMicrotask(offerPair)
  else if(!R.view(s,0).canReveal)pairPassed=false
 }
 function offerPair(){
- if(pairPassed||!human()||main.inert||!R.view(state,0).canReveal||document.querySelector('dialog[open]'))return
+ if(pairPassed&&state.phase!=='pair'||!human()||main.inert||!R.view(state,0).canReveal||document.querySelector('dialog[open]'))return
  ask({type:'reveal'})
 }
 el('room').addEventListener('close',offerPair)
@@ -259,7 +264,7 @@ function showTurn(){
  el('status').textContent=''
 }
 function schedule(){
- if(Room.active)return
+ if(Room.active||openingReveal===state)return
  clearTimeout(timer)
  if(main.inert||el('rename').open||el('opening').open||el('panel').open||el('zoom').open||state.phase==='end')return
  // Finish showing the last discard before announcing the next player.
@@ -276,7 +281,7 @@ function schedule(){
  timer=setTimeout(function advance(){
   if(drag||el('confirm').open){timer=setTimeout(advance,180);return}
   commitMove(autoMove())
- },2800)
+ },state.phase==='pair'?350:2800)
 }
 
 
@@ -297,15 +302,26 @@ function commitMove(action){
  const verb={reveal:t(' shows 2♣ Q♠',' โชว์ 2♣ Q♠'),draw:t(' draws',' จั่วไพ่'),take:t(' takes ',' เก็บ '),discard:t(' discards ',' ทิ้ง '),meld:t(' plays ',' เกิด '),add:t(' adds ',' ฝาก '),knock:t(' · WIN',' WIN')}
  const card=a.type==='take'?state.discard[a.index]:a.card||a.cards?.join(' ')||''
  const held=selected
- if(i)botLine=describe(i,a)
+ if(i&&base.phase!=='pair')botLine=describe(i,a)
  state=R.apply(base,action);clear()
  for(const [type,n] of Replay.record(data,base,action,state))cue(type,n)
  if(i&&state.phase!=='end')selected=held
  for(const c of [...aside])if(!state.hands[0].includes(c))forget(c)
- if(i)notice=name(i)+verb[a.type]+card
+ if(base.phase==='pair'){
+  lastSeat=-1
+  if(a.type==='reveal'){
+   openingReveal=state
+   const shown=state
+   setTimeout(()=>{
+    if(openingReveal!==shown)return
+    openingReveal=null
+    if(state===shown){render();schedule()}
+   },1800)
+  }
+ }else if(i)notice=name(i)+verb[a.type]+card
  persist();render()
  announceBills(R.scoring.bills(base),R.scoring.bills(state),name)
- if(a.type==='reveal'){schedule();return}
+ if(base.phase==='pair'||a.type==='reveal'){schedule();return}
  if(!i&&a.type==='take'&&!phone.matches)openBuilder()
  if(!i){
   const newGroup=document.querySelector('[data-seat="0"][data-group="'+(a.type==='add'||a.type==='extend'?a.index:state.groups.length-1)+'"]')
@@ -342,7 +358,7 @@ function begin(previous){
  aside=[];bundles=[];link={};botLine=null
  clearTimeout(timer);clear()
  if(!previous)return setupTable()
- state=R.deal(Session.shuffle(),previous);beginDeal()
+ state=R.startDeal(Session.shuffle(),previous);beginDeal()
 }
 function results(review){
  botLine=null;el('turn').hidden=true
@@ -366,7 +382,7 @@ el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
- d.innerHTML='<h2>Dummy · 0.30.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Open with a discard and at least one card from your hand. Take all newer discards too. If you draw before opening, keep your groups private unless you can finish this turn with WIN.','เกิดชุดแรกด้วยไพ่ที่เก็บจากกองกลางและไพ่ในมือเดิมอย่างน้อยหนึ่งใบ เก็บไพ่ที่ทิ้งตามมาทั้งหมดด้วย ถ้ายังไม่เกิดแล้วจั่ว ให้เก็บชุดไว้ในมือ เว้นแต่น็อคมืดได้ในตานี้ด้วย WIN')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.31.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Open with a discard and at least one card from your hand. Take all newer discards too. If you draw before opening, keep your groups private unless you can finish this turn with WIN.','เกิดชุดแรกด้วยไพ่ที่เก็บจากกองกลางและไพ่ในมือเดิมอย่างน้อยหนึ่งใบ เก็บไพ่ที่ทิ้งตามมาทั้งหมดด้วย ถ้ายังไม่เกิดแล้วจั่ว ให้เก็บชุดไว้ในมือ เว้นแต่น็อคมืดได้ในตานี้ด้วย WIN')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','เกิดด้วยไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  (state.prices?t('After the last draw and discard, only the next player can take to knock. Otherwise highest card score wins.','เมื่อจั่วหมดกองและทิ้งแล้ว คนถัดไปเก็บเพื่อน็อคได้เท่านั้น ถ้าน็อคไม่ได้ให้วัดแต้ม'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>'+
  ['2♣','Q♠'].map(c=>spetoName(c)+c).join(' ')+' = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
@@ -742,7 +758,7 @@ function dialog(title,body){
  cancel.focus({preventScroll:true})
  return {d,list,controls}
 }
-function waitingPlays(c){
+function waitingPlays(c,includeSingle=false){
  if(!human()||state.phase!=='play')return []
  const legal=moves(),bundle=bundles.find(g=>g.includes(c))
  const choices=legal.filter(m=>m.type==='meld'&&m.cards.includes(c)&&
@@ -754,7 +770,7 @@ function waitingPlays(c){
   try{R.apply(state,chain);choices.push(chain)}catch(e){if(e.message!=='Illegal move')throw e}
  }
  for(const m of legal)if(m.type==='add'&&m.card===c&&
-  !choices.some(x=>x.type==='extend'&&x.index===m.index))choices.push(m)
+  (includeSingle||!choices.some(x=>x.type==='extend'&&x.index===m.index)))choices.push(m)
  return choices
 }
 function sideMenu(c){
@@ -774,12 +790,12 @@ function sideMenu(c){
   list.insertAdjacentHTML('beforebegin',chainView(g,chain))
   if(phone.matches)button(t('Unlink & return','ยกเลิกฝากและคืนไพ่'),()=>{d.close();pull(c)},list).id='unlink16'
  }
- for(const move of waitingPlays(c)){
+ for(const move of waitingPlays(c,true)){
   const meld=move.type==='meld'
-  const label=meld?t('Meld','เกิด'):t('Add','ฝาก')
+  const label=meld?t('Meld','เกิด'):t('Add ','ฝาก ')+(move.cards||[move.card]).join(' ')
   const target=meld?move.cards:state.groups[move.index].cards
   const b=button(label+' · '+target.join(' '),()=>perform(move),list,'primary')
-  if(!meld&&!el('place'))b.id='place'
+  if(move.type==='add'&&!el('place'))b.id='place'
  }
  if(!el('unlink16'))button(t('Return','กลับเข้ามือ'),()=>{d.close();pull(c)},controls).id='pull'
  const away=legal.find(a=>a.type==='discard'&&a.card===c||a.type==='knock')
@@ -897,22 +913,21 @@ function ask(a){
  if(a.type==='reveal'){
   const base=state,v=R.view(state,0)
   if(!human()||!v.canReveal)return
-  const {missing,show}=choose.pairAdvice(v),rate=v.prices.reveal,n=v.counts.length-1
-  const reason=!rate?t('There is no bonus.','ไม่มีรางวัล เก็บไพ่ไว้เป็นความลับดีกว่า'):
-   !missing?t('Both cards have a group available.','ทั้งสองใบมีชุดรองรับแล้ว'):
-   show?t('The bonus is worth revealing your cards.','รางวัลคุ้ม แม้คู่แข่งจะรู้ไพ่สองใบ'):
-   t('Opponents may hold back cards you need.','ยังรอไพ่เข้าชุด โชว์แล้วคู่แข่งอาจเลี่ยงทิ้งให้')
+  const rate=v.prices.reveal
   const {d,controls}=dialog(t('Show both Spetos?','โชว์สเปโตคู่ไหม?'),mini(['Q♠','2♣'],'single')+
-   '<div class="pairPay">'+t('Bonus','คะแนนพิเศษ')+' '+signedPoints(rate*n)+' <small>'+signedPoints(rate)+' × '+n+t(' players',' คน')+'</small></div>'+
-   '<p class="pairAdvice"><b>'+(show?t('Suggested · Show','แนะนำให้โชว์'):t('Suggested · Keep private','แนะนำให้เก็บไว้'))+'</b><br>'+reason+'</p>'+
-   '<p class="rule">'+t('Everyone sees both cards. Keep them in hand and stay dark.','ทุกคนจะเห็นไพ่ทั้งสองใบ<br>ไพ่ยังอยู่ในมือและยังมืดอยู่')+'</p>')
+   '<p>'+t('Show for '+rate+' points from each player','โชว์แล้วรับ '+rate+' คะแนนจากทุกคน')+'</p>')
   d.classList.add('askPair')
-  el('cancel').textContent=t('Keep private','ไม่โชว์')
-  d.oncancel=el('cancel').onclick=()=>{pairPassed=true;persist();d.close()}
-  const yes=button(t('Show','โชว์'),()=>{
+  function decide(show){
    if(!d.open||!yes.isConnected||state!==base||!human()||!R.view(state,0).canReveal)return
-   yes.disabled=true;d.close();commitMove(a)
-  },controls,'primary')
+   d.close()
+   if(show)commitMove(a)
+   else if(state.phase==='pair')commitMove({type:'pass'})
+   else{pairPassed=true;persist()}
+  }
+  el('cancel').textContent=t('Keep private','ไม่โชว์')
+  el('cancel').onclick=()=>decide(false)
+  d.oncancel=e=>{e.preventDefault();decide(false)}
+  const yes=button(t('Show','โชว์'),()=>decide(true),controls,'primary')
   yes.id='ok'
   return
  }else if(a.type==='take'){
@@ -992,12 +1007,17 @@ function privateUI(){
  el('sideButton').hidden=true;el('shelf').replaceChildren()
 
  for(const c of [...aside])if(!state.hands[0].includes(c))forget(c)
+ let lastGroup
  for(const c of aside){
   const b=el('hand').querySelector('[aria-label="'+c+'"], [data-card="'+c+'"]')
   if(!b)continue
   b.querySelector('.tag')?.remove()
   const g=link[c]===undefined?null:state.groups[link[c]]
-  const label=g?name(g.opener):bundles.some(x=>x.includes(c))?t('Group','ชุด'):t('Held','เก็บ')
+  const bundle=bundles.find(x=>x.includes(c))
+  const group=g||bundle
+  b.classList.toggle('waitingStart',group!==lastGroup)
+  lastGroup=group
+  const label=g?name(g.opener):bundle?t('Group','ชุด'):t('Held','เก็บ')
   b.insertAdjacentHTML('beforeend','<span>'+label+'</span>')
   b.onclick=()=>sideMenu(c);el('shelf').append(b)
  }
@@ -1087,7 +1107,8 @@ async function beginDeal(){
  main.inert=true;el('skipDeal').hidden=false;el('skipDeal').textContent=t('Skip','ข้าม')
  const stock=document.querySelector('.back'),num=stock.querySelector('strong')
  num.textContent=52;el('score').style.visibility='hidden'
- document.querySelector('#cards .card').style.visibility='hidden'
+ const head=document.querySelector('#cards .card')
+ if(head)head.style.visibility='hidden'
  racks.flat().forEach(x=>x.style.visibility='hidden')
  const count=(i,n)=>{
   if(!i){

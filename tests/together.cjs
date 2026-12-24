@@ -19,7 +19,7 @@ function applyCommand(room,me,cmd,now){
  }
  if(cmd.action.type==='start'&&room.state.round===2&&room.seats.length===4){
   const deck=['2♣',...R.deck.slice(0,3),'Q♠',...R.deck.slice(3).filter(c=>!R.scoring.special(c))]
-  room.state=R.deal(deck,previous,1,room.prices,4,room.randomSeats,max=>max-1)
+  room.state=R.startDeal(deck,previous,1,room.prices,4,room.randomSeats,max=>max-1)
  }
  if(cmd.action.type==='start'&&room.state.round===2&&room.seats.length===3){
   // Advance only the absence clock. The real server still controls every move.
@@ -419,8 +419,14 @@ async function test(){
    await o.waitForFunction(()=>human()&&state.phase==='pick'&&!Room.current.game.covered[2])
   }
   if(n===4){
-   await o.waitForSelector('#confirm .pairAdvice')
-   assert.equal(await h.locator('#shownPair,.pairAdvice').count(),0)
+   await o.waitForSelector('#confirm.askPair')
+   assert.equal(await h.locator('#shownPair,#confirm.askPair[open]').count(),0)
+   for(const p of pages){
+    await p.waitForFunction(()=>state.phase==='pair')
+    assert.equal(await p.locator('#cards .card').count(),0)
+    assert.equal(await p.evaluate(()=>Room.current.game.head),undefined)
+    assert(await p.evaluate(()=>el('hand').children.length===7))
+   }
    await o.click('#ok')
    for(const [i,p] of pages.entries()){
     await p.waitForSelector('#shownPair')

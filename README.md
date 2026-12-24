@@ -1,4 +1,4 @@
-# Dummy 0.30.0
+# Dummy 0.31.0
 
 [Rules and interface agreement](docs/RULES-AND-INTERFACE.md) · Current house rules, approved changes, examples and open device checks.
 
@@ -10,7 +10,9 @@ If you draw from the stock before opening, you can only expose your first group 
 
 ## At the table
 
-Open Guide on the setup screen for controls, rules and bot strategy. Public groups scroll horizontally inside their panel. After a Solo win, collapse the winning play to inspect your hand, open Summary for individual payments or choose Next hand. If audio is interrupted, tap the temporary speaker to resume.
+Open Guide on the setup screen for controls, rules and bot strategy. Public sets and the Waiting Room scroll independently at the same card size. After opening and drawing or taking, push a waiting set upward to review a meld or a linked sequence. Tap a private card to choose a target, play one card or return it. Nothing becomes public until you confirm.
+
+If dealt Q♠ and 2♣ together, choose whether to show them immediately after dealing. The reward is the configured amount from each opponent. The first middle card opens after the decision and any public reveal. The original starter plays first. After a Solo win, collapse the winning play to inspect your hand, open Summary for individual payments or choose Next hand. If audio is interrupted, tap the temporary speaker to resume.
 
 Tap the Dummy logo at the top right to open the Game menu. When confirming a discard, the selected card sits directly on the felt. Tap the mint **Discard** (ทิ้งไพ่) button to play it or **Keep** (ไม่ทิ้ง) to return to your hand.
 

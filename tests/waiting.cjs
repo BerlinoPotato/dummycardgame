@@ -29,6 +29,7 @@ async function test(){
    await p.mouse.move(x+12,y+24);await p.mouse.down()
    await p.mouse.move(x+12+dx,y+24+dy,{steps:10});await p.mouse.up()
   }
+  assert(await rail.evaluate(r=>r.children[3].offsetLeft-r.children[2].offsetLeft>46),'separate held set from linked cards')
   await drag(-80,0)
   assert(await p.evaluate(()=>el('shelf').scrollLeft>0&&!el('confirm').open&&!el('mine').scrollLeft))
   await rail.press('ArrowLeft')
@@ -45,10 +46,23 @@ async function test(){
   assert.equal(await p.evaluate(()=>aside.length),5)
   await drag(0,-75);await p.click('#ok')
   assert.deepEqual(await p.evaluate(()=>state.groups.at(-1).cards),['5♠','6♠','7♠'])
+  await rail.locator('.card').first().tap({position:{x:8,y:12}})
+  assert.equal(await p.locator('#confirm .targetList .primary').count(),2,'keep the single-card add as well as the chain')
+  await p.keyboard.press('Escape')
   await drag(0,-75)
   assert.equal(await p.innerText('#ok'),'Add')
   await p.click('#ok')
   assert.deepEqual(await p.evaluate(()=>[aside,state.groups[0].cards,state.hands[0].length]),[[],['5♥','6♥','7♥','8♥','9♥'],5])
+  await p.evaluate(()=>{
+   state.groups.push({cards:['4♥','4♦','4♠'],owners:[1,1,1],opener:1},
+    {cards:['5♣','6♣','7♣'],owners:[2,2,2],opener:2})
+   state.hands[0]=['4♣','K♦'];aside=['4♣'];link={};persist();render()
+  })
+  await drag(0,-75)
+  assert.equal(await p.locator('#confirm .targetList .primary').count(),2,'choose a target before playing')
+  await p.locator('#confirm .targetList .primary').last().click()
+  await p.click('#ok')
+  assert.deepEqual(await p.evaluate(()=>state.groups.at(-1).cards),['4♣','5♣','6♣','7♣'])
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }

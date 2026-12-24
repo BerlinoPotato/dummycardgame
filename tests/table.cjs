@@ -23,7 +23,7 @@ async function test(){
   await p.click('#readGuide')
   assert(await p.evaluate(()=>Math.abs(el('bookTitle').getBoundingClientRect().top-el('closeBook').getBoundingClientRect().top)<15),'guide title and Back share a row')
   assert.equal(await p.innerText('#bookTitle'),lang==='en'?'Dummy guide':'คู่มือ Dummy')
-  for(const [i,count] of [5,7,4].entries()){
+  for(const [i,count] of [5,8,4].entries()){
    await p.locator('#manual nav button').nth(i).click()
    assert.equal(await p.locator('#manual details').count(),count)
    await p.locator('#manual summary').last().click()
@@ -77,7 +77,7 @@ async function test(){
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})
- assert.equal(await p.title(),'Dummy · 0.30.0')
+ assert.equal(await p.title(),'Dummy · 0.31.0')
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')
@@ -209,6 +209,8 @@ async function test(){
    await click('#toChart')
    if(s.round===4)break
    await click('#next')
+  }else if(s.phase==='pair'&&s.seat===0){
+   await click('#confirm #ok')
   }else if(s.seat!==0||await p.evaluate(()=>!human())){
    if(!reload){await p.reload();reload=true}
    await p.clock.fastForward(3000)

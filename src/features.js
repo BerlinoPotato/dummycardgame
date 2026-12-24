@@ -92,7 +92,7 @@ function enhance(){
  el('organize').textContent=t('Arrange','จัดชุด')
 
  document.querySelectorAll('.glow12').forEach(b=>b.classList.remove('glow12'))
- if(state.phase==='end'){el('announce').hidden=true;return}
+ if(state.phase==='end'||beforeHead()){el('announce').hidden=true;return}
  const seat=botLine?.i??state.seat
  const active=seat===0?el('who'):el('seat'+(seat-1))
  active.classList.add('glow12')
