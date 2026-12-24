@@ -114,10 +114,11 @@ async function test(){
   const originalSizes=new Map()
   for(const n of [4,7,9,12,13,15]){
    await sample(6,false,n)
-   for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[1280,800]]){
+   for(const [width,height] of [[744,1133],[1133,744],[320,568],[375,667],[390,844],[430,932],[1280,800]]){
     await resize(width,height)
     await checkHand(1)
     const size=(await dimensions()).slice(0,2)
+    if(width===744||width===1133)assert.equal(await p.locator('#hand .card').first().evaluate(c=>c.offsetWidth),width===744?164:116)
     if(n===4)originalSizes.set(width,size)
     assert.deepEqual(size,originalSizes.get(width),width+' fixed dimensions with '+n+' cards')
     if(n===13){

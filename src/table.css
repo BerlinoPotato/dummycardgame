@@ -1246,21 +1246,33 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
 @media(orientation:portrait){#zones{grid-area:1/1/2/-1}}
 @media(((orientation:portrait) and (max-width:600px)) or ((orientation:portrait) and (max-width:780px) and (pointer:coarse)) or ((orientation:landscape) and (min-width:960px) and (max-width:1133px) and (min-height:640px) and (max-height:780px) and (pointer:coarse))){
  #zones{grid-area:2/1/3/-1}
+ #table16 footer #zones{height:calc(min(12vw,6dvh)*1.4 + 16px);align-items:stretch;grid-template-rows:100%}
+#table16 footer #zones :is(#publicArea,#private){justify-content:center;position:relative;isolation:isolate}
+#table16 footer #zones :is(#publicArea,#private)::before{content:"";position:absolute;inset:0 6px 0 0;border-radius:14px;background:rgba(2,20,15,.2);filter:blur(1.6px);pointer-events:none;z-index:-1}
+#table16 footer #zones #private::before{inset:0 0 0 6px}#table16#table16:has(#hand.grouped){min-height:100dvh;height:100dvh}#table16#table16:has(#hand.grouped) .felt{flex:1 1 0;min-height:0}#table16#table16:has(#hand.grouped) footer{flex:none}
+ #table16 .felt #cards{--face:var(--pile-size);grid-auto-rows:calc(var(--face)*.36)}
+ #table16 .felt #cards.fullPile{grid-auto-rows:calc(var(--face)*.32)}
+ @media(min-height:701px){
+  #table16 .middle16:has(#cards .card:nth-child(8)){top:-8px}
+  #table16 .middle16:has(#cards .card:nth-child(15)){top:-25px}
+  #table16 .middle16:has(#cards.fullPile){top:-28px}
+ }
+ @media(min-width:601px){
+  #table16 .felt #cards{grid-auto-rows:calc(var(--face)*.31)}
+  #table16 .felt .middle16{top:-10px}
+  #table16 .felt .middle16:has(#cards.fullPile){top:-52px}
+ }
  #table16 footer{position:relative}
  #table16 footer .line{padding:0}
  #table16 footer:has(.throw) .line{padding-left:80px}
  #table16 .felt{grid-template-rows:min(90px,11dvh) minmax(0,1fr) 46px}
- #table16 .felt #cards:has(.card:nth-child(15)){--face:min(155px,24.6154vw,9.5dvh)}
- #table16 .felt #cards:has(.card:nth-child(22)){--face:min(155px,24.6154vw,8.8dvh)}
  #table16 .felt .side .rack{max-height:19dvh}
  @media(max-height:700px){
-  #table16 .felt #cards:has(.card:nth-child(8)):not(:has(.card:nth-child(15))){--face:min(24.6154vw,10.8dvh)}
   #table16 .felt .middle16:has(.fullPile) #expandPile{margin-top:-12px}
  }
  @media(max-height:629px){
   #table16 .felt .side .rack{max-height:15.5dvh}
   #table16 .felt .middle16 #expandPile{margin-top:-16px!important}
-  #table16 .felt #cards:has(.card:nth-child(8)):not(:has(.card:nth-child(15))){--face:9.6dvh}
  }
  #table16 .felt #turn:not([hidden]){grid-area:3/1/4/-1;position:static;transform:none;max-width:92%;margin:6px 0 0;pointer-events:none}
  #table16 .felt #bill{grid-area:3/1/4/-1;position:static;transform:none;justify-self:center;max-width:98%;background:#072a2196}
@@ -1311,9 +1323,10 @@ body #table16 header #menu{
 @media ((orientation:landscape) and (min-width:960px) and (max-width:1133px) and (min-height:640px) and (max-height:780px) and (pointer:coarse)){
  #table16#table16{width:590px;margin:auto}
  #table16 .felt .middle16 #expandPile{position:relative;left:110px}
+ #table16 .felt .middle16:has(#cards .card:nth-child(8)){top:-29px}
+ #table16 .felt .middle16:has(#cards.fullPile){top:-72px}
+ #table16 .felt #cards.fullPile{grid-auto-rows:calc(var(--face)*.235)}
  #table16 .felt{grid-template-rows:72px minmax(0,1fr) 38px}
- #table16 .felt #cards:has(.card:nth-child(15)){--face:100px;grid-auto-rows:41px}
- #table16 .felt #cards:has(.card:nth-child(22)){--face:90px;grid-auto-rows:39px}
 }
 
 #results:has(#receipt) #receipt .balance{display:grid;grid-template-columns:1fr 1fr;padding:12px;gap:10px;font-size:16px;text-align:center}

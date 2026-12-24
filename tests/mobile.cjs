@@ -48,6 +48,25 @@ async function test(){
  }
  assert(await p.evaluate(()=>el('mine').scrollLeft>40&&!document.querySelector('dialog[open]')))
  assert.equal(await p.evaluate(()=>JSON.stringify([state,selected])),beforeSwipe)
+ for(const [width,height,expected] of [[390,844,105],[430,932,116],[744,1133,164],[1133,744,116]]){
+  await p.setViewportSize({width,height})
+  await sample()
+  const sizes=await p.evaluate(()=>{
+   const result=[]
+   for(const n of [3,8,14,15,21,22,25]){
+    state.discard=R.deck.slice(0,n)
+    if(n===15){state.groups=[];aside=[];bundles=[]}
+    render()
+    const box=id=>el(id).getBoundingClientRect()
+    const bottom=Math.max(...Array.from(el('cards').children,c=>c.getBoundingClientRect().bottom))
+    if(bottom>box('openTitle').top)throw Error(innerWidth+' pile hits controls at '+n)
+    result.push([el('cards').firstElementChild.offsetWidth,box('hand').top,box('zones').height])
+   }
+   return result
+  })
+  assert.equal(sizes[0][0],expected,'pile width '+width)
+  for(const dims of sizes)assert.deepEqual(dims,sizes[0],'stable slots and pile '+width)
+ }
  for(const [width,height] of [[744,1133],[768,1024],[1133,744],[1024,768]]){
   await p.setViewportSize({width,height})
   await sample()

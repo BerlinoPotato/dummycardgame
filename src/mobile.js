@@ -71,18 +71,25 @@ function expandPile(){
   d.close();claim(b.dataset.card)
  })
 }
+// Size by viewport only, including when a pickup empties the discard pile.
+function pileWidth(){
+ if(innerWidth>600)return Math.round(Math.min(164,innerHeight*(innerWidth>innerHeight ? .156 : .145)))
+ return Math.round(Math.min(innerWidth*.27,innerHeight*(innerHeight<700 ? .088 : .125)))
+}
 function phonePile(){
+ el('cards').style.setProperty('--pile-size',pileWidth()+'px')
  const pile=el('cards'),stock=pile.querySelector('.back')
  if(stock)main.querySelector('.felt').append(stock)
  const count=pile.children.length
  pile.classList.toggle('fullPile',count>21)
  const scale=Math.min(innerWidth>600?1.5:1,innerWidth/390,innerHeight/770)
+ const wide=innerWidth>innerHeight
  const step=(pile.clientWidth-96*scale)/6
  const offset=Math.max(0,7-count)/2
  Array.from(pile.children).forEach((card,i)=>{
   const d=i%7+offset-3
-  card.style.rotate=d*5+'deg'
-  card.style.translate=(offset*step-d*10.5*scale)+'px '+d*d*1.75*scale+'px'
+  card.style.rotate=d*(wide?2:5)+'deg'
+  card.style.translate=(offset*step-d*10.5*scale)+'px '+d*d*(wide ? .4 : 1.75)*scale+'px'
  })
 }
 function moreSets(rack){
@@ -198,8 +205,8 @@ function divideSets(p){
  const low=Math.min(50,Math.ceil(12500/w)),high=Math.max(50,100-Math.ceil(7000/w))
  const share=p<=0?0:p>=100?100:Math.max(low,Math.min(high,Math.round(p)))
  zones.style.setProperty('--share',share+'%')
- el('publicArea').hidden=!share||(Room.active&&!el('mine').childElementCount)
- el('private').hidden=share===100||(Room.active&&!aside.length)
+ el('publicArea').hidden=!share
+ el('private').hidden=share===100
  cut.style.setProperty('--mark',share===100?'calc(100% - 1px)':share===0?'0px':'50%')
  cut.setAttribute('aria-valuenow',share)
  cut.setAttribute('aria-valuetext',t('Public ','ชุดเปิด ')+share+'% '+t('Private ','ชุดลับ ')+(100-share)+'%')
