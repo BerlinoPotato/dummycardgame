@@ -422,6 +422,12 @@ main.addEventListener('pointermove',e=>{
  const a=drag
  if(!a.ghost){
   if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<6)return
+  if(a.side&&(a.pan||Math.abs(e.clientX-a.x)>Math.abs(e.clientY-a.y))){
+   a.pan??={left:el('shelf').scrollLeft}
+   el('shelf').scrollLeft=a.pan.left+a.x-e.clientX
+   suppress=true
+   return
+  }
   clearTimeout(a.hold)
   suppress=true;a.ghost=a.group?fanGhost(a):a.b.cloneNode(true);cue('lift');a.ghost.classList.add('ghost')
   Object.assign(a.ghost.style,{width:a.rect.width+'px',margin:'0'})

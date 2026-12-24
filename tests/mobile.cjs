@@ -117,8 +117,8 @@ async function test(){
   assert.deepEqual(await steady(),start)
   assert(await p.evaluate(()=>['publicArea','private'].every(id=>{
    const box=el(id).getBoundingClientRect()
-   if(id==='publicArea'&&!el(id).hidden){
-    const rail=el('mine'),r=rail.getBoundingClientRect()
+   if(!el(id).hidden){
+    const rail=el(id==='publicArea'?'mine':'shelf'),r=rail.getBoundingClientRect()
     return getComputedStyle(rail).overflowX==='auto'&&r.left>=box.left-1&&r.right<=box.right+1
    }
    return [...el(id).querySelectorAll('.card')].every(c=>{

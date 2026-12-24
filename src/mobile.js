@@ -219,15 +219,11 @@ function divideSets(p){
  cut.setAttribute('aria-valuetext',t('Public ','ชุดเปิด ')+share+'% '+t('Private ','ชุดลับ ')+(100-share)+'%')
  cut.firstChild.textContent=share+' / '+(100-share)
  cut.firstChild.style.left=share<15?'35px':share>85?'-10px':'50%'
+ const size=Math.floor(Math.max(1,Math.min(innerWidth*.12,innerHeight*.06)))
  for(const id of ['mine','shelf']){
-  const rail=el(id),pub=id==='mine',n=rail.querySelectorAll('.card').length
-  if(!rail.clientWidth||!n)continue
-  const blocks=pub?rail.children.length:1,space=rail.clientWidth-6-(blocks-1)*4
-  const limit=Math.max(pub?1:44,Math.min(innerWidth*.12,innerHeight*.06))
-  const size=pub?Math.floor(limit):Math.max(1,Math.floor(Math.min(limit,(space-6*blocks)/(blocks+.31*(n-blocks)))))
-  const pitch=pub?size*.56:Math.min(size*.56,(space-(size+6)*blocks)/Math.max(1,n-blocks))
+  const rail=el(id)
   rail.style.setProperty('--zone',size+'px')
-  rail.style.setProperty('--overlap',(pitch-size)+'px')
+  rail.style.setProperty('--overlap',(-size*.44)+'px')
  }
  refreshArrows()
  return share
@@ -266,8 +262,6 @@ cut.onkeydown=e=>{
 
 {
  const rail=document.getElementById('mine')
- rail.tabIndex=0
-
  let mouse,pan=false
  rail.addEventListener('pointerdown',e=>{pan=false;if(e.pointerType==='mouse')mouse=[e.clientX,rail.scrollLeft]})
  rail.addEventListener('pointermove',e=>{
@@ -275,6 +269,9 @@ cut.onkeydown=e=>{
  })
  rail.onpointerup=rail.onpointercancel=()=>mouse=null
  rail.addEventListener('click',e=>{if(pan&&e.detail){e.stopImmediatePropagation();pan=false}},true)
+ for(const rail of [document.getElementById('mine'),document.getElementById('shelf')]){
+ rail.tabIndex=0
  rail.onwheel=e=>{if(rail.scrollWidth>rail.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();rail.scrollLeft+=e.deltaY}}
  rail.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();rail.scrollLeft+=e.key==='ArrowRight'?110:-110}}
+ }
 }
