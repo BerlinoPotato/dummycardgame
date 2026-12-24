@@ -1,5 +1,7 @@
 # Dummy 0.29.0
 
+[Rules and interface agreement](docs/RULES-AND-INTERFACE.md) · Current house rules, approved changes, examples and open device checks.
+
 [iPhone and Android commercialization handover](docs/COMMERCIALIZATION.md) · Release status, proposed business model and open decisions.
 
 Open each hand by taking a discard into a group with at least one card already in your hand. You also take every newer discard. Once opened, you may meld and add to public groups, even on that same turn. Grouping privately or showing both Spetos leaves you unopened.
