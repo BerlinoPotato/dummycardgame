@@ -99,3 +99,47 @@ function restore(state){
  S.start(data,R.deck,0,state.prices,[],false);data.state=state
  S.save(store,data);a.deepEqual(S.restore(store),data)
 }
+test('Dark bonus settings preserve win rows and multiply eligible shares per opponent',()=>{
+ const s=won()
+ Object.assign(s,{wasDark:true,head:'4♣',down:'Q♠',hands:[[],['7♣'],['5♠'],['8♣']],
+  groups:[group('4♣ 5♣ 6♣',0),group('9♠ 10♠ J♠',0),group('9♣ 9♦ 9♥',1),group('3♣ 3♦ 3♥',3)]})
+ s.events=[{kind:'publicHead',card:s.head,cards:s.groups[0].cards,to:0,from:null,source:'take',turn:1,cover:null}]
+ const before=receipt(s)
+ a.deepEqual(before.net,[1250,-350,-550,-350])
+ s.prices.darkBonuses=false
+ a.deepEqual(receipt(s),before)
+ s.prices.darkBonuses=true
+ const enabled=receipt(s)
+ a.deepEqual(enabled.net,[2000,-500,-1000,-500])
+ a.deepEqual(enabled.scores,before.scores)
+ const wins=r=>r.transfers.filter(e=>['dark','both'].includes(e.kind))
+ a.deepEqual(wins(enabled),wins(before))
+ s.events[0].from=3;s.events[0].cover='5♣'
+ a.deepEqual(receipt(s).net,[2000,-400,-800,-800])
+ s.prices.dark=3;s.prices.both=5
+ a.equal(receipt(s).transfers.find(e=>e.kind==='publicHead').amount,550)
+ s.prices.publicHead=0
+ a.equal(receipt(s).transfers.some(e=>e.kind==='publicHead'),false)
+ s.wasDark=false
+ const normal=receipt(s)
+ s.prices.darkBonuses=false
+ a.deepEqual(receipt(s),normal)
+})
+test('Shared Dark option is optional, boolean and independent of foolAll',()=>{
+ const p=R.scoring.sharedDefaults
+ for(const darkBonuses of [true,false])a.ok(R.scoring.valid({...p,darkBonuses,foolAll:true}))
+ for(const darkBonuses of [1,'false',null])a.ok(!R.scoring.valid({...p,darkBonuses}))
+ a.ok(!R.scoring.valid({...R.scoring.defaults,darkBonuses:true}))
+})
+test('Three seats keep reveal and other players at base rates even on a one-suit Dark win',()=>{
+ const s=R.deal(R.deck,null,0,{...R.scoring.sharedDefaults,darkBonuses:true},3)
+ Object.assign(s,{phase:'end',winner:0,wasDark:true,down:'7♦',hands:[[],['4♥'],['8♣']],
+  groups:[group('10♠ J♠ Q♠',0),group('2♣ 2♦ 2♥',1)],
+  events:[{kind:'reveal',to:0,from:null,cards:['2♣','Q♠']},
+   {kind:'publicSpeto',to:0,from:null,cards:['10♠','J♠','Q♠']},
+   {kind:'publicSpeto',to:1,from:null,cards:['2♣','2♦','2♥']}]})
+ const rows=receipt(s).transfers
+ a.deepEqual(rows.filter(e=>e.kind==='publicSpeto').map(e=>e.amount),[100,200,50,50])
+ a.deepEqual(rows.filter(e=>e.kind==='reveal').map(e=>e.amount),[50,50])
+ a.deepEqual(rows.filter(e=>['darkSuit','both'].includes(e.kind)).map(e=>e.amount),[400,400])
+})

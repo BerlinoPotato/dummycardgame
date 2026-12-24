@@ -180,7 +180,7 @@ const spetoName=c=>t('',c==='Q♠'?'แหม่มใหญ่ ':c==='2♣'?'�
 function paymentText(e,payers,names,targets=[e.to]){
  const from=payers.map(i=>names[i]).join(' · '),to=names[e.to]
  const label=ruleLabels(),award=['publicHead','publicSpeto'].includes(e.kind)
- const covered=award&&e.factor>1
+ const covered=award&&!!e.cover
  const linked=covered&&e.kind==='publicSpeto'&&e.source==='add'&&e.card&&R.scoring.linkTarget(e.cover)===e.card
  const win=['win','dark','both','suit','darkSuit'].includes(e.kind)
  const card=linked?null:covered?e.cover:award?e.card:win||e.kind==='unopened'||e.kind==='reveal'?null:e.cards?.[0]

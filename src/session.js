@@ -32,16 +32,19 @@ const Session=(R=>{
  const validOrder=a=>four(a,seat)&&a[0]===0&&new Set(a).size===4
  const fine=['full','link','assist','speto','fool']
  const awardKey=e=>e.kind==='publicSpeto'?e.kind+e.card:e.kind
- function validAward(e,transfer,table){
+ function validAward(e,transfer,table,prices){
+  const share=i=>R.scoring.bonusRate(prices,table.dark&&table.winners[0]===e.to,
+   !table.lines[i].some(l=>l.kind==='played'))
   if(e.kind==='reveal')return seat(e.to)&&integer(e.turn)&&e.turn>=1&&e.turn<=4&&
    cards(e.cards)&&e.cards.length===2&&e.cards.includes('2♣')&&e.cards.includes('Q♠')&&
    (transfer?seat(e.from)&&e.from!==e.to&&e.factor===1:e.from===null)
   if(!cards(e.cards)||!e.cards.includes(e.card)||!seat(e.to)||!integer(e.turn)||e.turn<1||
    !['take','add','meld'].includes(e.source)||e.kind==='publicSpeto'&&!R.scoring.special(e.card))return false
-  if(e.cover===null)return transfer?seat(e.from)&&e.from!==e.to&&e.factor===1:e.from===null
+  if(e.cover===null)return transfer?seat(e.from)&&e.from!==e.to&&e.factor===share(e.from):e.from===null
+  if(transfer&&e.factor!==[0,1,2,3].reduce((total,i)=>total+(i===e.to?0:share(i)),0))return false
   if(e.source==='add')return e.kind==='publicSpeto'&&e.cards.length===1&&R.scoring.linkTarget(e.cover)===e.card&&
-   seat(e.from)&&e.from!==e.to&&(!transfer||e.factor===3)
-  return e.source==='take'&&e.cards.includes(e.cover)&&e.from===R.offset(table,e.to,-1)&&(!transfer||e.factor===3)
+   seat(e.from)&&e.from!==e.to
+  return e.source==='take'&&e.cards.includes(e.cover)&&e.from===R.offset(table,e.to,-1)
  }
  function validReceipt(r,index,prices){
   if(r.order!==undefined&&!validOrder(r.order))return false
@@ -50,11 +53,11 @@ const Session=(R=>{
   const net=[0,0,0,0],awards=new Map()
   for(const e of r.transfers){
    if(R.scoring.isAward(e)){
-    if(!R.scoring.isShared(prices)||!validAward(e,true,r)||e.waived||e.amount!==prices[e.kind]*e.factor)return false
+    if(!R.scoring.isShared(prices)||!validAward(e,true,r,prices)||e.waived||e.amount!==prices[e.kind]*e.factor)return false
     if(e.source==='add'&&e.cover&&!r.lines[e.from].some(l=>l.kind==='played'&&l.cards.includes(e.cover)&&
      l.group.includes(e.card)&&r.lines[e.to].some(t=>t.kind==='played'&&t.cards.includes(e.card)&&t.group.includes(e.cover))))return false
-    const key=awardKey(e),details=JSON.stringify([e.to,e.turn,e.source,e.card,e.cards,e.cover,e.factor])
-    if(!awards.has(key))awards.set(key,{details,payers:new Set(),factor:e.factor})
+    const key=awardKey(e),details=JSON.stringify([e.to,e.turn,e.source,e.card,e.cards,e.cover])
+    if(!awards.has(key))awards.set(key,{details,payers:new Set(),count:e.cover?1:3})
     const award=awards.get(key)
     if(award.details!==details||award.payers.has(e.from))return false
     award.payers.add(e.from)
@@ -64,7 +67,7 @@ const Session=(R=>{
      typeof e.waived!=='boolean'||(e.turn!==undefined&&!integer(e.turn)))return false
    if(!e.waived){net[e.from]-=e.amount;net[e.to]+=e.amount}
   }
-  for(const {payers,factor} of awards.values())if(payers.size*factor!==3)return false
+  for(const {payers,count} of awards.values())if(payers.size!==count)return false
   return four(r.lines,(list,i)=>net[i]===r.net[i]&&Array.isArray(list)&&list.every(l=>
    ['played','head','held','down'].includes(l.kind)&&cards(l.cards)&&
    (['head','played'].includes(l.kind)?cards(l.group)&&l.cards.every(c=>l.group.includes(c)):l.group===undefined)&&integer(l.points))&&

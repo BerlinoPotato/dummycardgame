@@ -14,9 +14,9 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
  }
  const valid=(p)=>{
   const keys=Object.keys(isShared(p)?sharedDefaults:defaults)
-  const choice=isShared(p)&&Object.hasOwn(p,'foolAll')
-  return p&&typeof p.stack==='boolean'&&(!choice||typeof p.foolAll==='boolean')&&
-   Object.keys(p).length===keys.length+(choice?1:0)&&
+  const options=isShared(p)?['foolAll','darkBonuses'].filter(k=>Object.hasOwn(p,k)):[]
+  return p&&typeof p.stack==='boolean'&&options.every(k=>typeof p[k]==='boolean')&&
+   Object.keys(p).length===keys.length+options.length&&
   keys.every(k=>Object.hasOwn(p,k)&&(k==='stack'||Number.isInteger(p[k])&&
    (['dark','both','suit','darkSuit'].includes(k)?p[k]>=1&&p[k]<=16:p[k]>=0&&p[k]<=9999)))
  }
@@ -72,6 +72,9 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
  }
  const bonus=(s,i)=>s.events.some(e=>isHead(e)&&e.to===i)?s.prices.head-(s.houseRules&&!special(s.head)?sum([s.head]):0):0
  const score=s=>played(s).map((n,i)=>n-sum(s.hands[i])+bonus(s,i))
+ function bonusRate(prices,dark,unopened){
+  return dark&&prices.darkBonuses?Math.max(prices.dark,unopened?prices.both:1):1
+ }
  function receipt(s){
   const p=s.prices,scores=score(s),w=s.winner,net=s.hands.map(()=>0),transfers=[]
   const seats=[...s.hands.keys()],opponents=seats.length-1
@@ -100,10 +103,19 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
     if(!waived){net[e.from]-=amount;net[to]+=amount}
    }
   }
-  for(const e of s.events.filter(isAward)){
-   if(e.from!==null)pay(e,p[e.kind]*opponents,opponents)
-   else for(const from of seats)pay({...e,from},p[e.kind])
+  const dark=w!==null&&s.wasDark
+  function award(e,rate){
+   // A covering payer owes the sum of the original opponents' shares.
+   const multiply=dark&&e.to===w&&e.kind!=='reveal'
+   let total=0
+   for(const from of seats)if(from!==e.to){
+    const factor=bonusRate(p,multiply,!opened(s,from))
+    if(e.from===null)pay({...e,from},rate*factor,factor)
+    else total+=factor
+   }
+   if(e.from!==null)pay(e,rate*total,total)
   }
+  for(const e of s.events.filter(isAward))award(e,p[e.kind])
   // Keep the winner on the original event. Compare the full table cost before waiving fines.
   const fines=s.events.filter(e=>e.kind!=='head'&&!isAward(e))
    .map(e=>e.kind==='fool'&&p.foolAll?{...e,to:null}:e)
@@ -112,10 +124,9 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
    const best=fines.filter(x=>x.turn===e.turn).reduce((a,b)=>cost(b)>cost(a)?b:a)
    pay(e,p[e.kind]*(e.kind==='speto'?opponents:1),e.kind==='speto'?opponents:1,!p.stack&&best!==e)
   }
-  const dark=w!==null&&s.wasDark
   if(s.houseRules&&s.phase==='end'&&w!==null){
    function closing(kind){
-    for(const from of seats)pay({kind,from,to:w,cards:[s.down],turn:s.turn},p.publicSpeto)
+    award({kind,from:null,to:w,cards:[s.down],turn:s.turn},p.publicSpeto)
    }
    if(special(s.down))closing('closedSpeto')
    if(s.groups.some(g=>fits(g.cards,s.down)))closing('dummy')
@@ -162,6 +173,6 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
   if(unpaid.length)list.push({kind:'win',from:[],to:unpaid,amount:0})
   return list
  }
- return {bills,defaults,sharedDefaults,isShared,isAward,special,linkTarget,linkPayer,winOnly,isWinOnly,valid,record,score,receipt,bonus}
+ return {bonusRate,bills,defaults,sharedDefaults,isShared,isAward,special,linkTarget,linkPayer,winOnly,isWinOnly,valid,record,score,receipt,bonus}
 }
 if(typeof module!=='undefined')module.exports=tableScoring

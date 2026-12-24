@@ -227,3 +227,26 @@ test('new agreement survives reload and carries to the next deal without upgradi
  s.phase='end';a.equal(R.deal(R.deck,s).pointsPay,true)
  delete s.pointsPay;a.ok(!R.deal(R.deck,s).pointsPay)
 })
+test('Dark win settles and restores mixed Head shares without losing the replay',()=>{
+ const data={locale:'en'},prices={...R.scoring.sharedDefaults,darkBonuses:true}
+ S.start(data,R.deck,0,prices,['A','B','C','D'],false)
+ const group=(cards,i)=>({cards,owners:cards.map(()=>i),opener:i})
+  const s=data.state
+  Object.assign(s,{head:'4♣',turn:12,discard:['4♣','8♠'],groups:[group(['9♣','9♦','9♥'],1),group(['3♣','3♦','3♥'],3)],
+    hands:[['5♣','6♣','9♠','10♠','J♠','Q♠'],['7♣','K♣','K♥','4♦'],['5♠','6♠','7♠','2♥','8♦','J♦','K♦'],['A♣','2♦','5♥','6♥']]})
+  s.stock=R.deck.filter(c=>![...s.groups.flatMap(g=>g.cards),...s.hands.flat(),...s.discard].includes(c))
+  const first=R.legal(R.view(s,0)).find(m=>m.type==='take'&&m.index===0&&m.cards.length===3)
+  const second=R.legal(R.view(R.apply(s,first),0)).find(m=>m.type==='meld'&&m.cards.length===4&&!m.cards.includes('Q♠'))
+  const end=R.apply(s,{type:'turn',moves:[first,second,{type:'knock'}]})
+
+ data.state=end
+ S.save(store,data)
+ a.deepEqual(data.history[0].net,[2000,-500,-1000,-500])
+ a.deepEqual(S.restore(store),data)
+ const replay=require('../src/replay'),book={recording:{round:s.round,steps:[]}}
+ replay.record(book,s,{type:'turn',moves:[first,second,{type:'knock'}]},end)
+ a.deepEqual(book.latestReplay.steps[0].charges.filter(e=>e.kind==='publicHead').map(e=>e.amount),[100,200])
+ S.start(data,R.deck,0,R.scoring.sharedDefaults,['A','B','C','D'])
+ S.save(store,data)
+ a.deepEqual(S.restore(store),data)
+})
