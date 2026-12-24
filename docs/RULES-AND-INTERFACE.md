@@ -1,8 +1,8 @@
 # Dummy rules and interface agreement
 
-Revision 1 · 24 December 2026 · dummycardgame
+Revision 2 · 24 December 2026 · dummycardgame
 
-Start here when resuming work. The running baseline is Dummy 0.29.0. The player approved [offline review 24.5](superpowers/specs/2026-12-24-dark-win.html) for 0.30.0. The changes marked **Approved** below are design decisions pending implementation. See the [implementation plan](superpowers/plans/2026-12-24-dark-win.md). Keep existing saved hands, receipts and replays on their original terms. This agreement describes the current shared house rules for new Solo and Play Together tables. Legacy price formats and win-only games keep their own rules.
+Start here when resuming work. Dummy 0.30.0 follows the 0.29.0 baseline. The player approved [offline review 24.5](superpowers/specs/2026-12-24-dark-win.html) for 0.30.0. The changes marked **Approved** below are implemented in the local 0.30.0 build. See the [implementation plan](superpowers/plans/2026-12-24-dark-win.md). Keep existing saved hands, receipts and replays on their original terms. This agreement describes the current shared house rules for new Solo and Play Together tables. Legacy price formats and win-only games keep their own rules.
 
 ## Deal and play
 
@@ -68,6 +68,6 @@ Bots compete to win, consider discard risk and avoid giving others easy links, e
 
 ## Evidence and open issue
 
-On 24 December, headless Edge running local 0.29.0 at 744 × 1133 measured middle widths 141 → 108 → 100 px at 14 → 15 → 22 discards. At 430 × 932 the same counts gave 106 → 89 → 82 px. Hand width stayed 101 px. See the count selectors in src/table.css. Reducing viewport height to 600 px shrank hands to 71 px and restoring it returned them to 101 px. The report that reopening sometimes restores small cards remains unconfirmed on hardware. Check [the plan](superpowers/plans/2026-12-24-dark-win.md) before claiming a fix.
+On 24 December, headless Edge running local 0.29.0 at 744 × 1133 measured middle widths 141 → 108 → 100 px at 14 → 15 → 22 discards. At 430 × 932 the same counts gave 106 → 89 → 82 px. Hand width stayed 101 px. See the count selectors in src/table.css. Reducing viewport height to 600 px shrank hands to 71 px and restoring it returned them to 101 px. The report that reopening sometimes restores small cards remains unconfirmed on hardware. The 0.30.0 layout removes the pile-count size thresholds. A simulated missed resize also left the 390 × 844 hand and pile at 71 and 53 px until remeasurement. The new page-return and visibility listeners restored them to 96 and 105 px. This simulation does not establish what happened on the physical device. See the [release checks](superpowers/plans/2026-12-24-dark-win.md) for tested devices.
 
 Sources for future reviews include [legal play](../src/rules.js), [settlement](../src/scoring.js), [bots](../src/bots.js), [the guide](../src/guide.js), [controls](../README.md) and [room handover](PLAY-TOGETHER-HANDOVER.md). Update this record with the shipped version and dated test evidence when the release is verified.

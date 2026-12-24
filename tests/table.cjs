@@ -23,7 +23,7 @@ async function test(){
   await p.click('#readGuide')
   assert(await p.evaluate(()=>Math.abs(el('bookTitle').getBoundingClientRect().top-el('closeBook').getBoundingClientRect().top)<15),'guide title and Back share a row')
   assert.equal(await p.innerText('#bookTitle'),lang==='en'?'Dummy guide':'คู่มือ Dummy')
-  for(const [i,count] of [5,6,4].entries()){
+  for(const [i,count] of [5,7,4].entries()){
    await p.locator('#manual nav button').nth(i).click()
    assert.equal(await p.locator('#manual details').count(),count)
    await p.locator('#manual summary').last().click()
@@ -77,7 +77,7 @@ async function test(){
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})
- assert.equal(await p.title(),'Dummy · 0.29.0')
+ assert.equal(await p.title(),'Dummy · 0.30.0')
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')
@@ -94,7 +94,10 @@ async function test(){
  await p.evaluate(()=>localStorage.clear())
  const click=async sel=>{
   const b=p.locator(sel).first()
-  if(sel.startsWith('#hand '))return b.click({position:{x:10,y:24}})
+  if(sel.startsWith('#hand ')){
+   const r=await b.boundingBox()
+   return b.click({position:{x:r.width*.18,y:r.height*.18}})
+  }
   return b.click()
  }
  const fixture=async(hand,discard,phase='pick',groups=[])=>{
@@ -119,7 +122,12 @@ async function test(){
  await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true})
  async function drag(from,to,cancel=false){
   const xy=async sel=>{const b=p.locator(sel),r=await b.boundingBox()
-   if(sel===from&&sel.startsWith('#hand '))return {x:r.x+10,y:r.y+24}
+   if(sel===from&&sel.startsWith('#hand '))return b.evaluate(card=>{
+    // Grab the printed rank, since the bounding box includes empty rotated corners.
+    const r=card.getBoundingClientRect(),a=(parseFloat(getComputedStyle(card).rotate)||0)*Math.PI/180
+    const x=-.35*card.offsetWidth,y=-.31*card.offsetHeight
+    return {x:r.left+r.width/2+x*Math.cos(a)-y*Math.sin(a),y:r.top+r.height/2+x*Math.sin(a)+y*Math.cos(a)}
+   })
    if(sel.startsWith('#hand '))return b.evaluate(card=>{
     const r=card.getBoundingClientRect(),y=r.top+24
     const visible=[]

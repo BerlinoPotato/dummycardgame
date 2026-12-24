@@ -190,7 +190,10 @@ function layoutFans(h){
  // Preserve the old footer footprint so the pile never reflows.
  const tablet=phone.matches&&innerWidth>600
  const size=tablet?pileWidth():Math.floor(Math.min(101,innerHeight*.119,w*.255))
- const height=Math.ceil(size*1.40),reserve=Math.ceil(height+36+height*(tablet ? .48 : innerHeight<630 ? .43 : .58))
+ const height=Math.ceil(size*1.40)
+ // Leave room above the toolbar for the fourth discard row and the turn cue.
+ const tabletRows=innerWidth<innerHeight ? .48 : innerHeight<720 ? .30 : .38
+ const reserve=Math.ceil(height+36+height*(tablet ? tabletRows : innerHeight<630 ? .43 : .58))
  const lift=!tablet&&innerWidth<innerHeight?Math.max(0,Math.min(43,Math.floor((innerHeight-730)*.22))):0
  main.style.setProperty('--hand-lift',lift+'px')
  const step=(reserve+lift-height-26)/2

@@ -77,19 +77,22 @@ function pileWidth(){
  return Math.round(Math.min(innerWidth*.27,innerHeight*(innerHeight<700 ? .088 : .125)))
 }
 function phonePile(){
- el('cards').style.setProperty('--pile-size',pileWidth()+'px')
+ const face=pileWidth()
+ el('cards').style.setProperty('--pile-size',face+'px')
  const pile=el('cards'),stock=pile.querySelector('.back')
  if(stock)main.querySelector('.felt').append(stock)
  const count=pile.children.length
  pile.classList.toggle('fullPile',count>21)
  const scale=Math.min(innerWidth>600?1.5:1,innerWidth/390,innerHeight/770)
  const wide=innerWidth>innerHeight
- const step=(pile.clientWidth-96*scale)/6
+ // Inset the rotated outer corners as the card face grows.
+ const inset=Math.max(10.5*scale,face*.118)
+ const step=(pile.clientWidth-face)/6
  const offset=Math.max(0,7-count)/2
  Array.from(pile.children).forEach((card,i)=>{
   const d=i%7+offset-3
   card.style.rotate=d*(wide?2:5)+'deg'
-  card.style.translate=(offset*step-d*10.5*scale)+'px '+d*d*(wide ? .4 : 1.75)*scale+'px'
+  card.style.translate=(offset*step-d*inset)+'px '+d*d*(wide ? .4 : 1.75)*scale+'px'
  })
 }
 function moreSets(rack){

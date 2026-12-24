@@ -48,7 +48,22 @@ async function test(){
  }
  assert(await p.evaluate(()=>el('mine').scrollLeft>40&&!document.querySelector('dialog[open]')))
  assert.equal(await p.evaluate(()=>JSON.stringify([state,selected])),beforeSwipe)
- for(const [width,height,expected] of [[375,812,101],[390,844,105],[430,932,116],[744,1133,164],[1133,744,116]]){
+ // Simulate a suspended browser missing the resize back to its normal height.
+ await p.setViewportSize({width:390,height:600})
+ await p.waitForFunction(()=>el('hand').firstElementChild.offsetWidth===71)
+ const priorHand=await p.evaluate(()=>{
+  removeEventListener('resize',fit);removeEventListener('resize',sizeHand)
+  return JSON.stringify([state,fans,aside])
+ })
+ await p.setViewportSize({width:390,height:844})
+ await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))
+ await p.evaluate(()=>{
+  addEventListener('resize',fit);addEventListener('resize',sizeHand)
+  window.dispatchEvent(new Event('pageshow'))
+ })
+ await p.waitForFunction(()=>el('hand').firstElementChild.offsetWidth===96&&el('cards').firstElementChild.offsetWidth===105)
+ assert.equal(await p.evaluate(()=>JSON.stringify([state,fans,aside])),priorHand)
+ for(const [width,height,expected] of [[375,812,101],[390,844,105],[430,932,116],[744,1133,164],[1133,666,104],[1133,744,116]]){
   await p.setViewportSize({width,height})
   await sample()
   const sizes=await p.evaluate(()=>{
@@ -59,6 +74,8 @@ async function test(){
     render()
     const box=id=>el(id).getBoundingClientRect()
     const bottom=Math.max(...Array.from(el('cards').children,c=>c.getBoundingClientRect().bottom))
+    announce()
+    if(box('announce').top<bottom)throw Error(innerWidth+' turn cue covers pile at '+n)
     if(bottom>box('openTitle').top-46)throw Error(innerWidth+' pile hits controls at '+n)
     result.push([el('cards').firstElementChild.offsetWidth,box('hand').top,box('zones').height])
    }

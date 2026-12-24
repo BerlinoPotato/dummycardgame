@@ -1,4 +1,4 @@
-# Dummy 0.29.0
+# Dummy 0.30.0
 
 [Rules and interface agreement](docs/RULES-AND-INTERFACE.md) · Current house rules, approved changes, examples and open device checks.
 
@@ -35,7 +35,7 @@ Keep test data private. Room records persist in `rooms.sqlite` beside the key. P
 
 On a portrait phone, tap the upper-left stock to draw. Discards fan seven across and rise as the pile fills, up to 25 cards. Tap an exposed rank or use the magnifier to see all discards, oldest first. Tap a name for public sets, a +N badge for more sets or the eye for all sets. Amber marks one card left. Your private cards stay under the lock.
 
-The hand uses three closer rows and moves up where space permits. The middle pile stays fixed. The Q♠ and 2♣ reminder disappears when the player who showed them starts their next turn. The points and replay still show the reveal. On portrait phones, the last play and score notices share a space below the discard pile so the cards stay still. Scoring notices name the rule and payment. When one player pays everyone, the amount shown is per opponent. The ring around × shows the time remaining. Tap × to advance to the next notice. Display preferences let you set the duration from 1 to 60 seconds, initially 3.
+The hand uses three closer rows and moves up where space permits. On phones and iPad mini the middle cards keep their size as the pile grows. The public and waiting areas keep their space when empty, so the first hand row stays in place. The Q♠ and 2♣ reminder disappears when the player who showed them starts their next turn. The points and replay still show the reveal. On portrait phones, the last play and score notices share a space below the discard pile so the cards stay still. Scoring notices name the rule and payment. When one player pays everyone, the amount shown is per opponent. The ring around × shows the time remaining. Tap × to advance to the next notice. Display preferences let you set the duration from 1 to 60 seconds, initially 3.
 
 To review a public play on a phone, choose **Review turn** in the meld or link dialog, then select a discard. Check the plays before confirming. Back leaves the turn unchanged.
 
@@ -55,7 +55,7 @@ Bots use visible cards and hand counts to assess discard risk. A winning pickup 
 
 ## Table rules
 
-New shared hands use the 0.26.0 rules. Existing saved hands finish with their original scoring. Each unopened loser doubles their win deduction on a knock or points win (แพ้มืด). Both dark keeps its separate ×4 default. Special awards stay independent.
+New shared hands use the 0.26.0 rules. Existing saved hands finish with their original scoring. Each unopened loser doubles their win deduction on a knock or points win (แพ้มืด). Both dark keeps its separate ×4 default. Dark win defaults to Win only. Before the game the Solo player or room host can also multiply the winner’s Head, Speto and Dummy awards, including the closing card. Each opponent’s dark rate applies independently. Win amounts stay unchanged.
 
 A closing Q♠ or 2♣ earns คว่ำสเปโต. A closing card that fits any public set, including your own, earns คว่ำดัมมี่ once. Each award uses the public Speto rate per opponent. A matching Speto earns both. The head replaces its ordinary pip value with 50 by default. A Speto head counts 100.
 
