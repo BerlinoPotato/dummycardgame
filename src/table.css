@@ -1258,7 +1258,7 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
  @media(min-height:701px){
   #table16 .middle16:has(#cards .card:nth-child(8)){top:-8px}
   #table16 .middle16:has(#cards .card:nth-child(15)){top:-25px}
-  #table16 .middle16:has(#cards.fullPile .card){top:clamp(-52px,calc(20dvh - 198px),-32px)}
+  #table16 .middle16:has(#cards.fullPile .card){top:clamp(-52px,calc(20dvh - 210px),-32px)}
  }
  @media(min-width:601px){
   #table16 .felt #cards{grid-auto-rows:calc(var(--face)*.31)}

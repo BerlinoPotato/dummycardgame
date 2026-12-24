@@ -63,7 +63,7 @@ async function test(){
  })
  await p.waitForFunction(()=>el('hand').firstElementChild.offsetWidth===96&&el('cards').firstElementChild.offsetWidth===105)
  assert.equal(await p.evaluate(()=>JSON.stringify([state,fans,aside])),priorHand)
- for(const [width,height,expected] of [[375,812,101],[390,844,105],[430,932,116],[744,1133,164],[1133,666,104],[1133,744,116]]){
+ for(const [width,height,expected] of [[390,699,62],[390,700,62],[390,701,88],[375,812,101],[390,844,105],[430,830,104],[430,932,116],[640,800,105],[700,900,125],[744,960,137],[744,1133,164],[1133,666,104],[1133,744,116]]){
   await p.setViewportSize({width,height})
   await sample()
   const sizes=await p.evaluate(()=>{

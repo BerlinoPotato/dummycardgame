@@ -73,8 +73,12 @@ function expandPile(){
 }
 // Size by viewport only, including when a pickup empties the discard pile.
 function pileWidth(){
- if(innerWidth>600)return Math.round(Math.min(164,innerHeight*(innerWidth>innerHeight ? .156 : .145)))
- return Math.round(Math.min(innerWidth*.27,innerHeight*(innerHeight<700 ? .088 : .125)))
+ if(innerWidth>600){
+  // On shorter tablets both the pile and the hand share the available height.
+  const portrait=Math.min(innerHeight*.145,innerHeight*.20-55)
+  return Math.round(Math.min(164,innerWidth>innerHeight ? innerHeight*.156 : portrait))
+ }
+ return Math.round(Math.min(innerWidth*.27,innerHeight*(innerHeight<=700 ? .088 : .125)))
 }
 function phonePile(){
  const face=pileWidth()
