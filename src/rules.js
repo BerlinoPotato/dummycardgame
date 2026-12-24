@@ -43,20 +43,30 @@ const Rules=(()=>{
    ...(prices?{prices:{...prices},events:[],turn:0,head:cards[dealt],wasDark:false}:{}),
    phase:'pick',round:prev?prev.round+1:1,totals:prev?[...prev.totals]:Array(count).fill(0),down:null,winner:null}
  }
+ // Old saved hands keep their turn-based offer. New deals reserve the Head.
+ function startDeal(...args){
+  const s=deal(...args)
+  if(!scoring.isShared(s.prices))return s
+  s.earlyPair=true
+  const holder=s.hands.findIndex(h=>h.includes('2♣')&&h.includes('Q♠'))
+  if(holder!==-1){s.phase='pair';s.seat=holder;s.discard=[]}
+  return s
+ }
  function view(s,i){
   const shared=scoring.isShared(s.prices),shown=shared&&s.events.find(e=>e.kind==='reveal')
   const revealed=shown?{seat:shown.to,cards:shown.cards}:s.revealed??null
   // A reveal records the upcoming pick. The final opponent still plays after drawing.
   const completed=s.turn-(s.phase==='play'?1:0)
   const pairExpired=shown?completed>=shown.turn-1+s.hands.length:s.pairExpired
-  const canReveal=shared&&!revealed&&i===s.seat&&s.phase==='pick'&&s.turn<s.hands.length&&
+  const canReveal=shared&&!revealed&&i===s.seat&&(s.phase==='pair'||!s.earlyPair&&s.phase==='pick'&&s.turn<s.hands.length)&&
    s.hands[i].includes('2♣')&&s.hands[i].includes('Q♠')
   const prev=s.lastDiscard
-  return structuredClone({seat:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
+  return structuredClone({seat:s.phase==='pair'&&i!==s.seat?s.dealer:s.seat,hand:s.hands[i],counts:s.hands.map(h=>h.length),groups:s.groups,
     ...(s.order?{order:s.order}:{}),
     ...(s.lastChance?{lastChance:true}:{}),
     ...(s.houseRules?{houseRules:true}:{}),
-    ...(shared?{head:s.head,prices:s.prices,revealed,canReveal}:{}),
+    ...(s.earlyPair?{earlyPair:true}:{}),
+    ...(shared?{...(s.phase==='pair'?{}:{head:s.head}),prices:s.prices,revealed,canReveal}:{}),
     ...(pairExpired?{pairExpired:true}:{}),
     ...(shared&&s.spetoPickups?{spetoPickups:s.spetoPickups}:{}),
     ...(shared&&prev&&prev.card===s.discard.at(-1)?{lastDiscard:{i:prev.i,card:prev.card}}:{}),
@@ -102,6 +112,7 @@ const Rules=(()=>{
  }
  function legal(v){return options(v,false)}
  function options(v,finishing){
+  if(v.phase==='pair')return v.canReveal?[{type:'pass'},{type:'reveal'}]:[]
   const h=v.hand,out=[]
   if(v.phase==='pick'){
    if(v.remaining)out.push({type:'draw'})
@@ -180,6 +191,10 @@ const Rules=(()=>{
   if(!a)throw Error('Illegal move')
   const s=structuredClone(input),i=s.seat,h=s.hands[i]
   if(s.prices)scoring.record(s,a)
+  if(s.phase==='pair'){
+   s.seat=s.dealer;s.phase='pick';s.discard=[s.head]
+   return s
+  }
   const remove=c=>h.splice(h.indexOf(c),1)
   if(a.type==='take'||a.type==='draw'){
    const prev=s.lastDiscard
@@ -237,6 +252,6 @@ const Rules=(()=>{
   }
   return s
  }
- return {deck,deal,after,offset,rank,leaders,groups,view,legal,fits,privateLinks,opened,extensionSteps,apply,applyTurn,score,played,players,points,sum,scoring}
+ return {deck,deal,startDeal,after,offset,rank,leaders,groups,view,legal,fits,privateLinks,opened,extensionSteps,apply,applyTurn,score,played,players,points,sum,scoring}
 })()
 if(typeof module!=='undefined')module.exports=Rules

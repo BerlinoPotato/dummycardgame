@@ -123,6 +123,7 @@ test('reveal, link and covered pickup validate against the order of the hand tha
  const store={setItem(k,v){this.v=v},getItem(){return this.v}}
  S.start(data,R.deck,0,R.scoring.sharedDefaults,names)
  const s=data.state
+ delete s.earlyPair // Existing saved hand with a turn-based reveal.
  s.order=[0,3,2,1]
  s.groups=[{cards:['8♠','9♠','10♠'],owners:[3,3,3],opener:3}]
  s.hands=[['3♣','A♦'],['3♥'],['4♣','A♣'],['Q♠','2♣','J♠','6♦']]

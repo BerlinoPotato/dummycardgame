@@ -9,7 +9,7 @@ const Session=(R=>{
   return a
  }
  function start(data,cards,first,prices,names,randomSeats=true){
-  const state=R.deal(cards,null,first,prices,4,randomSeats)
+  const state=R.startDeal(cards,null,first,prices,4,randomSeats)
   state.pointsPay=true
   const archives=data.archives||[]
   if(data.version===2&&data.history.length)archives.push({names:[...names],prices:data.state.prices,randomSeats:data.state.randomSeats===true,history:data.history})
@@ -106,7 +106,10 @@ const Session=(R=>{
     if(!validAward(e,false,s)||seen.has(key))return false
     if(e.source==='add'&&e.cover&&!s.groups.some(g=>g.spetoLink===e.cover&&g.cards.includes(e.card)&&
      g.owners[g.cards.indexOf(e.cover)]===e.from))return false
-    if(e.kind==='reveal'){
+    if(e.kind==='reveal'&&s.earlyPair){
+     if(e.turn!==1||e.cards.some(c=>s.stock.includes(c)||s.head===c)||
+      !s.turn&&!e.cards.every(c=>s.hands[e.to].includes(c)))return false
+    }else if(e.kind==='reveal'){
      if(e.cards.some(c=>s.stock.includes(c)||s.head===c)||e.to!==R.offset(s,s.dealer,e.turn-1)||e.turn>s.turn+1||
       e.turn>s.turn&&(s.phase!=='pick'||s.seat!==e.to||!e.cards.every(c=>s.hands[e.to].includes(c))))return false
     }else if(e.turn>s.turn||e.kind==='publicHead'&&e.card!==s.head||
@@ -134,7 +137,7 @@ const Session=(R=>{
    if((data.version===2?!validTable(data,s):data.version!==1||s.prices!==undefined||![1,2,3,4].includes(s.round))||
     !['en','th'].includes(data.locale)||!seat(s.seat)||!seat(s.dealer)||
     !seat(first)||s.dealer!==(first+s.round-1)%4||
-    !['pick','play','end'].includes(s.phase))return null
+    !['pair','pick','play','end'].includes(s.phase))return null
    if(!Array.isArray(s.hands)||s.hands.length!==4||!s.hands.every(Array.isArray)||
     !Array.isArray(s.stock)||!Array.isArray(s.discard)||!Array.isArray(s.groups)||
     !Array.isArray(s.totals)||s.totals.length!==4||!s.totals.every(Number.isSafeInteger))return null
@@ -144,7 +147,11 @@ const Session=(R=>{
    }else if(s.phase==='end'?!s.down&&s.stock.length:(s.phase==='pick'&&!s.stock.length)||s.down)return null
    if(s.down?!seat(s.winner)||s.seat!==s.winner:s.winner!==null)return null
    if(s.hands.some((h,i)=>i===s.winner?h.length!==0:!h.length))return null
-   const all=[...s.hands.flat(),...s.stock,...s.discard,...s.groups.flatMap(g=>g.cards),...(s.down?[s.down]:[])]
+   const pending=s.phase==='pair'
+   if(s.earlyPair!==undefined&&(s.earlyPair!==true||!R.scoring.isShared(s.prices)))return null
+   if(pending&&(!s.earlyPair||s.turn||s.discard.length||s.events.length||s.groups.length||
+    !s.hands.every(h=>h.length===7)||!R.view(s,s.seat).canReveal))return null
+   const all=[...s.hands.flat(),...s.stock,...s.discard,...(pending?[s.head]:[]),...s.groups.flatMap(g=>g.cards),...(s.down?[s.down]:[])]
    if(all.length!==52||!R.deck.every(c=>all.includes(c)))return null
    for(const g of s.groups){
     if(g.opener!==undefined&&!seat(g.opener))return null

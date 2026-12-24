@@ -77,6 +77,7 @@ test('stock exhaustion keeps original seating until the next finish and never ad
   assert.ok(frames.at(-1).charges.some(x=>['win','unopened'].includes(x.kind)))
   r.seats.forEach(s=>s.ready=true)
   play(r,{type:'start'})
+  if(r.state.phase==='pair')play(r,{type:'pass'})
   play(r,draw)
   const fresh=viewFor(r,2,0)
   assert.notDeepEqual(fresh.order,originalOrder)

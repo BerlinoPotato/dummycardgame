@@ -117,6 +117,7 @@ const choose=((R)=>{
  }
  function choose(v){
   const legal=R.legal(v)
+  if(v.phase==='pair')return legal.find(m=>m.type===(pairAdvice(v,legal).show?'reveal':'pass'))
   if(legal.length<=1)return legal[0]
   if(v.phase==='play'){
    const plan=finish(v)

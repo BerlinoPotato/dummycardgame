@@ -10,6 +10,7 @@ const Replay=(R=>{
   })
  }
  function record(book,before,action,after){
+  if(action.type==='pass')return [] // No public step, sound or seat for a private pass.
   const {seat,round}=before
   const moves=action.type==='extend'?R.extensionSteps(action):action.type==='turn'?action.moves:[action]
   const charges=changes(before,after).map(({kind,from,to,amount})=>({kind,from,to,amount}))
@@ -19,7 +20,7 @@ const Replay=(R=>{
 
   // Take the deal before the first accepted move. Old games already in progress
   // have no reliable initial hands, so omit playback for those games.
-  if(before.turn===0&&!before.events.length&&before.phase==='pick'){
+  if(before.turn===0&&!before.events.length&&['pair','pick'].includes(before.phase)){
    book.recording=structuredClone({round,order:before.order||[...before.hands.keys()],
     dealer:before.dealer,hands:before.hands,discard:before.discard,remaining:before.stock.length,steps:[]})
   }
@@ -29,6 +30,10 @@ const Replay=(R=>{
    if(moves.some(a=>a.type==='take'||a.type==='discard'))step.discard=after.discard
    if(moves.some(a=>a.cards||a.type==='add'))step.groups=after.groups
    film.steps.push(structuredClone(step))
+   if(before.phase==='pair'){
+    film.steps.push({seat:after.dealer,moves:[{type:'head'}],charges:[],hand:[...after.hands[after.dealer]],
+     remaining:after.stock.length,discard:[...after.discard]})
+   }
   }
   if(after.phase==='end'){
    book.latestReplay=film?.round===round?film:null

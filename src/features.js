@@ -36,7 +36,7 @@ function soundLabel(type){
  const labels={
   select:t('Select','เลือก'),lift:t('Lift','ยก'),insert:t('Insert','แทรก'),keep:t('Keep','เก็บไว้'),group:t('Group','จัดกลุ่ม'),split:t('Split','แยก'),
   deal:t('Deal','แจก'),draw:t('Draw','จั่ว'),take:t('Take','เก็บ'),meld:t('Meld','เกิด'),add:t('Lay off','ฝาก'),discard:t('Discard','ทิ้ง'),
-  reveal:t('Show pair','โชว์คู่'),knock:t('Knock','น็อค'),turn:t('Turn','ถึงตา'),penalty:t('Deduction','หักคะแนน'),
+  head:t('Turn up Head','เปิดไพ่หัว'),reveal:t('Show pair','โชว์คู่'),knock:t('Knock','น็อค'),turn:t('Turn','ถึงตา'),penalty:t('Deduction','หักคะแนน'),
   victory:t('Win','ชนะ'),oops:t('Winning discard','ตีโง่'),open:t('Open','เปิด'),zoom:t('Zoom','ขยาย'),scroll:t('Scroll','เลื่อน'),rename:t('Rename','เปลี่ยนชื่อ')
  }
  return labels[type]

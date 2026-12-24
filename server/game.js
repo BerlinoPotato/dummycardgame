@@ -26,7 +26,7 @@ function start(room,now){
   }
   room.receipts=[]
  }
- room.state=R.deal(shuffle(),room.state,room.draws.at(-1).leaders[0],room.prices,n,room.randomSeats,randomInt)
+ room.state=R.startDeal(shuffle(),room.state,room.draws.at(-1).leaders[0],room.prices,n,room.randomSeats,randomInt)
  if(room.pointsPay===true)room.state.pointsPay=true
  room.sounds=[['deal',1]]
  delete room.recording
@@ -50,10 +50,15 @@ function viewFor(room,me,now=Date.now()){
  if(!room.state)return null
  const {phase,round,dealer,first,head,turn,totals}=room.state
  const {draws,receipts,covered}=room
- return {...R.view(room.state,me),phase,round,dealer,first,head,turn,
+ const view=R.view(room.state,me)
+ const waiting=phase==='pair'&&me!==room.state.seat
+ if(room.openAt){delete view.head;view.discard=[]}
+ return {...view,phase:room.openAt?'show':phase,round,dealer,first,...(phase==='pair'||room.openAt?{}:{head}),turn,
   replay:Replay.project(room.latestReplay,me),sounds:structuredClone(room.sounds||[]),
   bills:R.scoring.bills(room.state),headBonus:R.scoring.bonus(room.state,me),wasDark:me===room.state.seat&&phase==='play'&&room.state.wasDark,
-  ...structuredClone({totals,draws,receipts,covered}),...status(room,now)}
+  ...structuredClone({totals,draws,receipts,covered}),...status(room,now),
+  ...(waiting?{actingRobot:false}:{}),
+  ...(room.openAt?{actingRobot:false,deadline:null,decision:false}:{})}
 }
 function receiptFor(state){
  const {round,order,winners,dark,scores,net,transfers}=R.scoring.receipt(state)
@@ -71,6 +76,7 @@ function move(room,action,now){
   throw e
  }
  ;(room.sounds??=[]).push(...Replay.record(room,room.state,action,next))
+ if(room.state.phase==='pair'&&action.type==='reveal')room.openAt=now+1800
  room.state=next
  room.nextBot=now+700
  if(next.phase==='end'){
@@ -80,7 +86,7 @@ function move(room,action,now){
   for(const s of room.seats)s.ready=s.kind==='robot'
   return receipt
  }
- if(next.phase==='pick'&&action.type!=='reveal'){
+ if(next.phase==='pick'&&(action.type!=='reveal'||room.openAt)){
   room.turnStart=now
   if(!absent(room.seats[next.seat],now))room.covered[next.seat]=false
  }
@@ -104,7 +110,7 @@ function applyCommand(room,me,{id,version,action},now=Date.now()){
   check(me===0,'forbidden')
   start(room,now)
  }else{
-  check(room.state&&room.state.phase!=='end','illegal')
+  check(room.state&&!room.openAt&&room.state.phase!=='end','illegal')
   const {decision,paused,actingRobot}=status(room,now)
   if(['pause','resume','robot','wait'].includes(action.type)){
    check(me===0,'forbidden')
@@ -131,6 +137,12 @@ function applyCommand(room,me,{id,version,action},now=Date.now()){
 }
 function tick(room,now=Date.now()){
  if(!room.state||room.state.phase==='end')return false
+ if(room.openAt){
+  if(now<room.openAt)return false
+  delete room.openAt
+  room.turnStart=now;room.nextBot=now+700;room.version++
+  return true
+ }
  const {actingRobot,deadline,paused}=status(room,now)
  if(paused)return false
  if(actingRobot&&now>=room.nextBot){

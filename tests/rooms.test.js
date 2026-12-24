@@ -66,6 +66,10 @@ for(const n of [3,4])for(const randomSeats of [true,false])test(n+' players reta
  function deal(){
   for(const p of people)r=edit(r,'ready',{ready:true},p).room
   play(0,{type:'start'})
+  if(r.game.phase==='pair'){
+   const holder=people.findIndex(p=>run({...p},'poll').room.game.canReveal)
+   play(holder,{type:'pass'})
+  }
  }
  deal()
  const ids=n===3?[0,1,2]:[0,1,2,3]
@@ -116,6 +120,7 @@ for(const type of ['join','create'])test('live host keeps control after rejected
  for(const p of people)r=edit(r,'ready',{ready:true},p).room
  const play=(p,action)=>edit(r,'game',{id:randomUUID(),action},p).room
  r=play(host,{type:'start'})
+ if(r.game.phase==='pair')r=play(people.find(p=>run({...p},'poll').room.game.canReveal),{type:'pass'})
  assert.throws(()=>run(host,type,{token,seat:1,name:'Bee',count:3,title:'Sunday',robots:1,leave:r.id}),/hosting/)
  assert.equal(run(host,'poll').room.id,r.id)
  for(let i=0;i<2&&r.game.seat!==0;i++){
