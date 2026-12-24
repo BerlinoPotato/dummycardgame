@@ -480,6 +480,11 @@ function drop(e){
  }
  a.ghost.remove();a.b.classList.remove('source');unmark();main.classList.remove('pushing')
  if(e.type!=='pointerup'||!a.b.isConnected)return
+ // Touch drags may start vertically before becoming a horizontal swipe.
+ if(a.side&&Math.abs(a.x-e.clientX)>Math.abs(a.y-e.clientY)){
+  el('shelf').scrollLeft+=a.x-e.clientX
+  return
+ }
  if(a.side&&a.y-e.clientY>32&&human()&&state.phase==='play'){
   const choices=waitingPlays(a.c)
   if(choices.length===1)return perform(choices[0])

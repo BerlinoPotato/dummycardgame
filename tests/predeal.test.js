@@ -49,3 +49,33 @@ test('restore pending and resolved non-starter, skip a split pair',()=>{
  S.save(store,data);a.deepEqual(S.restore(store),data)
  a.equal(R.startDeal(R.deck,null,0,R.scoring.sharedDefaults).phase,'pick')
 })
+
+test('a private decision cannot be batched with the starter’s turn',()=>{
+ const d=deck(4)
+ for(const [idx,c] of [[0,'5♥'],[4,'6♥'],[8,'10♣'],[28,'7♥']]){
+  const pos=d.indexOf(c)
+  ;[d[idx],d[pos]]=[d[pos],d[idx]]
+ }
+ const s=R.startDeal(d,null,0,R.scoring.sharedDefaults)
+ const moves=[{type:'take',index:0,cards:['5♥','6♥','7♥']},{type:'discard',card:'10♣'}]
+ a.equal(R.applyTurn(R.apply(s,{type:'pass'}),moves).seat,1)
+ for(const type of ['pass','reveal']){
+  a.throws(()=>R.apply(s,{type:'turn',moves:[{type},...moves]}),/Illegal/)
+ }
+})
+
+test('temporary timeout coverage never identifies a private pass or takes a future turn',()=>{
+ const s=R.startDeal(deck(4),null,0,{...R.scoring.sharedDefaults,reveal:0})
+ const room={state:s,auto:true,version:0,seats:s.hands.map((_,i)=>({kind:'human',seen:i===1?0:60000})),
+  covered:[false,false,false,false],turnStart:0}
+ a.ok(tick(room,60001))
+ const waiting=viewFor(room,2,60001)
+ a.deepEqual(waiting.covered,[false,false,false,false])
+ a.equal(waiting.actingRobot,false)
+ a.ok(tick(room,61000))
+ const v=viewFor(room,2,61000)
+ a.equal(v.phase,'pick');a.equal(v.seat,0)
+ a.deepEqual(v.covered,[false,false,false,false])
+ a.deepEqual(v.sounds,[])
+ a.equal(v.revealed,null)
+})

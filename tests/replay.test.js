@@ -58,7 +58,11 @@ test('accepted dark finish is atomic, retains private draw only for actor and sc
  actor[2].groups[0].cards.pop()
  assert.deepEqual(r.state.groups[0].cards,run)
 })
-test('stock exhaustion keeps original seating until the next finish and never adds archived hands',()=>{
+test('stock exhaustion keeps original seating until the next finish and never adds archived hands',t=>{
+ // A random final discard can legally offer a last-chance win instead of exhaustion.
+ // Pin only the deck. Keep real seat shuffling, room commands and replay recording.
+ const start=R.startDeal
+ t.mock.method(R,'startDeal',(_deck,...args)=>start(R.deck,...args))
  const r=table(3)
  for(let round=1;round<=2;round++){
   const originalOrder=[...r.state.order]

@@ -176,7 +176,7 @@ const Rules=(()=>{
   return action?.type==='turn'?applyTurn(input,action.moves):step(input,action,false)
  }
  function applyTurn(input,moves){
-  if(!Array.isArray(moves)||!moves.length||moves.length>52)throw Error('Illegal move')
+  if(input.phase==='pair'||!Array.isArray(moves)||!moves.length||moves.length>52)throw Error('Illegal move')
   const finishing=moves.at(-1)?.type==='knock'
   let next=input
   for(const [i,a] of moves.entries()){

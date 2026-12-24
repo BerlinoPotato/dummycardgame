@@ -80,7 +80,7 @@ const Room=(()=>{
   el('offline').textContent=''
   el('storage').textContent=saved?'':t('Arrangement not saved','ไม่ได้บันทึกการจัดไพ่')
   const pending=offline?t('Reconnecting…','กำลังเชื่อมต่อ…'):v.paused?t('Paused','พักเกม'):v.decision?t('Waiting for host','รอเจ้าบ้าน'):
-   v.deadline?name(state.seat)+' · '+Math.max(0,Math.ceil((v.deadline-Date.now())/1000))+'s':v.actingRobot?name(state.seat)+' · '+t('Robot','หุ่นยนต์'):''
+   v.deadline?(v.phase==='pair'?t('Dealing','แจกไพ่'):name(state.seat))+' · '+Math.max(0,Math.ceil((v.deadline-Date.now())/1000))+'s':v.actingRobot?name(state.seat)+' · '+t('Robot','หุ่นยนต์'):''
   if(pending){el('status').textContent=pending;el('status').classList.remove('quiet');showPair()}
  }
  function controls(){

@@ -1916,7 +1916,7 @@ const Rules=(()=>{
   return action?.type==='turn'?applyTurn(input,action.moves):step(input,action,false)
  }
  function applyTurn(input,moves){
-  if(!Array.isArray(moves)||!moves.length||moves.length>52)throw Error('Illegal move')
+  if(input.phase==='pair'||!Array.isArray(moves)||!moves.length||moves.length>52)throw Error('Illegal move')
   const finishing=moves.at(-1)?.type==='knock'
   let next=input
   for(const [i,a] of moves.entries()){
@@ -3641,7 +3641,7 @@ const Room=(()=>{
   el('offline').textContent=''
   el('storage').textContent=saved?'':t('Arrangement not saved','ไม่ได้บันทึกการจัดไพ่')
   const pending=offline?t('Reconnecting…','กำลังเชื่อมต่อ…'):v.paused?t('Paused','พักเกม'):v.decision?t('Waiting for host','รอเจ้าบ้าน'):
-   v.deadline?name(state.seat)+' · '+Math.max(0,Math.ceil((v.deadline-Date.now())/1000))+'s':v.actingRobot?name(state.seat)+' · '+t('Robot','หุ่นยนต์'):''
+   v.deadline?(v.phase==='pair'?t('Dealing','แจกไพ่'):name(state.seat))+' · '+Math.max(0,Math.ceil((v.deadline-Date.now())/1000))+'s':v.actingRobot?name(state.seat)+' · '+t('Robot','หุ่นยนต์'):''
   if(pending){el('status').textContent=pending;el('status').classList.remove('quiet');showPair()}
  }
  function controls(){
@@ -4755,6 +4755,11 @@ function drop(e){
  }
  a.ghost.remove();a.b.classList.remove('source');unmark();main.classList.remove('pushing')
  if(e.type!=='pointerup'||!a.b.isConnected)return
+ // Touch drags may start vertically before becoming a horizontal swipe.
+ if(a.side&&Math.abs(a.x-e.clientX)>Math.abs(a.y-e.clientY)){
+  el('shelf').scrollLeft+=a.x-e.clientX
+  return
+ }
  if(a.side&&a.y-e.clientY>32&&human()&&state.phase==='play'){
   const choices=waitingPlays(a.c)
   if(choices.length===1)return perform(choices[0])

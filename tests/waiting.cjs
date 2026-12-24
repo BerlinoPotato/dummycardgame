@@ -30,6 +30,13 @@ async function test(){
    await p.mouse.move(x+12+dx,y+24+dy,{steps:10});await p.mouse.up()
   }
   assert(await rail.evaluate(r=>r.children[3].offsetLeft-r.children[2].offsetLeft>46),'separate held set from linked cards')
+  // A sideways gesture can start with a small vertical wobble.
+  const origin=await rail.locator('.card').first().boundingBox()
+  await p.mouse.move(origin.x+10,origin.y+24);await p.mouse.down()
+  await p.mouse.move(origin.x+10,origin.y+16)
+  await p.mouse.move(origin.x-80,origin.y-15,{steps:8});await p.mouse.up()
+  assert(await p.evaluate(()=>!el('confirm').open&&el('shelf').scrollLeft>0),'sideways swipe must scroll even after initial wobble')
+  await rail.press('ArrowLeft')
   await drag(-80,0)
   assert(await p.evaluate(()=>el('shelf').scrollLeft>0&&!el('confirm').open&&!el('mine').scrollLeft))
   await rail.press('ArrowLeft')

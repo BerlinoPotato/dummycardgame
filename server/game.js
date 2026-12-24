@@ -57,7 +57,7 @@ function viewFor(room,me,now=Date.now()){
   replay:Replay.project(room.latestReplay,me),sounds:structuredClone(room.sounds||[]),
   bills:R.scoring.bills(room.state),headBonus:R.scoring.bonus(room.state,me),wasDark:me===room.state.seat&&phase==='play'&&room.state.wasDark,
   ...structuredClone({totals,draws,receipts,covered}),...status(room,now),
-  ...(waiting?{actingRobot:false}:{}),
+  ...(waiting?{actingRobot:false,covered:covered.map(()=>false)}:{}),
   ...(room.openAt?{actingRobot:false,deadline:null,decision:false}:{})}
 }
 function receiptFor(state){
@@ -76,7 +76,11 @@ function move(room,action,now){
   throw e
  }
  ;(room.sounds??=[]).push(...Replay.record(room,room.state,action,next))
- if(room.state.phase==='pair'&&action.type==='reveal')room.openAt=now+1800
+ if(room.state.phase==='pair'){
+  // A substitute decides only this offer. Never mark the holder's next turn.
+  room.covered[room.state.seat]=false
+  if(action.type==='reveal')room.openAt=now+1800
+ }
  room.state=next
  room.nextBot=now+700
  if(next.phase==='end'){
