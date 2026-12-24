@@ -2,7 +2,7 @@
 
 Revision 3 · 24 December 2026 · dummycardgame
 
-The [approved Waiting Room and Speto design](superpowers/specs/2026-12-24-waiting-room-speto.html) applies to 0.31.0. See the [implementation and verification record](superpowers/plans/2026-12-24-waiting-room-speto.md). The following release history describes the prior baseline.
+The [approved Waiting Room and Speto design](superpowers/specs/2026-12-24-waiting-room-speto.html) is live in [Solo 0.31.0](https://berlinopotato.github.io/dummycardgame/) and verified locally for Play Together. See the [implementation and verification record](superpowers/plans/2026-12-24-waiting-room-speto.md). The following release history describes the prior baseline.
 
 Dummy 0.30.0 follows the 0.29.0 baseline. The player approved [offline review 24.5](superpowers/specs/2026-12-24-dark-win.html) for 0.30.0. The changes marked **Approved** below are live in [Solo 0.30.0](https://berlinopotato.github.io/dummycardgame/) and tested locally for Play Together. The separate room server was not deployed. See the [implementation plan](superpowers/plans/2026-12-24-dark-win.md). Keep existing saved hands, receipts and replays on their original terms. This agreement describes the current shared house rules for new Solo and Play Together tables. Legacy price formats and win-only games keep their own rules.
 
