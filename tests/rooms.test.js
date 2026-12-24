@@ -180,9 +180,13 @@ test('room invite fills open seats once and changes clear consent',t=>{
 for(const count of [3,4])test(count+' seats validate shared rates and reject legacy schema switches',t=>{
  const {create,edit}=fixture(t),r=create(count),{scoring}=require('../src/rules')
  assert.deepEqual(r.prices,scoring.sharedDefaults)
+ assert.throws(()=>edit(r,'settings',{prices:{...r.prices,darkBonuses:'all'}}),/invalid/)
  for(const prices of [scoring.winOnly(),scoring.defaults,{...r.prices,reveal:-1},{...r.prices,publicSpeto:1.5}])
   assert.throws(()=>edit(r,'settings',{prices}),/invalid/)
- assert.equal(edit(r,'settings',{prices:{...r.prices,reveal:125}}).room.prices.reveal,125)
+ const updated=edit(r,'settings',{prices:{...r.prices,reveal:125,darkBonuses:true}}).room
+ assert.equal(updated.prices.reveal,125)
+ assert.equal(updated.prices.darkBonuses,true)
+ assert.throws(()=>edit(r,'settings',{prices:r.prices}),/stale/)
 })
 for(const count of [3,4])for(let humans=1;humans<=count;humans++){
  test(count+' seats, '+humans+' humans',t=>{

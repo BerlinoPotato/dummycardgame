@@ -19,6 +19,10 @@ async function check(){
   assert.equal(await p.inputValue('#rates [name=win]'),'100')
   assert.equal(await p.inputValue('#rates [name=head]'),'50')
  }
+ const scope='#opening [name=darkBonuses]'
+ assert.equal(await p.locator(scope).count(),1)
+ assert.equal(await p.inputValue(scope),'win')
+ await p.selectOption(scope,'all')
  const choice='#opening [name=foolAll]'
  assert.equal(await p.locator(choice).count(),1)
  assert.equal(await p.inputValue(choice),'winner')
@@ -30,6 +34,7 @@ async function check(){
   for(let i=0;i<2;i++){
    await click('setupLang')
    assert.equal(await p.isChecked('#opening #randomSeats'),false)
+   assert.equal(await p.inputValue(scope),'all')
    assert.equal(await p.inputValue(choice),'all')
    assert.equal(await p.inputValue('#opening [name=fool]'),'85')
    assert.equal(await p.inputValue('#rates [data-common]'),'')
@@ -50,6 +55,9 @@ async function check(){
  await click('drawNow');await click('drawNow')
  await click('menu');await click('lockedRules')
  assert(await p.isDisabled('#panel #randomSeats'))
+ assert(await p.isDisabled('#panel [name=darkBonuses]'))
+ assert.equal(await p.inputValue('#panel [name=darkBonuses]'),'all')
+ assert.equal(await p.evaluate(()=>state.prices.darkBonuses),true)
  assert.equal(await p.isChecked('#panel #randomSeats'),false)
  assert.equal(await p.evaluate(()=>state.randomSeats),false)
  assert.equal(await p.inputValue('#panel input[name=win]'),'75')
@@ -135,7 +143,7 @@ async function check(){
  for(const label of ['เกิดหัว','เกิด สองใหญ่']){
   const awards=p.locator('#receipt summary').filter({hasText:label})
   if(label==='เกิด สองใหญ่')assert.match(await awards.textContent(),/เกิด สองใหญ่.*2♣/)
-  assert.deepEqual(await awards.locator('b').allTextContents(),['+150 คะแนน'])
+  assert.deepEqual(await awards.locator('b').allTextContents(),['+600 คะแนน'])
   assert.match(await awards.locator('small').innerText(),/รับจาก ทุกคน/)
  }
  await p.locator('#receipt .people button').nth(1).tap()

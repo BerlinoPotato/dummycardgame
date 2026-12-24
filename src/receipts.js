@@ -52,16 +52,19 @@ function rates(prices,locked=false){
     '<span>'+t('points','คะแนน')+'</span><input name="fool" aria-label="'+t('Winning discard points per player','คะแนนตีโง่ต่อคน')+
     '" required type="number" inputmode="numeric" min="0" max="9999" value="'+prices.fool+'"'+disabled+'></div>'
   }
+  const scope=shared&&k==='dark'?'<label class="scope"><span>'+t('Dark win multiplier applies to','น็อคมืด คูณคะแนนส่วนไหน')+'</span>'+
+   '<select name="darkBonuses"'+(locked?' disabled':'')+'><option value="win">'+t('Win only','เฉพาะค่าชนะ')+'</option>'+
+   '<option value="all"'+(prices.darkBonuses?' selected':'')+'>'+t('Win + all bonuses','ค่าชนะและโบนัสทุกใบ')+'</option></select></label>':''
   const multi=!unit[k]&&k!=='stack'
   return (headings[k]?'<h3>'+headings[k]+'</h3>':'')+(k==='publicHead'?common:'')+(k==='dark'?'<h3>'+t('Knock · losers → winner · 1 = off','น็อค · ผู้แพ้ → ผู้ชนะ · 1 = ปิด')+'</h3>':'')+
    '<label><span>'+labels[k]+(unit[k]?' · '+unit[k]:multi?' ×':'')+'</span><input name="'+k+'" '+(locked?'disabled ':'')+
-   (k==='stack'?'type="checkbox" '+(prices[k]?'checked':''):'required type="number" inputmode="numeric" min="'+(multi?1:0)+'" max="'+(multi?16:9999)+'" value="'+prices[k]+'"')+'></label>'
+   (k==='stack'?'type="checkbox" '+(prices[k]?'checked':''):'required type="number" inputmode="numeric" min="'+(multi?1:0)+'" max="'+(multi?16:9999)+'" value="'+prices[k]+'"')+'></label>'+scope
  }).join('')+(shared?'<p>'+t('On new hands, opening three queens without Q♠ or three twos without 2♣ makes you pay everyone’s share if another player adds that Speto before the hand ends. Runs keep the one-lap limit.','ตาใหม่ หากเปิดตองแหม่มขาวหรือตองสองขาวแล้วคนอื่นฝาก Q♠ หรือ 2♣ ที่ขาด ผู้เปิดจ่ายแทนทุกคนจนจบตา ชุดเรียงยังจำกัดหนึ่งรอบ')+'</p><p>'+t('For a Head or Speto assist, only the assisting player loses points. Multiply the base points by the number of opponents.','กรณีตีปี้หัวหรือตีปี้สเปโต หักคะแนนเฉพาะผู้ตีปี้ โดยคูณคะแนนพื้นฐานด้วยจำนวนคู่แข่ง')+'</p>':'')+'</div>'
 }
 function readRates(container){
  const values={}
- for(const x of container.querySelectorAll('input[name],select[name=foolAll]')){
-  values[x.name]=x.name==='foolAll'?x.value==='all':x.type==='checkbox'?x.checked:x.valueAsNumber
+ for(const x of container.querySelectorAll('input[name],select[name=foolAll],select[name=darkBonuses]')){
+  values[x.name]=x.tagName==='SELECT'?x.value==='all':x.type==='checkbox'?x.checked:x.valueAsNumber
  }
  return values
 }
@@ -180,7 +183,7 @@ const spetoName=c=>t('',c==='Q♠'?'แหม่มใหญ่ ':c==='2♣'?'�
 function paymentText(e,payers,names,targets=[e.to]){
  const from=payers.map(i=>names[i]).join(' · '),to=names[e.to]
  const label=ruleLabels(),award=['publicHead','publicSpeto'].includes(e.kind)
- const covered=award&&!!e.cover
+ const covered=award&&(e.cover===undefined?e.factor>1:!!e.cover)
  const linked=covered&&e.kind==='publicSpeto'&&e.source==='add'&&e.card&&R.scoring.linkTarget(e.cover)===e.card
  const win=['win','dark','both','suit','darkSuit'].includes(e.kind)
  const card=linked?null:covered?e.cover:award?e.card:win||e.kind==='unopened'||e.kind==='reveal'?null:e.cards?.[0]

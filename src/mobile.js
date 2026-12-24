@@ -205,8 +205,8 @@ function divideSets(p){
  const low=Math.min(50,Math.ceil(12500/w)),high=Math.max(50,100-Math.ceil(7000/w))
  const share=p<=0?0:p>=100?100:Math.max(low,Math.min(high,Math.round(p)))
  zones.style.setProperty('--share',share+'%')
- el('publicArea').hidden=!share
- el('private').hidden=share===100
+ el('publicArea').hidden=!share||(!phone.matches&&Room.active&&!el('mine').childElementCount)
+ el('private').hidden=share===100||(!phone.matches&&Room.active&&!aside.length)
  cut.style.setProperty('--mark',share===100?'calc(100% - 1px)':share===0?'0px':'50%')
  cut.setAttribute('aria-valuenow',share)
  cut.setAttribute('aria-valuetext',t('Public ','ชุดเปิด ')+share+'% '+t('Private ','ชุดลับ ')+(100-share)+'%')

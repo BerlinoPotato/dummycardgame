@@ -35,6 +35,15 @@ test('room projects public Speto link evidence and retries a winning turn once',
   {kind:'publicSpeto',from:1,to:2,amount:100,factor:2,waived:false,source:'add',card:'Q♠',cover:'J♠'}])
  assert.ok(!JSON.stringify(ack).includes('A♣'))
 })
+test('multiplying an ordinary room award does not imply a covered payment',()=>{
+ const r=table(),s=r.state
+ s.prices=r.prices={...R.scoring.sharedDefaults,darkBonuses:true}
+ s.phase='play';s.turn=1;s.wasDark=true;s.head='A♥';s.discard=[s.head]
+ s.hands=[['Q♠'],['2♣','3♣','4♣','8♦'],['7♥']]
+ const {receipt}=play(r,1,'turn',0,{moves:[{type:'meld',cards:['2♣','3♣','4♣']},{type:'knock'}]})
+ assert.deepEqual(receipt.transfers.filter(t=>t.kind==='publicSpeto').map(t=>[t.cover,t.factor]),[[null,4],[null,4]])
+ assert.ok(!JSON.stringify(receipt).includes('Q♠'))
+})
 test('room identifies the public Speto and keeps the held Speto private',()=>{
  const r=table(),s=r.state
  s.prices=r.prices={...R.scoring.sharedDefaults}

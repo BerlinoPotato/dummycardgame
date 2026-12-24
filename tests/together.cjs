@@ -101,9 +101,13 @@ async function test(){
   await h.click('#room details:has(#rates) summary')
   assert(await h.isChecked('#room #randomSeats'))
   assert.equal(await h.locator('#rates [data-common]').count(),1)
+  const scope='#room [name=darkBonuses]'
+  assert.equal(await h.locator(scope).count(),1)
+  await h.selectOption(scope,'all')
   await h.selectOption(choice,'all')
   await h.click('#saveRules')
   await h.waitForFunction(()=>Room.current.prices.foolAll===true)
+  assert.equal(await h.evaluate(()=>Room.current.prices.darkBonuses),true)
   if(n===4){
    await h.click('#edit3')
    await h.selectOption('#kind','robot')
@@ -157,7 +161,7 @@ async function test(){
     const text=el('bill').querySelector('strong').textContent
     clearBills();return text.endsWith('+'+50*(state.hands.length-1)+' points from everyone')
    }),true)
-   assert.equal(await p.locator('#private').isVisible(),false)
+   assert.equal(await p.locator('#private').isVisible(),await p.evaluate(()=>phone.matches))
    await p.getByRole('button',{name:'Public sets 0'}).click()
    await p.click('.closeSets')
   }
@@ -307,6 +311,8 @@ async function test(){
    await p.waitForSelector('.settlement')
    assert.equal(await p.inputValue(choice),'all')
    assert(await p.isDisabled(choice))
+   assert(await p.isDisabled(scope))
+   assert.equal(await p.inputValue(scope),'all')
    assert.equal(await p.locator('.settlement').count(),1)
    const summary=await p.innerText('.settlement')
    assert.doesNotMatch(summary,/pts ·/)
@@ -349,7 +355,7 @@ async function test(){
     const transfers=Room.current.game.receipts.at(-1).transfers
     const old=data.locale
     const award={kind:'publicSpeto',from:0,to:1,amount:100,factor:2,waived:false}
-    transfers.push({...award,source:'add',cover:'3♣',card:'2♣'},award,{...award,card:'Q♠',amount:50,factor:1},
+    transfers.push({...award,source:'add',cover:'3♣',card:'2♣'},award,{...award,card:'Q♠',cover:null},
      {kind:'fool',from:0,to:2,amount:100,factor:1,waived:false})
     try{
      data.locale=lang;Lobby.home()

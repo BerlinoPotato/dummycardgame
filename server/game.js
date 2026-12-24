@@ -60,6 +60,8 @@ function receiptFor(state){
  if(net.reduce((a,b)=>a+b,0)!==0)throw Error('Unbalanced receipt')
  return {round,...(order?{order}:{}),winners,dark,scores,net,...(state.winner===null?{pointsDecision:true}:{}),transfers:transfers.map(({kind,from,to,amount,factor,waived,source,card,cover})=>
   ({kind,from,to,amount,factor,waived,
+   // Older room receipts omitted the payer marker and used factor alone for assists.
+   ...(factor>1&&cover===null&&['publicHead','publicSpeto'].includes(kind)?{cover:null}:{}),
    ...(kind==='publicSpeto'&&R.scoring.special(card)?{card,...(source==='add'&&cover?{source,cover}:{})}:{})}))}
 }
 function move(room,action,now){
