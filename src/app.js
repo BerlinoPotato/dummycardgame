@@ -308,7 +308,7 @@ function commitMove(action){
  if(a.type==='reveal'){schedule();return}
  if(!i&&a.type==='take'&&!phone.matches)openBuilder()
  if(!i){
-  const newGroup=document.querySelector('[data-seat="0"][data-group="'+(a.type==='add'?a.index:state.groups.length-1)+'"]')
+  const newGroup=document.querySelector('[data-seat="0"][data-group="'+(a.type==='add'||a.type==='extend'?a.index:state.groups.length-1)+'"]')
   const target=a.type==='draw'?el('hand').lastElementChild:a.type==='discard'?el('cards').lastElementChild:newGroup?.querySelector('.card[aria-label="'+moving+'"]')
   if(a.type==='draw'){
    target.classList.add('fresh')
@@ -322,7 +322,7 @@ function commitMove(action){
  }
  if(i&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const seat=el('seat'+(i-1)).getBoundingClientRect()
-  const target=['add','take','meld'].includes(a.type)?document.querySelector('[data-seat="'+i+'"][data-group="'+(a.type==='add'?a.index:state.groups.length-1)+'"]'):document.querySelector(a.type==='discard'?'#cards .card:last-child':a.type==='draw'?'.back':'#groups')||el('cards')
+  const target=['add','take','meld'].includes(a.type)?document.querySelector('[data-seat="'+i+'"][data-group="'+(a.type==='add'||a.type==='extend'?a.index:state.groups.length-1)+'"]'):document.querySelector(a.type==='discard'?'#cards .card:last-child':a.type==='draw'?'.back':'#groups')||el('cards')
   const pos=target.getBoundingClientRect(),fly=document.createElement('div')
   fly.className='card ghost';fly.innerHTML=printCard(a.cards?.[0]||a.card||'back')
   const from={left:seat.x+seat.width/2-22+'px',top:seat.y+seat.height/2-31+'px'}
@@ -464,6 +464,11 @@ function drop(e){
  }
  a.ghost.remove();a.b.classList.remove('source');unmark();main.classList.remove('pushing')
  if(e.type!=='pointerup'||!a.b.isConnected)return
+ if(a.side&&a.y-e.clientY>32&&human()&&state.phase==='play'){
+  const choices=waitingPlays(a.c)
+  if(choices.length===1)return perform(choices[0])
+  return sideMenu(a.c)
+ }
  const slot=handDrop(a,e.clientX,e.clientY)
  if(slot)return placeHand(a.group||[a.c],slot)
  const dst=document.elementFromPoint(e.clientX,e.clientY)
@@ -737,11 +742,26 @@ function dialog(title,body){
  cancel.focus({preventScroll:true})
  return {d,list,controls}
 }
+function waitingPlays(c){
+ if(!human()||state.phase!=='play')return []
+ const legal=moves(),bundle=bundles.find(g=>g.includes(c))
+ const choices=legal.filter(m=>m.type==='meld'&&m.cards.includes(c)&&
+  (bundle?same(bundle,m.cards):m.cards.every(x=>aside.includes(x))))
+ const links=R.privateLinks(state,aside,link).link
+ const cards=Object.keys(links).filter(x=>links[x]===links[c])
+ if(cards.length>1&&cards.length<state.hands[0].length){
+  const chain={type:'extend',index:links[c],cards}
+  try{R.apply(state,chain);choices.push(chain)}catch(e){if(e.message!=='Illegal move')throw e}
+ }
+ for(const m of legal)if(m.type==='add'&&m.card===c&&
+  !choices.some(x=>x.type==='extend'&&x.index===m.index))choices.push(m)
+ return choices
+}
 function sideMenu(c){
  if(state.phase==='end')return
  const links=linkMoves().filter(x=>x.card===c)
  const {d,list,controls}=dialog(t('Private card','ไพ่ส่วนตัว'),mini([c],'single')+'<p>'+t('Still in your hand · −','ยังอยู่ในมือ · −')+R.points(c)+'</p>')
- const legal=human()?moves():[],together=bundles.find(g=>g.includes(c))
+ const legal=human()?moves():[]
  for(const x of links){
   const g=state.groups[x.index],active=link[c]===x.index
   const b=button((active?t('Linked · ','เชื่อม · '):t('Relink · ','เปลี่ยนชุด · '))+name(g.opener)+' '+g.cards.join(' '),()=>{
@@ -754,10 +774,13 @@ function sideMenu(c){
   list.insertAdjacentHTML('beforebegin',chainView(g,chain))
   if(phone.matches)button(t('Unlink & return','ยกเลิกฝากและคืนไพ่'),()=>{d.close();pull(c)},list).id='unlink16'
  }
- const add=legal.find(a=>a.type==='add'&&a.card===c&&a.index===link[c])
- const meld=legal.find(a=>a.type==='meld'&&together&&same(together,a.cards))
- if(add)button(t('Add to group','ฝากไพ่'),()=>perform(add),list,'primary').id='place'
- if(meld)button(t('Expose group','เกิด'),()=>perform(meld),list,'primary')
+ for(const move of waitingPlays(c)){
+  const meld=move.type==='meld'
+  const label=meld?t('Meld','เกิด'):t('Add','ฝาก')
+  const target=meld?move.cards:state.groups[move.index].cards
+  const b=button(label+' · '+target.join(' '),()=>perform(move),list,'primary')
+  if(!meld&&!el('place'))b.id='place'
+ }
  if(!el('unlink16'))button(t('Return','กลับเข้ามือ'),()=>{d.close();pull(c)},controls).id='pull'
  const away=legal.find(a=>a.type==='discard'&&a.card===c||a.type==='knock')
  if(away)button(away.type==='knock'?'WIN':t('Discard','ทิ้ง'),()=>perform(away),controls).id='away'
@@ -902,18 +925,21 @@ function ask(a){
  }else if(a.type==='knock'){
   return reviewTurn(a)
  }else{
-  const add=a.type==='add',g=state.groups[a.index]
+  const add=a.type==='add'||a.type==='extend',g=state.groups[a.index]
   title=add?t('Add to '+name(g.opener)+'’s group?','ฝากกับ '+name(g.opener)+'?'):t('Expose this group?','เกิดชุดนี้ไหม?')
   if(add&&g.opener===0)title=t('Add to your group?','ฝากกับชุดของคุณ?')
-  body=(add?mini([a.card],'single')+mini(g.cards):mini(a.cards,'single'))+'<p>'+t('Exposed cards cannot return to your hand.','ไพ่ที่เกิดหรือฝากแล้วนำกลับเข้ามือไม่ได้')+'</p>'
+  body=(add?mini(a.cards||[a.card],'single')+mini(g.cards):mini(a.cards,'single'))+'<p>'+t('Exposed cards cannot return to your hand.','ไพ่ที่เกิดหรือฝากแล้วนำกลับเข้ามือไม่ได้')+'</p>'
   label=add?t('Add','ฝาก'):t('Meld','เกิด')
  }
  const {d,list,controls}=dialog(title,body)
+ const original=state
  let pending=a
  const ok=button(label,()=>{
   if(!pending)return
   const action=pending;pending=null;d.close()
-  if(moves().some(x=>JSON.stringify(x)===JSON.stringify(action)))commitMove(action)
+  if(action.type==='extend'){
+   if(state===original&&waitingPlays(action.cards[0]).some(x=>JSON.stringify(x)===JSON.stringify(action)))commitMove(action)
+  }else if(moves().some(x=>JSON.stringify(x)===JSON.stringify(action)))commitMove(action)
  },controls,'primary')
  ok.id='ok'
  if(phone.matches&&['meld','add'].includes(a.type)){

@@ -11,7 +11,7 @@ const Replay=(R=>{
  }
  function record(book,before,action,after){
   const {seat,round}=before
-  const moves=action.type==='turn'?action.moves:[action]
+  const moves=action.type==='extend'?R.extensionSteps(action):action.type==='turn'?action.moves:[action]
   const charges=changes(before,after).map(({kind,from,to,amount})=>({kind,from,to,amount}))
   const sounds=moves.map(a=>[a.type,a.cards?.length||1])
   if(charges.some(x=>['hold','full','link','assist','speto'].includes(x.kind)))sounds.push(['penalty',1])

@@ -153,7 +153,15 @@ const Rules=(()=>{
  const scoring=(typeof module==='undefined'?tableScoring:require('./scoring'))({groups,rank,sum,played,offset,fits})
  const score=s=>s.prices?scoring.score(s):played(s).map((n,i)=>n-sum(s.hands[i])+(s.winner===i?50:0))
  const players=s=>s.totals.flatMap((n,i)=>n===Math.max(...s.totals)?[i]:[])
+ function extensionSteps({cards,index}){
+  if(!Number.isInteger(index)||!Array.isArray(cards)||cards.length<2||cards.length>10)throw Error('Illegal move')
+  return cards.map(card=>({type:'add',card,index}))
+ }
  function apply(input,action){
+  if(action?.type==='extend'){
+   if(action.cards?.length>=input.hands[input.seat].length)throw Error('Illegal move')
+   return extensionSteps(action).reduce((s,a)=>step(s,a,false),input)
+  }
   return action?.type==='turn'?applyTurn(input,action.moves):step(input,action,false)
  }
  function applyTurn(input,moves){
@@ -229,6 +237,6 @@ const Rules=(()=>{
   }
   return s
  }
- return {deck,deal,after,offset,rank,leaders,groups,view,legal,fits,privateLinks,opened,apply,applyTurn,score,played,players,points,sum,scoring}
+ return {deck,deal,after,offset,rank,leaders,groups,view,legal,fits,privateLinks,opened,extensionSteps,apply,applyTurn,score,played,players,points,sum,scoring}
 })()
 if(typeof module!=='undefined')module.exports=Rules
