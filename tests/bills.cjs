@@ -72,6 +72,16 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),proc
     assert.deepEqual(ok,[true,true,true],width+' notice clears hand and '+count+' discards')
    }
   }
+  assert.deepEqual(await p.evaluate(()=>{
+   const charges=[{kind:'full',from:[0],to:[1,2,3],amount:50}]
+   clearBills();announceBills([],charges.concat(charges),name)
+   const active=!!el('bill')&&billQueue.length===1
+   state.phase='end';state.winner=null;state.stock=[];render()
+   announceBills([],charges,name)
+   const finished=[!!el('bill'),billQueue.length]
+   state=R.deal(R.deck);render()
+   return [active,...finished,!!el('bill')]
+  }),[true,false,0,false])
   console.log('PASS queue, expiry, names and notice clearance')
  }finally{await b.close()}
 })()

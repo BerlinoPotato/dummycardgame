@@ -114,7 +114,7 @@ function returnToSummary(){
  if(previous.body!==undefined)d.querySelector('#receipt').scrollTop=previous.body
 }
 function render(){
- if(state.phase==='end')dismissRecovery()
+ if(state.phase==='end'){dismissRecovery();clearBills()}
  const collapsed=el('endReview')?.classList.contains('minimized')
  el('endReview')?.remove()
  cancelDrag()

@@ -139,7 +139,7 @@ const Room=(()=>{
    if(!r||!Lobby.editing())Lobby.home()
    return
   }
-  if(!old||old.round!==v.round||r.id!==prev.id)clearBills()
+  if(v.phase==='end'||!old||old.round!==v.round||r.id!==prev.id)clearBills()
   else announceBills(old.bills||[],v.bills||[],i=>r.seats[i].name,r.seats.length)
   if(prev?.id===r.id&&prev.me===r.me&&!reconnecting){
    for(const [type,n] of Replay.newSounds(old,v))cue(type,n)

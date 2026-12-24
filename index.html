@@ -1260,18 +1260,21 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
  #table16 footer #zones{height:calc(min(12vw,6dvh)*1.4 + 16px);align-items:stretch;grid-template-rows:100%}
 #table16 footer #zones :is(#publicArea,#private){justify-content:center;position:relative;isolation:isolate}
 #table16 footer #zones :is(#publicArea,#private)::before{content:"";position:absolute;inset:0 6px 0 0;border-radius:14px;background:rgba(2,20,15,.2);filter:blur(1.6px);pointer-events:none;z-index:-1}
-#table16 footer #zones #private::before{inset:0 0 0 6px}#table16#table16:has(#hand.grouped){min-height:100dvh;height:100dvh}#table16#table16:has(#hand.grouped) .felt{flex:1 1 0;min-height:0}#table16#table16:has(#hand.grouped) footer{flex:none}
+#table16 footer #zones #private::before{inset:0 0 0 6px}
+ #table16#table16:has(#hand.grouped){min-height:100dvh;height:100dvh}
+ #table16#table16:has(#hand.grouped) .felt{flex:1 1 0;min-height:0}
+ #table16#table16:has(#hand.grouped) footer{flex:none}
  #table16 .felt #cards{--face:var(--pile-size);grid-auto-rows:calc(var(--face)*.36)}
  #table16 .felt #cards.fullPile{grid-auto-rows:calc(var(--face)*.32)}
  @media(min-height:701px){
   #table16 .middle16:has(#cards .card:nth-child(8)){top:-8px}
   #table16 .middle16:has(#cards .card:nth-child(15)){top:-25px}
-  #table16 .middle16:has(#cards.fullPile){top:-28px}
+  #table16 .middle16:has(#cards.fullPile .card){top:clamp(-52px,calc(20dvh - 198px),-32px)}
  }
  @media(min-width:601px){
   #table16 .felt #cards{grid-auto-rows:calc(var(--face)*.31)}
   #table16 .felt .middle16{top:-10px}
-  #table16 .felt .middle16:has(#cards.fullPile){top:-52px}
+  #table16 .felt .middle16:has(#cards.fullPile .card){top:-52px}
  }
  #table16 footer{position:relative}
  #table16 footer .line{padding:0}
@@ -1335,7 +1338,7 @@ body #table16 header #menu{
  #table16#table16{width:590px;margin:auto}
  #table16 .felt .middle16 #expandPile{position:relative;left:110px}
  #table16 .felt .middle16:has(#cards .card:nth-child(8)){top:-29px}
- #table16 .felt .middle16:has(#cards.fullPile){top:-72px}
+ #table16 .felt .middle16:has(#cards.fullPile .card){top:-72px}
  #table16 .felt #cards.fullPile{grid-auto-rows:calc(var(--face)*.235)}
  #table16 .felt{grid-template-rows:72px minmax(0,1fr) 38px}
 }
@@ -2897,7 +2900,8 @@ function paymentText(e,payers,names,targets=[e.to]){
  const special=e.kind==='publicSpeto'?e.card:e.kind==='hold'?card:null
  const extra=R.scoring.special(special)?(spetoName(special)+(e.cards&&card===special?'':special)).trim():''
  const title=covered?label[e.kind==='publicHead'?'assist':'speto']:
-  e.kind==='publicSpeto'&&extra?t(label.publicSpeto,'เกิด'):label[e.kind]
+  e.kind==='publicSpeto'&&extra?t(label.publicSpeto,'เกิด'):
+  e.kind==='hold'&&extra?t(label.hold,'อม'):label[e.kind]
  const action=title+(extra?' '+extra:'')
  const actor=['dummy','closedSpeto'].includes(e.kind)||win||e.kind==='reveal'||award&&!covered?to:from
  const cause=linked?t(from+' enabled '+to+' to link '+e.card,from+' ถูกฝากสเปโต '+spetoName(e.card)+e.card):
@@ -3125,6 +3129,7 @@ function nextBill(){
  },50)
 }
 function announceBills(before,after,who,seats=state.hands.length){
+ if(state.phase==='end'){clearBills();return}
  const prior=before.map(x=>JSON.stringify(x))
  for(const row of after){
   const index=prior.indexOf(JSON.stringify(row))
@@ -3631,7 +3636,7 @@ const Room=(()=>{
    if(!r||!Lobby.editing())Lobby.home()
    return
   }
-  if(!old||old.round!==v.round||r.id!==prev.id)clearBills()
+  if(v.phase==='end'||!old||old.round!==v.round||r.id!==prev.id)clearBills()
   else announceBills(old.bills||[],v.bills||[],i=>r.seats[i].name,r.seats.length)
   if(prev?.id===r.id&&prev.me===r.me&&!reconnecting){
    for(const [type,n] of Replay.newSounds(old,v))cue(type,n)
@@ -4317,7 +4322,7 @@ function returnToSummary(){
  if(previous.body!==undefined)d.querySelector('#receipt').scrollTop=previous.body
 }
 function render(){
- if(state.phase==='end')dismissRecovery()
+ if(state.phase==='end'){dismissRecovery();clearBills()}
  const collapsed=el('endReview')?.classList.contains('minimized')
  el('endReview')?.remove()
  cancelDrag()

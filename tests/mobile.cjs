@@ -48,7 +48,7 @@ async function test(){
  }
  assert(await p.evaluate(()=>el('mine').scrollLeft>40&&!document.querySelector('dialog[open]')))
  assert.equal(await p.evaluate(()=>JSON.stringify([state,selected])),beforeSwipe)
- for(const [width,height,expected] of [[390,844,105],[430,932,116],[744,1133,164],[1133,744,116]]){
+ for(const [width,height,expected] of [[375,812,101],[390,844,105],[430,932,116],[744,1133,164],[1133,744,116]]){
   await p.setViewportSize({width,height})
   await sample()
   const sizes=await p.evaluate(()=>{
@@ -59,7 +59,7 @@ async function test(){
     render()
     const box=id=>el(id).getBoundingClientRect()
     const bottom=Math.max(...Array.from(el('cards').children,c=>c.getBoundingClientRect().bottom))
-    if(bottom>box('openTitle').top)throw Error(innerWidth+' pile hits controls at '+n)
+    if(bottom>box('openTitle').top-46)throw Error(innerWidth+' pile hits controls at '+n)
     result.push([el('cards').firstElementChild.offsetWidth,box('hand').top,box('zones').height])
    }
    return result

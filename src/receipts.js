@@ -190,7 +190,8 @@ function paymentText(e,payers,names,targets=[e.to]){
  const special=e.kind==='publicSpeto'?e.card:e.kind==='hold'?card:null
  const extra=R.scoring.special(special)?(spetoName(special)+(e.cards&&card===special?'':special)).trim():''
  const title=covered?label[e.kind==='publicHead'?'assist':'speto']:
-  e.kind==='publicSpeto'&&extra?t(label.publicSpeto,'เกิด'):label[e.kind]
+  e.kind==='publicSpeto'&&extra?t(label.publicSpeto,'เกิด'):
+  e.kind==='hold'&&extra?t(label.hold,'อม'):label[e.kind]
  const action=title+(extra?' '+extra:'')
  const actor=['dummy','closedSpeto'].includes(e.kind)||win||e.kind==='reveal'||award&&!covered?to:from
  const cause=linked?t(from+' enabled '+to+' to link '+e.card,from+' ถูกฝากสเปโต '+spetoName(e.card)+e.card):

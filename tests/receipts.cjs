@@ -70,6 +70,9 @@ async function check(){
  assert.deepEqual(await p.evaluate(()=>['Q♠','2♣'].map(card=>paymentText(
   {kind:'publicSpeto',card,to:1,amount:50,factor:1},[0],['Nok','Pim']).cause)),
   ['Pim เกิด แหม่มใหญ่ Q♠','Pim เกิด สองใหญ่ 2♣'])
+ assert.deepEqual(await p.evaluate(()=>['Q♠','2♣'].map(card=>paymentText(
+  {kind:'hold',cards:[card],to:0,from:1,amount:50,factor:1},[1],['คุณ','วานร']).cause)),
+  ['วานร อม แหม่มใหญ่','วานร อม สองใหญ่'])
  await click('close')
  await p.evaluate(()=>{
   const h=['2♣','4♣','6♠','7♠','8♠','9♠','6♦'],discard=['3♣']
@@ -103,6 +106,8 @@ async function check(){
  await click('win16')
  await click('ok')
  await p.waitForSelector('#winningPlay')
+ assert.equal(await p.locator('#bill').count(),0)
+ assert.equal(await p.evaluate(()=>billQueue.length),0)
  assert.match(await p.innerText('#winningPlay'),/น็อคมืด/)
  assert.equal(await p.locator('#winningPlay .closing img').count(),1)
  assert(!await p.isVisible('#results'))

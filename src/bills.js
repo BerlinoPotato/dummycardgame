@@ -56,6 +56,7 @@ function nextBill(){
  },50)
 }
 function announceBills(before,after,who,seats=state.hands.length){
+ if(state.phase==='end'){clearBills();return}
  const prior=before.map(x=>JSON.stringify(x))
  for(const row of after){
   const index=prior.indexOf(JSON.stringify(row))

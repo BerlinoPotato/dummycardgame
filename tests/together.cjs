@@ -309,6 +309,7 @@ async function test(){
   await g.click('#ok')
   for(const p of pages){
    await p.waitForSelector('.settlement')
+   assert.equal(await p.locator('#bill').count(),0)
    assert.equal(await p.inputValue(choice),'all')
    assert(await p.isDisabled(choice))
    assert(await p.isDisabled(scope))
