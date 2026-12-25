@@ -114,24 +114,26 @@ async function test(){
  await p.evaluate(()=>{
   const shuffle=Session.shuffle,draws=[['2♣','A♣','Q♠','A♦'],['5♠','K♠']]
   Session.shuffle=()=>{if(draws.length)return draws.shift();Session.shuffle=shuffle;return R.deck.slice()}
-  window.flights=[];window.dealt=0;window.starts=0;window.stops=0
+  window.dealSoundStarts=[];window.flightTimes=[];window.flights=[];window.dealt=0;window.starts=0;window.stops=0
   const proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop
-  proto.start=function(...args){if(document.querySelector('.air'))starts++;return start.apply(this,args)}
+  proto.start=function(...args){if(document.querySelector('.air')){starts++;dealSoundStarts.push(args[0])}return start.apply(this,args)}
   proto.stop=function(...args){stops++;return stop.apply(this,args)}
   const original=cue
   cue=(type,n)=>{if(type==='deal')dealt++;original(type,n)}
-  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.className==='air')flights.push(+n.dataset.seat)}))).observe(document.body,{childList:true})
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.className==='air'&&n.isConnected){flights.push(+n.dataset.seat);flightTimes.push(n.getAnimations()[0].effect.getTiming().duration)}}))).observe(document.body,{childList:true})
  })
  await start()
- await p.waitForFunction(()=>!main.inert,null,{timeout:15000})
+ await p.waitForFunction(()=>!main.inert,null,{timeout:21000})
+ assert.deepEqual(await p.evaluate(()=>flightTimes),Array(28).fill(450))
  assert.deepEqual(await p.evaluate(()=>flights),Array.from({length:28},(_,i)=>(3+i)%4))
  assert.deepEqual(await p.evaluate(()=>[dealt,state.dealer,state.seat,state.hands[3][0],state.stock.length,document.querySelectorAll('.fan img').length]),[28,3,3,'2♠',23,21])
  assert.equal(await p.evaluate(()=>starts),28*5,'five paper layers for each flight')
+ assert(await p.evaluate(()=>dealSoundStarts.every((at,i)=>i%5!==4||Math.abs(at-dealSoundStarts[i-4]-.409)<.001)),'landing sound follows the slower flight')
  await p.evaluate(()=>{
   clearTimeout(timer);schedule=()=>{}
   starts=stops=dealt=0;beginDeal();el('skipDeal').click()
  })
- await p.waitForTimeout(350)
+ await p.waitForTimeout(550)
  assert.deepEqual(await p.evaluate(()=>[dealt,starts,stops>=5,main.inert]),[1,5,true,false])
  await p.emulateMedia({reducedMotion:'reduce'})
  assert.deepEqual(await p.evaluate(()=>{

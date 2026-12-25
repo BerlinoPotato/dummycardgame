@@ -97,7 +97,9 @@ function phonePile(){
  Array.from(pile.children).forEach((card,i)=>{
   const d=i%7+offset-3
   card.style.rotate=d*(wide?2:5)+'deg'
-  card.style.translate=(offset*step-d*inset)+'px '+d*d*(wide ? .4 : 1.75)*scale+'px'
+  // Leave the left seat beside the top row of a four-row pile.
+  const seatInset=count>21&&i<3?(3-i)*8*scale:0
+  card.style.translate=(offset*step-d*inset+seatInset)+'px '+d*d*(wide ? .4 : 1.75)*scale+'px'
  })
 }
 // Store the position as fractions so a rotation keeps the stock within the table.

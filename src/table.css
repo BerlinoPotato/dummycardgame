@@ -885,7 +885,7 @@ body.readable.green main .station.side .rack .pack.linked small{font-size:var(--
  #table16 .felt{position:relative;display:grid;flex:1 0 auto;grid-template-columns:20% 60% 20%;grid-template-rows:auto 1fr;align-items:center;gap:0;padding:0;min-height:0}
  #table16 #seats{display:contents}
  #table16 .station{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;max-height:none;max-width:100%;width:100%;min-width:0;padding:0;align-self:center}
- #table16 .west{grid-area:2/1}
+ #table16 .west{grid-area:2/1;margin-top:max(0px,calc(var(--stock-width)*1.4 + 4px - var(--seat-row,130px)))}
  #table16 .east{grid-area:2/3}
  #table16 .north{grid-area:1/1/2/4;width:65%;justify-self:center;min-height:45px}
  #table16 .station .seat{display:flex;align-items:center;justify-content:center;background:none;box-shadow:none;min-height:44px;cursor:pointer;width:100%;max-width:100%;border:0}
@@ -903,7 +903,7 @@ body.readable.green main .station.side .rack .pack.linked small{font-size:var(--
  #table16 .north .pack{gap:8px;padding:4px 9px}
  #table16 .indexMark{height:clamp(24px,3.8dvh,32px);width:auto;flex:none}
  #table16 .middle16{display:flex;flex-direction:column;align-items:center;grid-area:2/2;min-width:0;width:100%;container-type:inline-size}
- #table16 .felt{--face:min(155px,24.6154vw,12.468dvh);grid-template-columns:15% 70% 15%;grid-template-rows:min(130px,17dvh) 1fr}
+ #table16 .felt{--stock-width:calc(clamp(38px,calc(7.85dvh - 6px),57px) * 1.25);--face:min(155px,24.6154vw,12.468dvh);grid-template-columns:15% 70% 15%;grid-template-rows:min(130px,17dvh) 1fr}
  #table16 .side{align-self:start;justify-content:flex-start;padding-top:4px}
  #table16 .side .seat{max-width:none;width:124%;z-index:2}
  #table16 .side .rack{width:50px;max-height:min(193px,23dvh);gap:4px}
@@ -920,9 +920,9 @@ body.readable.green main .station.side .rack .pack.linked small{font-size:var(--
  #table16 #cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) var(--face);width:calc(100% + 46px);position:relative;left:-23px;max-width:none;height:auto;min-height:0;grid-auto-rows:calc(var(--face)*.5);padding:0 0 calc(var(--face)*1.17);overflow:visible;gap:0;align-items:start}
  #table16 #cards>.card:nth-child(n){width:var(--face);min-width:0;max-width:none;min-height:0;height:auto;aspect-ratio:5/7;margin:0!important;padding:0;position:relative;box-shadow:-1px -1px 4px #15271c42;z-index:auto}
  #table16 #cards .headCard:after{top:2%;left:21%;width:17%;font-size:11px}
- #table16 .felt>.back{position:absolute;top:3px;left:7px;z-index:5;min-width:0;width:clamp(38px,calc(7.85dvh - 6px),57px);height:auto;aspect-ratio:5/7;max-width:none;min-height:0;padding:0;margin:0}
+ #table16 .felt>.back{position:absolute;top:3px;left:7px;z-index:5;min-width:0;width:var(--stock-width);height:auto;aspect-ratio:5/7;max-width:none;min-height:0;padding:0;margin:0}
  #table16 .felt>.back::before{content:"";position:absolute;inset:0 -4px}
- #table16 .felt>.back strong{inset:0;margin:auto;font-size:16px;width:31px;height:27px;min-width:0}
+ #table16 .felt>.back strong{inset:0;margin:auto;font-size:20px;width:38.75px;height:33.75px;min-width:0}
  #table16 header nav{position:absolute;right:0;top:0}
  #table16 header>div{position:absolute;right:5px;top:45px}
  #table16 header>div button{pointer-events:auto}
@@ -1218,12 +1218,13 @@ body.readable #seeResult{font-size:15px;padding:5px 9px}
  #table16 footer{position:relative}
  #table16 footer .line{padding:0}
  #table16 footer:has(.throw) .line{padding-left:80px}
- #table16 .felt{grid-template-rows:min(90px,11dvh) minmax(0,1fr) 46px}
+ #table16 .felt{--seat-row:min(90px,11dvh);grid-template-rows:var(--seat-row) minmax(0,1fr) 46px}
  #table16 .felt .side .rack{max-height:19dvh}
  @media(max-height:700px){
   #table16 .felt .middle16:has(.fullPile) #expandPile{margin-top:-12px}
  }
  @media(max-height:629px){
+  #table16 .middle16:has(#cards .card:nth-child(8)):not(:has(#cards .card:nth-child(15))){top:6px}
   #table16 .felt .side .rack{max-height:15.5dvh}
   #table16 .felt .middle16 #expandPile{margin-top:-16px!important}
  }
@@ -1291,7 +1292,7 @@ body #table16 header #menu{
   #table16 .felt .middle16:has(#cards.fullPile .card){top:-72px}
   #table16 .felt .middle16:has(.fullPile) #expandPile{margin-top:0}
  }
- #table16 .felt{grid-template-rows:72px minmax(0,1fr) 38px}
+ #table16 .felt{--seat-row:72px;grid-template-rows:var(--seat-row) minmax(0,1fr) 38px}
 }
 
 #results:has(#receipt) #receipt .balance{display:grid;grid-template-columns:1fr 1fr;padding:12px;gap:10px;font-size:16px;text-align:center}
@@ -1629,6 +1630,8 @@ body.readable #confirm.pickupReview .outcome p{display:flex;justify-content:cent
 body.readable #confirm.pickupReview :is(.targetList,.pickup,.outcome .stackPreview){scrollbar-width:thin;scrollbar-color:transparent transparent}
 body.readable #confirm.pickupReview :is(.targetList,.pickup,.outcome .stackPreview).scrollHint{scrollbar-color:rgba(214,239,232,.25) transparent}
 
+#table16 #cards .back{width:calc(var(--w) * 1.25)}
+#table16 #cards .back strong{font-size:calc(var(--major) * 1.25)}
 #table16 .felt .back{touch-action:none;user-select:none;cursor:grab}
 #table16 .felt .back:active{cursor:grabbing}
 /* A filtered ancestor would anchor a fixed stock to the discard pile. */

@@ -10,6 +10,7 @@ async function test(){
    data.locale='th';state=R.deal(R.deck);render()
   })
   const stock=p.locator('.back'),before=await stock.boundingBox()
+  assert(Math.abs(before.width-71.25)<0.1,'390px portrait uses the enlarged stock')
   assert.equal(await stock.getAttribute('aria-label'),'จั่วไพ่ จากสำรับ')
   const size=()=>p.evaluate(()=>state.stock.length),n=await size()
   await p.mouse.move(before.x+15,before.y+15);await p.mouse.down()

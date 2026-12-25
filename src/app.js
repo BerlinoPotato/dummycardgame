@@ -1183,6 +1183,7 @@ function resumeCardLayout(){
 window.addEventListener('pageshow',resumeCardLayout)
 document.addEventListener('visibilitychange',resumeCardLayout)
 let dealRun=0
+const dealFlightMs=450
 const dealSources=new Set()
 function trackDealSound(source){
  dealSources.add(source)
@@ -1235,7 +1236,7 @@ async function beginDeal(){
  Object.assign(f.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',transformOrigin:'top left'})
  document.body.append(f)
  cue('deal')
- const anim=f.animate([{transform:'translate(0,0)'},{transform:'translate('+(z.left-a.left)+'px,'+(z.top-a.top)+'px) scale('+z.width/a.width+')'}],{duration:225,easing:'ease-out'})
+ const anim=f.animate([{transform:'translate(0,0)'},{transform:'translate('+(z.left-a.left)+'px,'+(z.top-a.top)+'px) scale('+z.width/a.width+')'}],{duration:dealFlightMs,easing:'ease-out'})
  await anim.finished;f.remove()
  if(id!==dealRun)return
  target.style.visibility='visible';count(i,r+1);num.textContent=51-k
@@ -1264,8 +1265,9 @@ function paper(type,count=3){
  brush(t0,.053,5400*variation,2400,.061)
  brush(t0+.017,.134,1550*variation,3600,.119)
  brush(t0+.052,.103,900,1800,.069)
- brush(t0+.179,.056,2750*variation,830,.115)
- brush(t0+.184,.075,490*variation,170,.23)
+ const landing=t0+dealFlightMs/1000
+ brush(landing-.046,.056,2750*variation,830,.115)
+ brush(landing-.041,.075,490*variation,170,.23)
  }else if(type==='draw'||type==='take'){
  brush(t0,.21,720,5400,.26)
  brush(t0+.075,.11,2200,6600,.13)
