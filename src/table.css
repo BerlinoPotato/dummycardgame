@@ -1651,3 +1651,7 @@ body.readable #confirm.pickupReview :is(.targetList,.pickup,.outcome .stackPrevi
  body.readable [data-action-role]:focus-visible{outline:2px solid Highlight!important}
  body.readable #confirm.pickupReview :is(.targetList,.pickup,.outcome .stackPreview){scrollbar-color:auto}
 }
+
+body.readable #confirm.handLinkTargets .targetList{grid-auto-rows:calc(var(--fan-row) + 21px)}
+body.readable #confirm.handLinkTargets .targetList small{display:block;color:var(--paper);font:inherit;font-size:14px}
+body.readable #confirm.handLinkTargets .targetList .stackPreview{padding:5px 0 11px}

@@ -37,6 +37,29 @@ try{
  await p.waitForTimeout(3200)
  assert.equal(await seven.getAttribute('aria-label'),'7♥ fits a group')
 }
+{
+ await fixture(2)
+ await p.click(card('7♥'))
+ assert(await p.locator('#directLink').isVisible(),'legal hand selection offers Link')
+ await p.click('#directLink');await p.click('#cancel')
+ assert(await p.locator(card('7♥')).isVisible())
+ await p.click(card('6♥'));await p.click('#directLink');await p.click('#ok')
+ assert.deepEqual(await p.evaluate(()=>state.groups[0].cards),['6♥','7♥','8♥','9♥','10♥'])
+ assert.equal(await p.locator('#shelf button').count(),0)
+ const previousSize=p.viewportSize()
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{
+  state.groups.push({cards:['J♦','J♣','J♠'],owners:[2,2,2],opener:2})
+  selected=['J♥'];render()
+ })
+ await p.click('#directLink')
+ const targets=p.locator('#confirm.handLinkTargets .targetList button')
+ assert.equal(await targets.count(),2)
+ await targets.last().click();await p.click('#ok')
+ assert(await p.evaluate(()=>state.groups.at(-1).cards.includes('J♥')))
+ assert.equal(await p.locator('#directLink').count(),0)
+ await p.setViewportSize(previousSize)
+}
 async function checkDependencies(){
  await p.evaluate(()=>{
   if(el('opening').open)el('opening').close()

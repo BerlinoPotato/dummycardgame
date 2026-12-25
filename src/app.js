@@ -793,7 +793,7 @@ document.addEventListener('keydown',e=>{
 })
 function dialog(title,body){
  const d=el('confirm')
- d.classList.remove('review','askPair','ackPair','pickupReview','publish')
+ d.classList.remove('handLinkTargets','review','askPair','ackPair','pickupReview','publish')
  d.oncancel=null
  d.innerHTML='<h2 id="prompt">'+title+'</h2>'+body+'<div class="targetList"></div><div class="buttons"></div>'
  const controls=d.querySelector('.buttons'),list=d.querySelector('.targetList')
@@ -1109,7 +1109,43 @@ function perform(a){
  }
  cue('open');ask(a)
 }
+function handLinkButton(cards){
+ const legal=moves().filter(move=>move.type==='add'&&cards.includes(move.card))
+ const choices=cards.length===1?legal:[]
+ if(cards.length>1){
+  for(const index of new Set(legal.map(move=>move.index))){
+   const group=state.groups[index]
+   const ordered=Object.keys(R.privateLinks({hands:[cards],groups:[group]},cards).link)
+   if(ordered.length!==cards.length)continue
+   const move={type:'extend',index,cards:ordered}
+   try{R.apply(state,move);choices.push(move)}catch(e){if(e.message!=='Illegal move')throw e}
+  }
+ }
+ if(!choices.length)return
+ const base=state
+ const b=button(t('Link','ฝาก'),()=>{
+  if(state!==base||!human())return
+  if(choices.length===1)return perform(choices[0])
+  const {d,list}=dialog(t('Link to which set?','ฝากกับชุดไหน?'),cardStack(cards,cards[0],'pickup'))
+  d.classList.add('pickupReview','handLinkTargets')
+  for(const move of choices){
+   const group=state.groups[move.index],result=R.apply(state,move).groups[move.index].cards
+   const target=button('',()=>{if(state===base)perform(move)},list)
+   const owner=document.createElement('small')
+   owner.textContent=name(group.opener);target.append(owner)
+   target.insertAdjacentHTML('beforeend',cardStack(result,cards[0]))
+   target.setAttribute('aria-label',name(group.opener)+' '+result.join(' '))
+   target.style.setProperty('--count',result.length)
+   Array.from(target.lastChild.children).forEach((card,i)=>{
+    const offset=2*i/(result.length-1)-1
+    card.style.setProperty('--angle',offset*13+'deg');card.style.setProperty('--rise',offset*offset*5+'px')
+   })
+  }
+ },el('sideButton').parentNode)
+ b.id='directLink'
+}
 function privateUI(){
+ el('directLink')?.remove()
  el('openEmpty').textContent=t('No groups','ยังไม่มีชุด')
  el('openEmpty').hidden=!!el('mine').children.length
  el('sideButton').hidden=true;el('shelf').replaceChildren()
@@ -1136,6 +1172,7 @@ function privateUI(){
   el('sideButton').hidden=false
   el('sideButton').textContent=t('Set aside','แยกไพ่')
   el('sideButton').onclick=()=>setAside(items)
+  if(human()&&state.phase==='play')handLinkButton(items)
  }
  if(state.phase!=='end'&&el('hand').childElementCount===0&&aside.length)el('hand').innerHTML='<small>'+t('Drag here to return cards','ลากมาที่นี่เพื่อคืนไพ่')+'</small>'
 
