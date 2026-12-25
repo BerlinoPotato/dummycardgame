@@ -396,7 +396,7 @@ function receiptBreakdown(r,names,seat,out){
   '<h3><span>'+t('Score breakdown','รายละเอียดคะแนน')+'</span></h3>'+(payments||'—')+
   (out?'':'<h3><span>'+t('Card points','คะแนนไพ่')+' · '+r.scores[seat]+'</span></h3>'+lines)
 }
-function winningDiscardLine(r,names){
+function winningDiscardLine(r,names,includeWinner=true){
  if(r.winners.length!==1)return null
  const fine=r.transfers.find(e=>e.kind==='fool'&&e.cards?.length)
  const play=r.winningDiscard||(fine&&{from:fine.from,card:fine.cards[0]})
@@ -406,7 +406,7 @@ function winningDiscardLine(r,names){
  line.className='reason discardCause'
  line.append(names[play.from]+t(' discarded ',' ทิ้งโง่ '))
  line.insertAdjacentHTML('beforeend',receiptCard(play.card))
- line.append(t(' for '+names[winner]+' to win.',' ให้'+names[winner]+'เก็บไปน็อค'))
+ if(includeWinner)line.append(t(' for '+names[winner]+' to win.',' ให้'+names[winner]+'เก็บไปน็อค'))
  return line
 }
 function receipt(d,r,names,back,seat=back?r.winners[0]:null){
@@ -501,7 +501,10 @@ function winningTable(){
  const cards=down?'<div class="exposed">'+shown+'<div class="closing"><div class="shown">'+faceUp(down)+'</div>'+t('Closing','ไพ่คว่ำ')+'</div></div>':''
  a.innerHTML='<div class="endhead"></div><div id="winningPlay"><h2></h2><p></p>'+cards+'<div class="endbuttons"></div></div>'
  a.querySelector('h2').textContent=won+(r.winners.length>1?t(' tie',' เสมอ'):t(' wins','ชนะ'))
- a.querySelector('p').textContent=reason
+ const result=a.querySelector('p')
+ result.textContent=reason
+ const discard=winningDiscardLine(r,tableSeats.map(name),false)
+ if(discard)result.after(discard)
  document.body.append(a)
  const toggle=button('',()=>{a.classList.toggle('minimized');sync()},a.firstChild)
  toggle.id='inspect'
