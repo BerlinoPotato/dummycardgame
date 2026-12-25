@@ -88,8 +88,6 @@ function announce(){
  cue('turn')
 }
 function enhance(){
- el('organize').hidden=!state.hands[0].some(c=>!aside.includes(c))||!human()||state.phase!=='play'
- el('organize').textContent=t('Arrange','จัดชุด')
 
  main.classList.toggle('inviteTurn',human()&&!beforeHead())
  document.querySelectorAll('.glow12').forEach(b=>b.classList.remove('glow12'))

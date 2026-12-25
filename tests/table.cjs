@@ -30,8 +30,14 @@ async function test(){
  assert(await p.evaluate(()=>{
   const grid=document.querySelector('#confirm .targetList')
   return grid.children[0].offsetTop===grid.children[1].offsetTop&&grid.scrollHeight>grid.clientHeight&&
-   document.querySelector('.pickup .card').offsetWidth>document.querySelector('.pickup span:nth-child(2) .card').offsetWidth
+   new DOMMatrix(getComputedStyle(grid.querySelector('.stackPreview>span:first-child')).transform).b<0&&
+   new DOMMatrix(getComputedStyle(grid.querySelector('.stackPreview>span:last-child')).transform).b>0
  }))
+ const choices=p.locator('#confirm .targetList'),area=await choices.boundingBox()
+ await p.mouse.move(area.x+30,area.y+area.height-20);await p.mouse.down()
+ await p.mouse.move(area.x+30,area.y+20,{steps:8});await p.mouse.up()
+ assert(await choices.evaluate(list=>list.scrollTop>0))
+ assert.equal(await choices.locator('[aria-pressed=true]').count(),0,'Scrolling choices preserves the pending pickup')
  await p.setViewportSize({width:1600,height:900})
  assert(await p.evaluate(()=>{
   const corners=[...document.querySelector('#confirm .targetList button').querySelectorAll('.card')].map(x=>x.getBoundingClientRect().left)
@@ -39,6 +45,9 @@ async function test(){
  }),'desktop choices keep each rank and suit visible')
  await p.setViewportSize({width:390,height:844})
  await p.click('#confirm .targetList button:nth-child(2)')
+ assert(await p.locator('#confirm .outcome .receiptCard').count()>0)
+ assert(await p.locator('#confirm .outcome .card').evaluateAll(cards=>
+  cards.length>=3&&cards.every(card=>card.offsetWidth===cards[0].offsetWidth)))
  await p.click('#cancel')
  assert.deepEqual(await p.evaluate(()=>[state.discard.length,state.groups.length]),[4,0])
  await p.evaluate(()=>claim('K♥'))
@@ -60,12 +69,26 @@ async function test(){
  assert.equal(await p.locator('#confirm.publish .single .card').count(),3)
  await p.click('#ok')
  assert.equal(await p.evaluate(()=>state.groups.length),2)
+ await p.evaluate(()=>{
+  clear();state=R.deal(R.deck);state.discard=['4♣','7♥','K♠','9♦']
+  state.hands[0]=['4♥','5♥','6♥','8♥','9♥','10♥','3♣'];render();claim('7♥')
+ })
+ const straight=p.locator('#confirm .targetList button').filter({has:p.locator('.stackPreview>span:nth-child(7)')}).first()
+ await straight.click()
+ const outcome=p.locator('#confirm .outcome .stackPreview'),row=await outcome.boundingBox()
+ await p.mouse.move(row.x+row.width-20,row.y+35);await p.mouse.down()
+ await p.mouse.move(row.x+20,row.y+35,{steps:8});await p.mouse.up()
+ assert(await outcome.evaluate(list=>list.scrollLeft>0))
+ assert.equal(await straight.getAttribute('aria-pressed'),'true')
+ await p.click('#cancel')
  await p.evaluate(()=>localStorage.clear())
  await p.emulateMedia({reducedMotion:'no-preference'})
  await p.setViewportSize({width:1280,height:720})
  await p.reload()
  assert(await p.isVisible('#opening'))
- await p.fill('#rates [name=win]','175')
+ await p.click('#rates [name=win] + .rateNumber')
+ await p.fill('#rateEditor .exactRate','175')
+ await p.click('#rateSave')
  for(const lang of ['en','th']){
   await p.click('#readGuide')
   assert(await p.evaluate(()=>Math.abs(el('bookTitle').getBoundingClientRect().top-el('closeBook').getBoundingClientRect().top)<15),'guide title and Back share a row')
@@ -164,7 +187,7 @@ async function test(){
  await click('#cancel');assert.equal(await p.locator('#hand .card').count(),5)
  await click('#cards .card');await click('#confirm .targetList button');await click('#ok')
  assert.equal(await p.locator('#mine .pack').count(),1)
- assert(await p.isVisible('#builder'));await click('#back12')
+ assert.equal(await p.locator('#builder,#organize,dialog[open]').count(),0)
  await click('#lang');await p.reload();assert.equal(await p.getAttribute('html','lang'),'th')
  const rows=[['5♥','6♥','7♥'],['9♠','9♥','9♦'],['4♠','4♥','4♦','4♣']].map((cards,i)=>({cards,owners:cards.map(()=>[2,1,0][i])}))
  const touch=await p.context().newCDPSession(p)
@@ -242,8 +265,7 @@ async function test(){
  await fixture(R.deck.slice(0,14),R.deck.slice(14,30))
  assert(await p.evaluate(()=>{const r=document.querySelector('#cards');return r.scrollWidth<=r.clientWidth||getComputedStyle(r.lastChild).touchAction.includes('pan-x')}),'long discard row can scroll by touch')
  await p.locator('.back').press('Enter');assert.equal(await p.locator('#hand .card').count(),15)
- assert.equal(await p.locator('dialog[open]').count(),0);await click('#organize')
- assert(await p.isVisible('#builder'));await click('#back12')
+ assert.equal(await p.locator('#builder,#organize,dialog[open]').count(),0)
  assert.equal(await p.evaluate(()=>new Set([...el('hand').children].map(b=>b.dataset.row)).size),1)
  assert(await p.evaluate(()=>el('hand').scrollWidth<=el('hand').clientWidth&&document.documentElement.scrollWidth<=innerWidth))
  assert(await p.evaluate(()=>el('hand').lastChild.getBoundingClientRect().right<=innerWidth))
@@ -258,13 +280,15 @@ async function test(){
    await click('#toChart')
    if(s.round===4)break
    await click('#next')
+  }else if(await p.locator('#ackPair:visible').count()){
+   await click('#ackPair')
   }else if(s.phase==='pair'&&s.seat===0){
    await click('#confirm #ok')
   }else if(s.seat!==0||await p.evaluate(()=>!human())){
    if(!reload){await p.reload();reload=true}
    await p.clock.fastForward(3000)
   }else{
-   await p.evaluate(()=>{document.querySelector('#hint').click();document.querySelector('#action').click();document.querySelector('#confirm[open] #ok')?.click();document.querySelector('#builder[open] #back12')?.click()})
+   await p.evaluate(()=>{document.querySelector('#hint').click();document.querySelector('#action').click();document.querySelector('#confirm[open] #ok')?.click()})
   }
  }
  assert(await p.locator('#results[open]').count())

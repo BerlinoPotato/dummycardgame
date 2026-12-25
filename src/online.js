@@ -85,7 +85,7 @@ const Room=(()=>{
  }
  function controls(){
   main.classList.toggle('three',state.hands.length===3)
-  for(const [id,symbol] of [['menu','menu'],['sound','audio'],['lang','globe'],['hint',choice||pick>=0||selected.length?'clear':'idea'],['organize','cards'],['sideButton','lock']]){
+  for(const [id,symbol] of [['menu','menu'],['sound','audio'],['lang','globe'],['hint',choice||pick>=0||selected.length?'clear':'idea'],['sideButton','lock']]){
    if(!el(id).querySelector('svg'))compactButton(id,symbol)
   }
   if(phone.matches){
@@ -99,7 +99,7 @@ const Room=(()=>{
  }
  function resetInput(){
   closeDiscard()
-  for(const id of ['confirm','builder','zoom'])el(id).close()
+  for(const id of ['confirm','zoom'])el(id).close()
   cancelDrag();clear()
  }
  function disconnect(){

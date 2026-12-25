@@ -13,57 +13,100 @@ async function check(){
  await p.uncheck('#opening #randomSeats')
  assert.equal(await p.locator('#rates [data-common]').count(),1,'common price')
  assert.doesNotMatch(await p.innerText('#rates'),/฿|บาท|baht/i)
+ const openGroups=async()=>{
+  const closed=p.locator('#rates details:not([open]) > summary')
+  while(await closed.count())await closed.first().click()
+ }
+ const editRate=async(selector,value)=>{
+  await p.click(selector+' + .rateNumber')
+  await p.fill('#rateEditor .exactRate',value)
+  await click('rateSave')
+ }
+ assert(await p.isVisible('#rates [name=win] + .rateNumber'),'editable win score opens an exact-value dialog')
+ await p.click('#rates [name=win] + .rateNumber')
+ const exact=p.locator('#rateEditor .exactRate'),limits=p.locator('#rateEditor .limits input')
+ await limits.first().fill('25')
+ await limits.last().fill('150')
+ await exact.fill('151')
+ assert(await p.isDisabled('#rateSave'))
+ await exact.fill('115')
+ await p.locator('#rateEditor [type=range]').press('ArrowRight')
+ assert.equal(await exact.inputValue(),'150')
+ await click('rateCancel')
+ assert.equal(await p.inputValue('#rates [name=win]'),'100')
+ await openGroups()
+ assert.match(await p.innerText('#rates'),/before your next turn/)
+ await p.click('#rates [name=dark] + .rateNumber')
+ await p.locator('#rateEditor [type=range]').press('ArrowRight')
+ assert.equal(await exact.inputValue(),'3')
+ await exact.fill('17')
+ assert(await p.isDisabled('#rateSave'))
+ await p.keyboard.press('Escape')
+ assert.equal(await p.locator('#rateEditor[open]').count(),0)
+ assert.equal(await p.inputValue('#rates [name=dark]'),'2')
+ await p.click('#rates [name=win] + .rateNumber')
+ await p.getByRole('button',{name:'Off',exact:true}).click()
+ await click('rateSave')
+ assert.equal(await p.inputValue('#rates [name=win]'),'0')
+ await editRate('#rates [name=win]','100')
  for(const rate of ['65','50']){
-  await p.fill('#rates [data-common]',rate)
+  await editRate('#rates [data-common]',rate)
   for(const k of ['publicHead','publicSpeto','link','full','reveal','hold','fool'])assert.equal(await p.inputValue('#rates [name='+k+']'),rate,k)
   assert.equal(await p.inputValue('#rates [name=win]'),'100')
   assert.equal(await p.inputValue('#rates [name=head]'),'50')
  }
  const scope='#opening [name=darkBonuses]'
- assert.equal(await p.locator(scope).count(),1)
- assert.equal(await p.inputValue(scope),'win')
- await p.selectOption(scope,'all')
+ assert.equal(await p.locator(scope+'[type=radio]').count(),2)
+ assert.equal(await p.inputValue(scope+':checked'),'win')
+ await p.locator(scope+':checked').press('ArrowRight')
+ assert(await p.isChecked(scope+'[value=all]'))
  const choice='#opening [name=foolAll]'
- assert.equal(await p.locator(choice).count(),1)
- assert.equal(await p.inputValue(choice),'winner')
- await p.selectOption(choice,'all')
- await p.fill('#opening [name=fool]','85')
+ assert.equal(await p.locator(choice+'[type=radio]').count(),2)
+ assert.equal(await p.inputValue(choice+':checked'),'winner')
+ await p.check(choice+'[value=all]')
+ await editRate('#opening [name=fool]','85')
  assert.equal(await p.inputValue('#rates [data-common]'),'')
  for(const width of [320,375,390,430]){
   await p.setViewportSize({width,height:844})
   for(let i=0;i<2;i++){
    await click('setupLang')
+   await openGroups()
    assert.equal(await p.isChecked('#opening #randomSeats'),false)
-   assert.equal(await p.inputValue(scope),'all')
-   assert.equal(await p.inputValue(choice),'all')
+   assert.equal(await p.inputValue(scope+':checked'),'all')
+   assert.equal(await p.inputValue(choice+':checked'),'all')
    assert.equal(await p.inputValue('#opening [name=fool]'),'85')
    assert.equal(await p.inputValue('#rates [data-common]'),'')
-   assert(await p.locator(choice).evaluate(x=>x.closest('dialog').scrollWidth<=x.closest('dialog').clientWidth))
+   assert(await p.locator('#rates .rateChoice label').evaluateAll(labels=>labels.every(label=>{
+    const row=label.getBoundingClientRect(),group=label.closest('fieldset').getBoundingClientRect()
+    return row.height>=44&&row.left>=group.left-1&&row.right<=group.right+1&&label.scrollWidth<=label.clientWidth+1
+   })),width+'px radio labels fit')
   }
  }
  await p.setViewportSize({width:390,height:844})
  await click('setupLang')
- assert.match(await p.innerText(choice),/ผู้เล่นอื่นทุกคน/)
+ await openGroups()
+ assert.match(await p.innerText('#rates'),/ก่อนถึงตาคุณอีกครั้ง/)
+ assert.match(await p.locator(choice+':checked').locator('..').innerText(),/ผู้เล่นอื่นทุกคน/)
  for(const label of ['แต้มพิเศษหัว','เกิดหัว','เกิดสเปโต','โชว์สเปโตคู่'])assert((await p.innerText('#rates')).includes(label),label)
  await click('setupLang')
  assert.equal(await p.locator('#rates [name=publicHead]').count(),1)
  assert.equal(await p.inputValue('[name=reveal]'),'50')
- await p.fill('[name=win]','75')
+ await editRate('#opening [name=win]','75')
  await p.press('#startTable','Enter')
  await p.evaluate(()=>{// A random deal can open the Speto prompt before the locked-rate check.
   Session.shuffle=()=>{Session.shuffle=()=>R.deck.slice();return ['A♠','3♥','4♦','2♠']}})
  await click('drawNow');await click('drawNow')
  await click('menu');await click('lockedRules')
  assert(await p.isDisabled('#panel #randomSeats'))
- assert(await p.isDisabled('#panel [name=darkBonuses]'))
- assert.equal(await p.inputValue('#panel [name=darkBonuses]'),'all')
+ assert(await p.locator('#panel [name=darkBonuses]').evaluateAll(options=>options.length===2&&options.every(x=>x.matches(':disabled'))))
+ assert.equal(await p.inputValue('#panel [name=darkBonuses]:checked'),'all')
  assert.equal(await p.evaluate(()=>state.prices.darkBonuses),true)
  assert.equal(await p.isChecked('#panel #randomSeats'),false)
  assert.equal(await p.evaluate(()=>state.randomSeats),false)
  assert.equal(await p.inputValue('#panel input[name=win]'),'75')
  assert(await p.isDisabled('#panel input[name=win]'))
- assert(await p.isDisabled('#panel [name=foolAll]'))
- assert.equal(await p.inputValue('#panel [name=foolAll]'),'all')
+ assert(await p.locator('#panel [name=foolAll]').evaluateAll(options=>options.length===2&&options.every(x=>x.matches(':disabled'))))
+ assert.equal(await p.inputValue('#panel [name=foolAll]:checked'),'all')
  await click('returnMenu');await p.getByRole('button',{name:'ไทย',exact:true}).click();await click('close')
  await click('menu')
  assert.match(await p.innerText('#panel'),/สองใหญ่ 2♣.*แหม่มใหญ่ Q♠/)
@@ -121,7 +164,7 @@ async function check(){
  assert.equal(await p.evaluate(()=>data.history.length),1)
  const bars=p.locator('#netChart button')
  const handNet=await p.evaluate(()=>data.history[0].net)
- assert.deepEqual(await bars.locator('b').allTextContents(),handNet.map(n=>n>0?'+'+n:String(n)))
+ assert.deepEqual(await bars.locator('b').allTextContents(),handNet.map(n=>n.toLocaleString('en',{signDisplay:'exceptZero'})))
  const beforeChart=await p.evaluate(()=>JSON.stringify([state,data.history,localStorage.getItem(Session.key)]))
  for(let i=0;i<4;i++){
   if(i===2)await bars.nth(i).press('Enter')
@@ -153,7 +196,7 @@ async function check(){
  }
  await p.locator('#receipt .people button').nth(1).tap()
  assert.match(await p.innerText('#receipt .balance'),/คะแนนสุทธิ\s*-/)
- assert.equal(await p.locator('.balance b:last-child').evaluate(e=>getComputedStyle(e).color),'rgb(175, 35, 42)')
+ assert.equal(await p.locator('.balance b:last-child').evaluate(e=>getComputedStyle(e).color),'rgb(255, 213, 186)')
  assert.match(await p.innerText('#receipt'),/จ่ายให้ คุณ/)
  assert.equal(await p.locator('#seeTable').count(),1)
  await p.tap('#receiptDetails')
@@ -285,13 +328,14 @@ async function check(){
   for(const [width,height] of [[320,568],[390,844],[667,375],[844,390],[744,1133],[1133,744],[834,1194],[1194,834],[1032,1376],[1376,1032]]){
    await p.setViewportSize({width,height})
    await p.tap('#receiptDetails')
-   assert(await p.evaluate(()=>{
+   const metrics=await p.evaluate(()=>{
     const size=q=>parseFloat(getComputedStyle(el('receipt').querySelector(q)).fontSize)
     const card=el('receipt').querySelector('.receiptCard')
-    return card.offsetWidth===(innerWidth>=900?35:30)&&card.offsetHeight*5===card.offsetWidth*7&&
-     size('summary')>=19&&size('details p')>=19&&size('summary b')>=21&&size('.balance b:last-child')>size('.balance b')&&
-     [...el('receipt').querySelectorAll('details')].every(x=>x.open)
-   }),'expanded details and type sizes')
+    return {width:card.offsetWidth,height:card.offsetHeight,summary:size('summary'),copy:size('details p'),amount:size('summary b'),
+     balance:size('.balance b:last-child'),part:size('.balance b'),expanded:[...el('receipt').querySelectorAll('details')].every(x=>x.open)}
+   })
+   assert(metrics.width===(width>=900?35:30)&&metrics.height*5===metrics.width*7&&metrics.summary>=19&&metrics.copy>=19&&
+    metrics.amount>=21&&metrics.balance>metrics.part&&metrics.expanded,'expanded details and type sizes at '+width+': '+JSON.stringify(metrics))
    for(const end of [true,false]){
     assert(await p.evaluate(end=>{
      const body=el('receipt')
@@ -326,6 +370,7 @@ async function check(){
    const label=b.querySelector('b'),r=b.getBoundingClientRect()
    return {top:fill.top,bottom:fill.bottom,h:fill.height,inside:b.scrollWidth<=r.width+1&&label.scrollWidth<=r.width+1}
   }))
+  assert.equal(await bars.first().locator('b').textContent(),net[0].toLocaleString('en',{signDisplay:'exceptZero'}))
   assert.equal(shapes.length,4)
   assert(shapes.every(s=>s.inside),JSON.stringify(shapes))
   assert.equal(shapes[0].bottom,shapes[1].top)
@@ -339,7 +384,11 @@ async function check(){
  }
  await p.setViewportSize({width:390,height:844})
  await p.evaluate(()=>tableResults())
- await click('history');await click('hand1');await click('next')
+ await click('history')
+ assert.equal(await p.locator('#results .scoreLine').count(),4)
+ assert.deepEqual(await p.locator('#results .scoreLine b').allTextContents(),[...handNet].sort((a,b)=>b-a).map(n=>n.toLocaleString('en',{signDisplay:'exceptZero'})))
+ assert.equal(await p.locator('#hand1 > span').count(),3)
+ await click('hand1');await click('next')
  assert(!await p.isVisible('#seeResult'))
  assert.deepEqual(await p.evaluate(()=>[state.round,data.history.length]),[2,1])
  await click('menu');await click('restart');await click('restart')

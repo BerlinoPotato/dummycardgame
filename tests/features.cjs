@@ -58,6 +58,8 @@ async function test(){
   })
  }),'all public cards fit')
  await p.click('#openTitle')
+ assert.equal(await p.locator('#zoom .fullSet').count(),5)
+ await p.locator('#zoom').getByRole('button',{name:'All sets',exact:true}).click()
  assert.equal(await p.locator('#zoom .fullSet').count(),8)
  await p.click('#zoom .closeSets')
  await p.click('#rack1More');await p.waitForSelector('#rack1Prev')

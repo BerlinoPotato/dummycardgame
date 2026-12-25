@@ -53,9 +53,9 @@ function fit(){
  for(const id of ['hand','cards']){
   const box=el(id),kids=[...box.children];if(id==='hand'){box.classList.remove('long');kids.forEach(b=>b.style.marginLeft='');continue}
   box.classList.remove('long')
-  if(!kids.length)continue
   for(const b of kids)b.style.marginLeft=''
   if(phone.matches){phonePile();continue}
+  if(!kids.length)continue
   const space=box.clientWidth-10, gap=parseFloat(getComputedStyle(box).columnGap)
   const width=kids.at(-1).offsetWidth
   const fixed=id==='cards'?kids[0].offsetWidth+gap+14:0
@@ -65,6 +65,7 @@ function fit(){
   kids.slice(id==='cards'?2:1).forEach(b=>b.style.marginLeft=(step-width-gap)+'px')
   if(box.scrollWidth>box.clientWidth)box.classList.add('long')
  }
+ enableStockPosition(main.querySelector('.back'))
  if(state)fitSetPanels()
  fanTable()
  if(phone.matches)for(const rack of document.querySelectorAll('.side .rack'))rack.onscroll?.()
@@ -134,7 +135,7 @@ function render(){
  el('seats').innerHTML=s.hands.slice(1).map((_,j)=>j+1).map(i=>'<div id="seat'+(i-1)+'" class="seat '+(!end&&!beforeHead()&&s.seat===i?'active':'')+'"><img alt="" src="'+portrait(i-1)+'"><div><b>'+name(i)+'</b><small>'+(!end&&!beforeHead()&&s.seat===i?t('Playing · ','กำลังเล่น · '):'')+s.hands[i].length+t(' cards',' ใบ')+'</small></div></div>').join('')
  el('pile').textContent=t('Stock · Discards from oldest to newest','กองจั่ว · ไพ่ทิ้งจากเก่าไปใหม่')
  main.querySelector('.felt>.back')?.remove()
- el('cards').innerHTML='<button class="back" aria-label="'+t('Draw','จั่ว')+'" '+(live&&draw&&s.stock.length?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+(beforeHead()?[]:s.discard).map(c=>face(c,live&&draw)).join('')
+ el('cards').innerHTML='<button class="back" aria-label="'+t('Draw from stock','จั่วไพ่ จากสำรับ')+'" '+(live&&draw&&s.stock.length?'':'disabled')+'>'+printCard('back')+'<strong>'+s.stock.length+'</strong></button>'+(beforeHead()?[]:s.discard).map(c=>face(c,live&&draw)).join('')
  el('hand').innerHTML=s.hands[0].map(c=>face(c,!end)).join('')||(s.down?'<div class="card">'+printCard('back')+'</div>':'')
  el('who').classList.toggle('active',live);el('who').textContent=name(0)+' · '+s.hands[0].length
  el('score').textContent=''
@@ -338,7 +339,6 @@ function commitMove(action){
  persist();render()
  announceBills(R.scoring.bills(base),R.scoring.bills(state),name)
  if(base.phase==='pair'||a.type==='reveal'){schedule();return}
- if(!i&&a.type==='take'&&!phone.matches)openBuilder()
  if(!i){
   const newGroup=document.querySelector('[data-seat="0"][data-group="'+(a.type==='add'||a.type==='extend'?a.index:state.groups.length-1)+'"]')
   const target=a.type==='draw'?el('hand').lastElementChild:a.type==='discard'?el('cards').lastElementChild:newGroup?.querySelector('.card[aria-label="'+moving+'"]')
@@ -432,9 +432,10 @@ main.addEventListener('click',e=>{if(suppress&&e.detail){e.stopImmediatePropagat
 main.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return
  suppress=false
+ if(e.target.closest('.back'))return
  // Touch adjustment may snap a narrow exposed corner to the adjacent card.
  const hit=e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('#hand button')
- const b=hit||e.target.closest('#hand button,#cards button,#shelf button,.felt>.back')
+ const b=hit||e.target.closest('#hand button,#cards button,#shelf button')
  if(!b||b.disabled||(!human()&&!b.closest('#hand,#shelf')))return
  b.setPointerCapture(e.pointerId)
  const rect=b.getBoundingClientRect()
@@ -542,7 +543,7 @@ function drop(e){
   if(meld)perform(meld)
   else {notice=t('Select a legal set after drawing. Keep a discard.','หลังจั่ว เลือกชุดที่เกิดได้และเหลือไพ่ทิ้ง');render()}
  }else if(!a.hand&&hand){
-  if(a.c)claim(a.c);else perform({type:'draw'})
+  claim(a.c)
  }else if(a.hand&&!a.group&&human()&&state.phase==='play'){
   if(dst.closest('#cards'))perform(state.hands[0].length===1?{type:'knock'}:{type:'discard',card:a.c})
   else if(pack)addCard(a.c,+pack.dataset.group)
@@ -671,7 +672,7 @@ function seatGroups(){
    b.onclick=()=>valid?addCard(selected[0],index):zoom(index)
    if(phone.matches&&seat){
     b.innerHTML=cards.map(indexMark).join('')
-    if(!valid)b.onclick=()=>browseSets(seat)
+    if(!valid)b.onclick=()=>browseSets(owner)
    }
    rack.append(b)
   }
@@ -958,6 +959,48 @@ function cardStack(cards,focus,role=''){
  return '<div class="stackPreview '+role+overlap+'">'+cards.map(c=>
   '<span class="'+(c===focus?'keyFace':'supportFace')+'">'+face(c,false)+'</span>').join('')+'</div>'
 }
+{
+ const timers=new WeakMap()
+ const scrollArea='.targetList,.pickup,.outcome .stackPreview'
+ function hint(area){
+  if(!area || (area.scrollWidth<=area.clientWidth && area.scrollHeight<=area.clientHeight))return
+  clearTimeout(timers.get(area))
+  area.classList.add('scrollHint')
+  timers.set(area,setTimeout(()=>area.classList.remove('scrollHint'),650))
+ }
+ const dlg=el('confirm')
+ let drag=null,blockClick=false
+ dlg.addEventListener('pointerdown',e=>{
+  blockClick=false
+  if(e.pointerType!=='mouse'||e.button!==0)return
+  const area=e.target.closest(scrollArea)
+  if(!dlg.classList.contains('pickupReview'))return
+  if(area)drag={area,id:e.pointerId,x:e.clientX,y:e.clientY,left:area.scrollLeft,top:area.scrollTop,moved:false}
+ })
+ dlg.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return
+  if(!e.buttons){drag=null;return}
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  const vertical=drag.area.matches('.targetList')
+  if(!drag.moved && Math.abs(vertical?dy:dx)<5)return
+  if(!drag.moved)drag.area.setPointerCapture(e.pointerId)
+  drag.moved=true
+  if(vertical)drag.area.scrollTop=drag.top-dy
+  else drag.area.scrollLeft=drag.left-dx
+ })
+ for(const end of ['pointerup','pointercancel'])dlg.addEventListener(end,e=>{
+  if(drag&&e.pointerId===drag.id){blockClick=drag.moved;drag=null}
+ })
+ dlg.addEventListener('click',e=>{
+  if(blockClick&&e.detail){blockClick=false;e.preventDefault();e.stopImmediatePropagation()}
+ },true)
+ for(const type of ['wheel','touchmove','scroll','keydown']){
+  dlg.addEventListener(type,e=>{
+   if(type==='keydown' && !['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageDown','PageUp','End','Home',' '].includes(e.key))return
+   if(dlg.classList.contains('pickupReview'))hint(e.target.closest(scrollArea))
+  },{capture:true,passive:true})
+ }
+}
 function ask(a){
  let title='',body='',label='',options=null
  if(a.type==='reveal'){
@@ -981,7 +1024,7 @@ function ask(a){
   yes.id='ok'
   return
  }else if(a.type==='take'){
-  title=state.lastChance?t('Last chance to knock','เก็บเพื่อน็อคเท่านั้น'):t('Take these cards?','เก็บไพ่เหล่านี้?')
+  title=state.lastChance?t('Last chance to knock','เก็บเพื่อน็อคเท่านั้น'):t('Take these cards?','เก็บไพ่ จากกองกลาง?')
   body=cardStack(state.discard.slice(a.index),state.discard[a.index],'pickup')+'<p>'+t('Group to expose','ชุดที่จะเกิด')+'</p>'
   options=moves().filter(x=>x.type==='take'&&x.index===a.index)
   label=t('Take','เก็บ')
@@ -1034,7 +1077,7 @@ function ask(a){
    const paths=finishPlans(R.view(R.apply(state,pickup),0))
    if(paths.length)button('WIN',()=>reviewFinish(paths,paths[0],pickup),controls).id='pickupWin'
    const left=state.discard.slice(a.index+1).filter(c=>!cards.includes(c))
-   return cardStack(cards,state.discard[a.index])+(left.length?'<p>'+t('Into your hand · ','เข้ามือ · ')+left.join(' ' )+'</p>':'')
+   return cardStack(cards,state.discard[a.index])+(left.length?'<p>'+t('Into your hand · ','เก็บเข้ามือ · ')+receiptCards(left)+'</p>':'')
   }
   if(options.length>1)for(const x of options){
    const b=button('',()=>{
@@ -1044,6 +1087,12 @@ function ask(a){
    },list)
    b.setAttribute('aria-label',x.cards.join(' '))
    b.innerHTML=cardStack(x.cards,state.discard[a.index])
+   b.style.setProperty('--count',x.cards.length)
+   Array.from(b.firstChild.children).forEach((card,i)=>{
+    const position=2*i/(x.cards.length-1)-1
+    card.style.setProperty('--angle',position*13+'deg')
+    card.style.setProperty('--rise',position*position*5+'px')
+   })
    b.setAttribute('aria-pressed',pending===x)
   }
   preview.className='outcome'

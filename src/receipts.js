@@ -1,5 +1,6 @@
 const tableSeats=[0,1,2,3]
 const amount=n=>n>0?'+'+n:String(n)
+const scoreNumber=new Intl.NumberFormat('en',{signDisplay:'exceptZero'})
 const signedPoints=n=>amount(n)+t(' points',' คะแนน')
 function ruleLabels(){
  return {
@@ -22,7 +23,12 @@ document.addEventListener('input',e=>{
   for(const k of commonKeys)box.querySelector('[name="'+k+'"]').value=x.value
  }else if(commonKeys.includes(x.name))common.value=''
 })
-function rates(prices,locked=false){
+function rateChoice(key,title,first,options,all,locked){
+ return '<fieldset class="rateChoice"'+(locked?' disabled':'')+'><legend>'+title+'</legend>'+
+  options.map((label,i)=>'<label><input type="radio" name="'+key+'" value="'+(i?'all':first)+'"'+
+   (Boolean(i)===Boolean(all)?' checked':'')+'><span>'+label+'</span></label>').join('')+'</fieldset>'
+}
+function rates(prices,locked=false,standalone=false){
  const labels=ruleLabels()
  const each=t('points each','คะแนนต่อคน'),picker=t('points to picker','คะแนนให้ผู้เก็บ')
  const unit={win:each,publicHead:each,publicSpeto:each,reveal:each,head:t('card points','แต้มไพ่'),full:each,link:each,assist:picker,
@@ -42,29 +48,28 @@ function rates(prices,locked=false){
   publicHead:t('Others → player','คนอื่น → ผู้เกิดหัว'),publicSpeto:t('Others → player','คนอื่น → ผู้เกิดสเปโต'),
   full:t('Discarder → others','ผู้ทิ้ง → คนอื่น'),link:t('Discarder → others','ผู้ทิ้ง → คนอื่น'),
   reveal:t('Others → player','คนอื่น → ผู้โชว์'),hold:t('Holder → others','ผู้ถือ → คนอื่น')})
- return '<div id="rates">'+order.map(k=>{
+ const wrapper=standalone?'form':'div'
+ return '<'+wrapper+' id="rates">'+order.map(k=>{
   if(k==='fool'&&R.scoring.isShared(prices)){
    const disabled=locked?' disabled':''
    return '<div class="foolRate"><span>'+labels.fool+'</span>'+
-    '<select name="foolAll" aria-label="'+t('Who scores on a winning discard','ผู้ได้คะแนนจากตีโง่')+'"'+disabled+'>'+
-    '<option value="winner">'+t('Winner','ผู้ชนะเท่านั้น')+'</option>'+
-    '<option value="all"'+(prices.foolAll?' selected':'')+'>'+t('All others','ผู้เล่นอื่นทุกคน')+'</option></select>'+
+    rateChoice('foolAll',t('Who scores on a winning discard','ผู้ได้คะแนนจากตีโง่'),'winner',
+     [t('Winner','ผู้ชนะเท่านั้น'),t('All others','ผู้เล่นอื่นทุกคน')],prices.foolAll,locked)+
     '<span>'+t('points','คะแนน')+'</span><input name="fool" aria-label="'+t('Winning discard points per player','คะแนนตีโง่ต่อคน')+
     '" required type="number" inputmode="numeric" min="0" max="9999" value="'+prices.fool+'"'+disabled+'></div>'
   }
-  const scope=shared&&k==='dark'?'<label class="scope"><span>'+t('Dark win multiplier applies to','น็อคมืด คูณคะแนนส่วนไหน')+'</span>'+
-   '<select name="darkBonuses"'+(locked?' disabled':'')+'><option value="win">'+t('Win only','เฉพาะค่าชนะ')+'</option>'+
-   '<option value="all"'+(prices.darkBonuses?' selected':'')+'>'+t('Win + all bonuses','ค่าชนะและโบนัสทุกใบ')+'</option></select></label>':''
+  const scope=shared&&k==='dark'?rateChoice('darkBonuses',t('Dark win multiplier applies to','น็อคมืด คูณคะแนนส่วนไหน'),'win',
+   [t('Win only','เฉพาะค่าชนะ'),t('Win + all bonuses','ค่าชนะและโบนัสทุกใบ')],prices.darkBonuses,locked):''
   const multi=!unit[k]&&k!=='stack'
   return (headings[k]?'<h3>'+headings[k]+'</h3>':'')+(k==='publicHead'?common:'')+(k==='dark'?'<h3>'+t('Knock · losers → winner · 1 = off','น็อค · ผู้แพ้ → ผู้ชนะ · 1 = ปิด')+'</h3>':'')+
    '<label><span>'+labels[k]+(unit[k]?' · '+unit[k]:multi?' ×':'')+'</span><input name="'+k+'" '+(locked?'disabled ':'')+
    (k==='stack'?'type="checkbox" '+(prices[k]?'checked':''):'required type="number" inputmode="numeric" min="'+(multi?1:0)+'" max="'+(multi?16:9999)+'" value="'+prices[k]+'"')+'></label>'+scope
- }).join('')+(shared?'<p>'+t('On new hands, opening three queens without Q♠ or three twos without 2♣ makes you pay everyone’s share if another player adds that Speto before the hand ends. Runs keep the one-lap limit.','ตาใหม่ หากเปิดตองแหม่มขาวหรือตองสองขาวแล้วคนอื่นฝาก Q♠ หรือ 2♣ ที่ขาด ผู้เปิดจ่ายแทนทุกคนจนจบตา ชุดเรียงยังจำกัดหนึ่งรอบ')+'</p><p>'+t('For a Head or Speto assist, only the assisting player loses points. They pay the sum of the shares after any Dark win multipliers.','กรณีตีปี้หัวหรือตีปี้สเปโต หักคะแนนเฉพาะผู้ตีปี้ โดยรวมยอดของคู่แข่งแต่ละคนหลังคิดตัวคูณน็อคมืดแล้ว')+'</p>':'')+'</div>'
+ }).join('')+(shared?'<p>'+t('If you open three queens without Q♠, three twos without 2♣, or a run that can take either Speto, you pay everyone’s share if another player adds the missing Speto before your next turn.','ถ้าคุณเปิดตองแหม่มขาว ตองสองขาว หรือชุดเรียงที่รับสเปโตได้ แล้วคนอื่นฝาก Q♠ หรือ 2♣ ที่ขาดก่อนถึงตาคุณอีกครั้ง คุณจ่ายแทนทุกคน')+'</p><p>'+t('For a Head or Speto assist, only the assisting player loses points. They pay the sum of the shares after any Dark win multipliers.','กรณีตีปี้หัวหรือตีปี้สเปโต หักคะแนนเฉพาะผู้ตีปี้ โดยรวมยอดของคู่แข่งแต่ละคนหลังคิดตัวคูณน็อคมืดแล้ว')+'</p>':'')+'</'+wrapper+'>'
 }
 function readRates(container){
  const values={}
- for(const x of container.querySelectorAll('input[name],select[name=foolAll],select[name=darkBonuses]')){
-  values[x.name]=x.tagName==='SELECT'?x.value==='all':x.type==='checkbox'?x.checked:x.valueAsNumber
+ for(const x of container.querySelectorAll('input[name]:not([type=radio]),input[type=radio]:checked')){
+  values[x.name]=x.type==='radio'?x.value==='all':x.type==='checkbox'?x.checked:x.valueAsNumber
  }
  return values
 }
@@ -72,6 +77,102 @@ function seatingOption(randomSeats,locked=false){
  return '<label>'+t('Shuffle seats between hands','สลับที่นั่งทุกตา')+
   '<input id="randomSeats" type="checkbox"'+(randomSeats?' checked':'')+(locked?' disabled':'')+'></label>'
 }
+function describeRuleEffects(box){
+ if(!box.querySelector('[name="publicHead"]'))return
+ const labels=ruleLabels()
+ const winMultiplier=t('Multiply the win payment','คูณค่าชนะ')
+ const effects={
+  win:t('Each loser pays the winner','ผู้แพ้แต่ละคนจ่ายให้ผู้ชนะ'),
+  publicHead:t('Other players pay the player who opens the Head','ผู้เล่นคนอื่นจ่ายให้ผู้เกิดหัว'),
+  publicSpeto:t('Other players pay the player who exposes the Speto','ผู้เล่นคนอื่นจ่ายให้ผู้เกิดสเปโต'),
+  full:t('The discarder pays each other player','ผู้ทิ้งจ่ายให้ผู้เล่นคนอื่นทุกคน'),
+  link:t('The discarder pays each other player','ผู้ทิ้งจ่ายให้ผู้เล่นคนอื่นทุกคน'),
+  reveal:t('Other players pay the player who shows the pair','ผู้เล่นคนอื่นจ่ายให้ผู้โชว์คู่'),
+  hold:t('The holder pays each other player','ผู้ถือไพ่จ่ายให้ผู้เล่นคนอื่นทุกคน'),
+  head:t('Adds to the player’s card score','เพิ่มแต้มไพ่ให้ผู้เกิดหัว'),
+  dark:winMultiplier,both:t('Multiply the unopened loser’s payment','คูณยอดจ่ายของผู้แพ้มืด'),
+  suit:winMultiplier,darkSuit:winMultiplier
+ }
+ for(const [key,effect] of Object.entries(effects)){
+  const field=box.querySelector('input[name="'+key+'"]')
+  if(!field)continue
+  const label=field.closest('label'),words=label.querySelector('span')
+  const cause=document.createElement('span'),result=document.createElement('small')
+  label.classList.add('scoringRule');words.className='ruleWords'
+  cause.className='ruleCause';cause.textContent=labels[key]
+  result.className='ruleEffect';result.textContent=effect
+  words.replaceChildren(cause,' ',result);field.setAttribute('aria-label',labels[key])
+ }
+ for(const h of box.querySelectorAll('h3'))if(h.textContent.includes(' · '))h.textContent=t('Knock multipliers (1 = off)','ตัวคูณเมื่อน็อค (1 = ปิด)')
+ const fool=box.querySelector('.foolRate')
+ if(fool){
+  const result=document.createElement('small');result.className='ruleEffect';result.textContent=t('The discarder pays','ผู้ทิ้งจ่ายให้')
+  fool.firstElementChild.append(result)
+ }
+}
+function mountRateEditors(box){
+ const refreshLabels=[]
+ for(const field of box.querySelectorAll('input[type=number]')){
+  const title=field.getAttribute('aria-label')||field.closest('label')?.textContent.trim()||field.name
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='rateNumber'
+  field.hidden=true;field.after(trigger)
+  const refresh=()=>{
+   trigger.textContent=field.value===''?'—':Number(field.value).toLocaleString('en')
+   trigger.setAttribute('aria-label',title+' · '+trigger.textContent)
+  }
+  refreshLabels.push(refresh);refresh()
+  const minAllowed=Number(field.min),limit=Number(field.max),multi=minAllowed===1&&limit===16
+  let bounds=multi?[1,16]:[5,1000]
+  trigger.onclick=()=>{
+   const dlg=document.createElement('dialog');dlg.id='rateEditor'
+   dlg.innerHTML='<h2 id="rateName"></h2><input class="exactRate" type="number" inputmode="numeric" step="1" required><input type="range">'+
+    '<div class="limits"><label>'+t('Min','ต่ำสุด')+'<input type="number"></label><label>'+t('Max','สูงสุด')+'<input type="number"></label></div>'+
+    '<div class="buttons"><button type="button" id="rateCancel">'+t('Cancel','ยกเลิก')+'</button><button type="button" id="rateSave">'+t('Save','บันทึก')+'</button></div>'
+   dlg.setAttribute('aria-labelledby','rateName');dlg.firstChild.textContent=title
+   const slider=dlg.querySelector('[type=range]'),exact=dlg.querySelector('.exactRate')
+   const [low,high]=dlg.querySelectorAll('.limits input'),save=dlg.querySelector('#rateSave')
+   slider.setAttribute('aria-label',title);exact.setAttribute('aria-label',t('Exact value','ระบุค่า'))
+   const current=field.value===''?bounds[0]:Number(field.value)
+   let values=[]
+   function rebuild(){
+    const min=low.valueAsNumber,max=high.valueAsNumber,value=exact.valueAsNumber
+    const valid=low.validity.valid&&high.validity.valid&&min<max
+    slider.disabled=!valid
+    exact.min=!multi&&value===0?0:min;exact.max=max
+    save.disabled=!valid||!exact.validity.valid||!Number.isInteger(value)
+    if(!valid)return
+    const step=multi?1:50
+    values=[min]
+    for(let x=Math.ceil((min+1)/step)*step;x<max;x+=step)values.push(x)
+    values.push(max)
+    if(!save.disabled&&!values.includes(value))values.push(value)
+    values.sort((a,b)=>a-b)
+    slider.min=0;slider.max=values.length-1;slider.step=1
+    slider.value=Math.max(0,values.indexOf(value))
+    slider.setAttribute('aria-valuetext',String(values[slider.valueAsNumber]))
+   }
+   for(const input of [low,high]){input.min=minAllowed;input.max=limit;input.required=true;input.oninput=rebuild}
+   low.value=Math.min(bounds[0],current||bounds[0]);high.value=Math.max(bounds[1],current)
+   exact.value=current;exact.oninput=rebuild;exact.onfocus=()=>exact.select()
+   slider.oninput=()=>{exact.value=values[slider.valueAsNumber];rebuild()}
+   if(!multi){
+    const off=document.createElement('button');off.type='button';off.textContent=t('Off','ปิดคะแนน');off.onclick=()=>{exact.value=0;rebuild()};dlg.querySelector('.limits').after(off)
+   }
+   dlg.querySelector('#rateCancel').onclick=()=>dlg.close()
+   save.onclick=()=>{
+    bounds=[low.valueAsNumber,high.valueAsNumber]
+    field.value=exact.valueAsNumber
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+    refreshLabels.forEach(refresh=>refresh())
+    dlg.close()
+   }
+   box.closest('dialog').append(dlg)
+   dlg.onclose=()=>{dlg.remove();if(trigger.isConnected)trigger.focus()}
+   rebuild();dlg.showModal()
+  }
+ }
+}
+
 function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scoring.sharedDefaults,randomSeats=true){
  const d=el('opening')
  const drawHTML=d.innerHTML
@@ -91,14 +192,37 @@ function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scori
   e.preventDefault()
   const values=readRates(form)
   if(!R.scoring.valid(values))return
-  d.close();d.classList.remove('sheet');d.innerHTML=drawHTML;openingDraw(values,shuffle.checked)
+  d.close();d.classList.remove('sheet','ratesReview');d.innerHTML=drawHTML;openingDraw(values,shuffle.checked)
  }
  Room.entry(d.querySelector('.buttons'))
+ d.classList.add('ratesReview')
+ const ratesBox=form.querySelector('#rates')
+ describeRuleEffects(ratesBox)
+ mountRateEditors(ratesBox)
+ for(const label of form.querySelectorAll('label')){
+  const text=[...label.childNodes].find(node=>node.nodeType===3&&node.textContent.trim())
+  if(text){const span=document.createElement('span');text.replaceWith(span);span.append(text)}
+ }
+ let group=null
+ for(const item of [...ratesBox.children]){
+  if(item.matches('h3')){
+   group=document.createElement('details');group.open=!ratesBox.querySelector('details')
+   const title=document.createElement('summary');title.textContent=item.textContent
+   group.append(title);item.replaceWith(group)
+  }else if(group){group.append(item)}
+ }
+ form.querySelector(':scope>.buttons:last-child').classList.add('startBar')
+ const tools=form.querySelector(':scope>.buttons');d.querySelector('h2').after(tools)
+ const footer=form.querySelector('.startBar');d.append(footer)
+ form.id='setupRatesForm';footer.querySelector('#startTable').setAttribute('form',form.id)
+ form.addEventListener('invalid',e=>{const group=e.target.closest('details');if(group)group.open=true},true)
  d.showModal();d.scrollTop=0
 }
 function showRates(d,prices,back,randomSeats=state.randomSeats){
+ d.classList.remove('historyReview')
  d.classList.add('sheet')
- d.innerHTML='<h2>'+t('Table rules','กติกาโต๊ะ')+'</h2>'+seatingOption(randomSeats,true)+rates(prices,true)+'<div class="buttons"></div>'
+ d.innerHTML='<h2>'+t('Table rules','กติกาโต๊ะ')+'</h2>'+seatingOption(randomSeats,true)+rates(prices,true,true)+'<div class="buttons"></div>'
+ describeRuleEffects(d.querySelector('#rates'))
  button(t('Back','กลับ'),back,d.lastChild).id='returnMenu'
  d.scrollTop=0
 }
@@ -106,20 +230,38 @@ function tableHistory(d,back,archive=null){
  const book=archive===null?{names:tableSeats.map(name),history:data.history,prices:state.prices}:data.archives[archive]
  const {names,history,prices}=book
  const again=()=>tableHistory(d,back,archive)
- d.classList.add('sheet')
- d.innerHTML='<h2>'+t('History','ประวัติ')+' · '+history.length+'</h2><table><tr>'+
-  [t('Player','ชื่อ'),t('Wins','ชนะ'),t('Dark','มืด'),t('Cards','ไพ่'),t('Net points','คะแนนสุทธิ')].map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
-  tableSeats.map(i=>{
-   const wins=history.filter(r=>r.winners.includes(i)),total=k=>history.reduce((n,r)=>n+r[k][i],0)
-   return '<tr>'+[names[i],wins.length,wins.filter(r=>r.dark).length,total('scores'),signedPoints(total('net'))].map(v=>'<td>'+v+'</td>').join('')+'</tr>'
-  }).join('')+'</table><div class="buttons"></div><div class="hands"></div>'
+ d.classList.add('sheet','historyReview')
+ d.innerHTML='<h2></h2><section class="scoreLedger standingsReview"><h3></h3></section><div class="buttons"></div><h3></h3><div class="hands"></div>'
+ d.firstChild.textContent=t('History','ประวัติ')+' · '+history.length
+ const ranking=d.querySelector('.standingsReview')
+ ranking.firstChild.textContent=t('Session total','คะแนนสุทธิสะสม')
+ d.lastChild.previousElementSibling.textContent=t('Hands','ผลรายตา')
+ const standings=names.map((player,i)=>{
+  const wins=history.filter(r=>r.winners.includes(i))
+  const sum=key=>history.reduce((total,r)=>total+r[key][i],0)
+  return {player,wins:wins.length,dark:wins.filter(r=>r.dark).length,net:sum('net'),cards:sum('scores')}
+ })
+ for(const result of standings.sort((a,b)=>b.net-a.net)){
+  const row=document.createElement('div')
+  row.className='scoreLine';row.dataset.sign=result.net>=0?'plus':'minus'
+  row.innerHTML='<span></span><b></b><small></small>'
+  row.firstChild.textContent=result.player
+  row.children[1].textContent=scoreNumber.format(result.net)
+  row.lastChild.textContent=t('Wins ','ชนะ ')+result.wins+' · '+t('Dark wins ','ชนะมืด ')+result.dark+
+   ' · '+t('Card points ','แต้มไพ่ ')+result.cards.toLocaleString('en')
+  ranking.append(row)
+ }
  const controls=d.querySelector('.buttons'),list=d.lastChild
  button(t('Back','กลับ'),back,controls)
  button(t('Rules','กติกา'),()=>showRates(d,prices,again,archive===null?state.randomSeats:book.randomSeats===true),controls)
  for(const r of history.slice().reverse()){
-  const label=t('Hand ','ตาที่ ')+r.round+' · '+r.winners.map(i=>names[i]).join(' & ')+(r.dark?' · '+t('Dark','มืด'):'')
   const current=archive===null&&d===el('results')&&r.round===state.round
-  button(label,()=>current?tableResults():receipt(d,r,names,again),list).id='hand'+r.round
+  const item=button('',()=>current?tableResults():receipt(d,r,names,again),list,'historyHand')
+  item.id='hand'+r.round
+  item.innerHTML='<span></span><span></span><span></span>'
+  item.firstChild.textContent=t('Hand ','ตา ')+r.round
+  item.children[1].textContent=r.winners.map(i=>names[i]).join(' & ')+(r.dark?t(' · Dark',' · มืด'):'')
+  item.lastChild.textContent=r.winners.map(i=>scoreNumber.format(r.net[i])).join(' / ')
  }
  if(archive===null)data.archives.forEach((a,i)=>{
   button(t('Session ','ชุดที่ ')+(i+1)+' · '+a.history.length+t(' hands',' ตา'),()=>tableHistory(d,again,i),list).id='archive'+i
@@ -215,7 +357,7 @@ function netChart(body,r,names,openSeat){
  const scale=Math.max(1,...r.net.map(Math.abs))
  r.net.forEach((value,i)=>{
   const col=button('',()=>openSeat(i),section.lastChild,'netCol '+moneyClass(value))
-  const text=amount(value)
+  const text=scoreNumber.format(value)
   col.style.setProperty('--length',Math.abs(value)/scale*36+'%')
   col.innerHTML='<span class="netTrack"><span class="netFill"></span><b></b></span><span class="netName"></span>'
   const label=col.querySelector('b')
@@ -223,7 +365,7 @@ function netChart(body,r,names,openSeat){
   // Fit signed numbers to each column without shortening the amount.
   label.style.fontSize='min(1em,'+(150/text.length)+'cqw)'
   col.lastChild.textContent=names[i]
-  col.setAttribute('aria-label',names[i]+' '+signedPoints(value))
+  col.setAttribute('aria-label',names[i]+' '+text+t(' points',' คะแนน'))
  })
  body.append(section)
 }
@@ -259,6 +401,7 @@ function receipt(d,r,names,back,seat=back?r.winners[0]:null){
  const out=r.lines.some(ls=>ls.some(l=>l.kind==='down'))
  const cards=r.lines[r.winners[0]].filter(l=>l.kind==='played').flatMap(l=>l.cards)
  d.classList.add('sheet')
+ d.classList.remove('historyReview')
  d.innerHTML='<div id="receipt"><h2>'+won+' · '+(r.dark?label.dark:t('WIN','ชนะ'))+'</h2><p class="reason">'+t('Hand ','ตาที่ ')+r.round+' · '+
   (out?t('First out','ไพ่หมดก่อน'):t('Stock exhausted','กองจั่วหมด'))+'</p><div class="winning">'+cards.map(c=>printCard(c)).join('')+
   '</div></div><div class="buttons"></div>'

@@ -141,10 +141,17 @@ const Lobby=(()=>{
   const details=node('details')
   node('summary',t('Table rules','กติกาโต๊ะ'),details)
   details.insertAdjacentHTML('beforeend',seatingOption(r.randomSeats,!editable))
-  if(full)details.insertAdjacentHTML('beforeend',rates(p,!editable))
-  else{
+  if(full){
+   details.insertAdjacentHTML('beforeend',rates(p,!editable,true))
+   const fields=details.querySelector('#rates')
+   describeRuleEffects(fields)
+   if(editable)mountRateEditors(fields)
+  }else{
    const x=field('winPrice',t('Win','ชนะ'),p.win,'number')
-   x.name='win';details.append(x.parentNode)
+   x.name='win';x.min=0;x.max=9999
+   const fields=node('div','',details)
+   fields.id='rates';fields.append(x.parentNode)
+   mountRateEditors(fields)
   }
   if(editable){
    const auto=field('autoRobot',t('Auto robot','แทนอัตโนมัติ'),'','checkbox')

@@ -25,6 +25,20 @@ async function test(){
  }
  await sample()
  await p.evaluate(()=>{
+  state.groups[0].cards.push('J♠')
+  state.groups[0].owners.push(1)
+  render()
+ })
+ await tap('#seat0')
+ assert.equal(await p.locator('#zoom .fullSet').count(),2,'Contributing a card does not transfer ownership')
+ await tap('#zoom .closeSets')
+ await tap('#rack1 .pack.linked')
+ assert.equal(await p.innerText('#zoom h2'),'Your public sets')
+ assert.deepEqual(await p.locator('#zoom .fullSet').first().locator('.largeCards small').allTextContents(),['You','You','You','Pim'])
+ assert.equal(await p.locator('#zoom .fullSet').last().locator('.largeCards small').count(),0)
+ await tap('#zoom .closeSets')
+ await sample()
+ await p.evaluate(()=>{
   state.groups.push({cards:['A♦','A♣','A♥']})
   for(const g of state.groups){g.owners=[0,0,0];g.opener=0}
   render()
@@ -201,7 +215,7 @@ async function test(){
     return getComputedStyle(b,'::after').color==='rgb(255, 202, 87)'&&
      [...document.querySelectorAll('.seat b')].every(pill=>pill.clientWidth>=pill.scrollWidth-1)
    }),'visible count with amber last card')
-   await tap('#seat2');assert.match(await p.innerText('#zoom h2'),/1/);await tap('#zoom .closeSets')
+   await tap('#seat2');assert.equal(await p.innerText('#zoom h2'),await p.evaluate(()=>t(name(3)+'’s public sets','ชุดที่เกิดแล้วของ'+name(3))));await tap('#zoom .closeSets')
    await p.evaluate(()=>{state.hands[3].push(state.hands[1].pop());render()})
    assert.equal(await p.getAttribute('#seat2 b','data-left'),'2')
    assert(await p.isVisible('#expandPile'),'Missing enlarged pile')
@@ -215,7 +229,7 @@ async function test(){
    }),width+' '+locale)
    assert.deepEqual(await p.locator('#rack3 .indexMark').evaluateAll(a=>a.map(x=>getComputedStyle(x).color)),['rgb(0, 0, 0)','rgb(191, 12, 26)','rgb(0, 0, 0)'])
    await tap('#seat0');assert.equal(await p.locator('#zoom .fullSet').count(),2);await tap('#zoom .closeSets')
-   await tap('#openTitle');assert.equal(await p.locator('#zoom .fullSet').count(),6);await tap('#zoom .closeSets')
+   await tap('#openTitle');assert.equal(await p.locator('#zoom .fullSet').count(),2);await p.getByRole('button',{name:locale==='en'?'All sets':'ทุกชุด',exact:true}).click();assert.equal(await p.locator('#zoom .fullSet').count(),6);await tap('#zoom .closeSets')
    await tap('#expandPile');assert.equal(await p.locator('#zoom .card').count(),9)
    await tap('#zoom [data-card="2♥"]');assert(await p.isVisible('#zoom .invalidPick'))
    await tap('#zoom [data-card="7♠"]')
@@ -226,9 +240,9 @@ async function test(){
    await tap('.back')
    assert.deepEqual(await handSize(),beforeDraw)
    assert(await p.evaluate(()=>{
-    const controls=[el('openTitle'),el('organize'),el('win16')].map(e=>e.getBoundingClientRect())
+    const controls=[el('openTitle'),el('privateTitle'),el('win16')].map(e=>e.getBoundingClientRect())
     return controls.every(r=>r.width>=44&&r.height>=44&&Math.abs(r.top-controls[0].top)<=1)&&
-     controls[0].bottom<=el('publicArea').getBoundingClientRect().top+1&&el('organize').querySelector('svg').clientWidth<=15&&
+     controls[0].bottom<=el('publicArea').getBoundingClientRect().top+1&&
      parseFloat(getComputedStyle(el('win16')).fontSize)>=18
    }),'one compact row')
    assert(await p.evaluate(()=>el('hand').getBoundingClientRect().bottom<=innerHeight+1&&
@@ -277,7 +291,7 @@ async function test(){
   assert.equal(await p.locator('#cards .card:visible').count(),24)
   assert.deepEqual(await p.locator('#confirm button').allTextContents(),['ไม่ทิ้ง','ทิ้งไพ่'])
   assert.deepEqual(await p.evaluate(()=>['confirm','cancel','ok'].map(id=>getComputedStyle(el(id)).backgroundColor)),
-   ['rgba(0, 0, 0, 0)','rgba(11, 51, 43, 0.96)','rgb(211, 241, 220)'])
+   ['rgba(7, 39, 32, 0.88)','rgba(236, 162, 103, 0.12)','rgba(143, 220, 169, 0.17)'])
   assert(await p.evaluate(()=>{
    const logo=getComputedStyle(document.querySelector('.felt'),'::after')
    const menu=el('menu').getBoundingClientRect(),stock=document.querySelector('.back'),count=stock.querySelector('strong')

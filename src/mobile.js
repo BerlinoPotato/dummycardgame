@@ -36,15 +36,16 @@ function tableSheet(title){
  return d
 }
 function browseSets(owner){
- const title=owner===undefined?t('Public sets','ชุดที่เกิดแล้ว'):name(owner)+' · '+state.hands[owner].length+t(' in hand',' ใบในมือ')
+ const title=owner===undefined?t('Public sets','ชุดที่เกิดแล้ว'):owner===0?t('Your public sets','ชุดที่เกิดแล้วของคุณ'):t(name(owner)+'’s public sets','ชุดที่เกิดแล้วของ'+name(owner))
  const d=tableSheet(title)
  if(owner!==undefined)button(t('All sets','ทุกชุด'),()=>browseSets(),d)
  state.groups.forEach((g,i)=>{
-  if(owner!==undefined&&!g.owners.includes(owner))return
+  if(owner!==undefined&&publicOwner(g)!==owner)return
   const entry=document.createElement('section')
   entry.className='fullSet'
   const totals=R.played({...state,groups:[g]})
-  entry.innerHTML='<h3>'+name(publicOwner(g))+'</h3><div class="largeCards">'+g.cards.map((c,j)=>'<div>'+face(c,false)+'<small>'+name(g.owners[j])+'</small></div>').join('')+'</div><p>'+totals.map((n,j)=>n?name(j)+' +'+n:'').filter(Boolean).join(' · ')+'</p>'
+  const oneOwner=new Set(g.owners).size===1
+  entry.innerHTML='<h3>'+name(publicOwner(g))+'</h3><div class="largeCards">'+g.cards.map((c,j)=>'<div>'+face(c,false)+(oneOwner?'':'<small>'+name(g.owners[j])+'</small>')+'</div>').join('')+'</div><p>'+totals.map((n,j)=>n?(oneOwner?'':name(j)+' ')+'+'+n:'').filter(Boolean).join(' · ')+'</p>'
   d.append(entry)
   for(const a of human()?moves():[])if(a.type==='add'&&a.index===i){
    button(t('Link ','ฝาก ')+a.card,()=>{d.close();perform(a)},entry,'primary')
@@ -98,6 +99,63 @@ function phonePile(){
   card.style.rotate=d*(wide?2:5)+'deg'
   card.style.translate=(offset*step-d*inset)+'px '+d*d*(wide ? .4 : 1.75)*scale+'px'
  })
+}
+// Store the position as fractions so a rotation keeps the stock within the table.
+let stockPosition,restoreStockPosition,stockButton
+function enableStockPosition(button){
+ if(!button)return
+ if(stockButton===button){restoreStockPosition();return}
+ stockButton=button
+ let held,dragged=false
+ function place(x,y,relative=false){
+  const box=main.getBoundingClientRect()
+  const maxX=Math.max(0,Math.min(innerWidth,box.right)-Math.max(0,box.left)-button.offsetWidth-2)
+  const maxY=Math.max(0,Math.min(innerHeight,box.bottom)-Math.max(0,box.top)-button.offsetHeight-5)
+  x=Math.max(0,Math.min(relative?x*maxX:x,maxX))
+  y=Math.max(0,Math.min(relative?y*maxY:y,maxY))
+  stockPosition=[maxX?x/maxX:0,maxY?y/maxY:0]
+  button.style.setProperty('--float-x',Math.max(0,box.left)+x+'px')
+  button.style.setProperty('--float-y',Math.max(0,box.top)+y+'px')
+  if(!button.showPopover){
+   button.classList.add('floatingStock')
+  }else if(!button.matches(':popover-open')){
+   button.setAttribute('popover','manual')
+   button.showPopover()
+  }
+ }
+ function positionFromPointer(e){
+  const r=main.getBoundingClientRect()
+  place(e.clientX-Math.max(0,r.left)-held.dx,e.clientY-Math.max(0,r.top)-held.dy)
+ }
+ restoreStockPosition=()=>{if(stockPosition&&button.isConnected)place(...stockPosition,true)}
+ restoreStockPosition()
+ button.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  dragged=false
+  const r=button.getBoundingClientRect()
+  held={id:e.pointerId,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top}
+  button.setPointerCapture(e.pointerId)
+ }
+ button.onpointermove=e=>{
+  if(!held||e.pointerId!==held.id)return
+  if(!dragged&&Math.hypot(e.clientX-held.x,e.clientY-held.y)<6)return
+  dragged=true
+  positionFromPointer(e)
+ }
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+  if(held?.id===e.pointerId)held=null
+ }
+ button.addEventListener('click',e=>{
+  if(dragged&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+  dragged=false
+ },true)
+ button.onkeydown=e=>{
+  const step={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key]
+  if(!step)return
+  e.preventDefault()
+  const r=button.getBoundingClientRect(),f=main.getBoundingClientRect()
+  place(r.left-Math.max(0,f.left)+step[0],r.top-Math.max(0,f.top)+step[1])
+ }
 }
 function moreSets(rack){
  const b=button('',()=>{rack.scrollTop+=rack.clientHeight;refresh()},rack.parentElement,'moreSets')
@@ -153,9 +211,10 @@ function pileControl(){
 }
 function phoneControls(){
  main.querySelector('.myName')?.remove()
- compactButton('openTitle','eye',state.groups.length,t('Public sets ','ชุดที่เกิดแล้ว ')+state.groups.length)
+ const ownGroups=state.groups.filter(g=>publicOwner(g)===0).length
+ compactButton('openTitle','eye',ownGroups,t('Your public sets ','ชุดที่เกิดแล้วของคุณ ')+ownGroups)
  compactButton('privateTitle','lock',aside.length,t('Private ','ส่วนตัว ')+aside.length)
- el('openTitle').onclick=()=>browseSets()
+ el('openTitle').onclick=()=>browseSets(0)
  el('privateTitle').onclick=()=>{
   const d=tableSheet(t('Private cards','ไพ่ส่วนตัว'))
   if(!aside.length)d.insertAdjacentHTML('beforeend','<p>'+t('No cards set aside','ยังไม่ได้แยกไพ่')+'</p>')
@@ -168,7 +227,7 @@ function phoneControls(){
  }
  if(!compact){
   el('status').classList.remove('quiet')
-  for(const id of ['menu','who','action','hint','sideButton','organize'])el(id).removeAttribute('aria-label')
+  for(const id of ['menu','who','action','hint','sideButton'])el(id).removeAttribute('aria-label')
   return
  }
  function enable(b,fn){
@@ -194,7 +253,6 @@ function phoneControls(){
  }
  compactButton('hint',selected.length||pick>=0||choice?'clear':'idea')
  if(!el('sideButton').hidden)compactButton('sideButton','lock')
- if(!el('organize').hidden)compactButton('organize','cards')
  for(const rack of document.querySelectorAll('.side .rack'))moreSets(rack)
 }
 phone.addEventListener('change',()=>{if(!main.inert&&main.style.visibility!=='hidden')render()})

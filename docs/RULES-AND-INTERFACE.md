@@ -1,6 +1,8 @@
 # Dummy rules and interface agreement
 
-Revision 3 · 24 December 2026 · dummycardgame
+Revision 4 · 25 December 2026 · dummycardgame
+
+The [0.32.003 interface plan](superpowers/plans/2026-12-25-felt-interface.md) covers the pickup review, table rates, hand results and history.
 
 The [approved Waiting Room and Speto design](superpowers/specs/2026-12-24-waiting-room-speto.html) is live in [Solo 0.31.0](https://berlinopotato.github.io/dummycardgame/) and verified locally for Play Together. See the [implementation and verification record](superpowers/plans/2026-12-24-waiting-room-speto.md). The following release history describes the prior baseline.
 
@@ -10,7 +12,7 @@ Dummy 0.30.0 follows the 0.29.0 baseline. The player approved [offline review 24
 
 - Use one fairly shuffled deck of 52 unique cards. Four seats receive seven each, three seats receive nine each. Reserve the next card as the original Head and leave the rest as stock. The highest opening draw starts, with Ace high and ties redrawn among leaders. The starting player rotates in roster order. Seating may shuffle between hands. Identities, history and totals follow the player.
 - A set has three or four distinct suits of one rank. A run has at least three consecutive cards of one suit, from 2 through Ace. No wraparound. A private fan of one or more cards is just an arrangement.
-- On new shared-rule deals the holder of Q♠ and 2♣ decides immediately after dealing, before the Head opens. A pass stays private. On show, everyone sees the pair before the first turn and each opponent pays the configured reward. Both cards stay in hand and the holder remains unopened. The reminder lasts one round of turns. With no pair, open the Head immediately. Existing hands retain their original timing.
+- On new shared-rule deals the holder of Q♠ and 2♣ decides immediately after dealing, before the Head opens. A pass stays private. On show, everyone sees the pair before the first turn and each opponent pays the configured reward. Both cards stay in hand and the holder remains unopened. Humans acknowledge the revealed pair before play begins. With no pair, open the Head immediately. Existing hands retain their original timing.
 - Draw one from stock or take a discard and every newer discard. Immediately form a group using the chosen card and at least one previously held card. Newer cards can help. Keep unused cards and leave a card to close or discard.
 - Taking opens play. An opened player can lay groups and extend legal public groups, including other players’ groups, on that turn or later. Track each contributor. Public plays are locked once committed. After drawing while unopened, the first exposure must be part of a complete winning turn. Setting cards aside or arranging private links never opens play.
 - Discard one to pass. To go out, finish all plays and close with the one remaining card. A Dark win (น็อคมืด) depends on having no public contributions **before** that winning turn, including a winning pickup. Cancelling a proposed winning pickup leaves the pile intact. Cancelling after drawing keeps the draw.
@@ -39,7 +41,7 @@ A closer can earn both closing awards. With combined deductions on, applicable f
 ### When a single player covers the table
 
 - When the next player uses the latest discard together with an earlier pile card in the pickup group that earns a Head or Speto award, charge the discarder all opponent shares for that award. Simply carrying a special card does not qualify.
-- Exposing Q♥ Q♦ Q♣ or 2♥ 2♦ 2♠ leaves the opener liable **for the entire hand** if another player links the missing Speto to that set. For a run, liability on the enabling card lasts only until the enabling player’s next turn. A self-link, unrelated group or expired run uses ordinary payments. At four seats the ordinary covered award is −150 for one payer and +150 for the contributor.
+- Exposing Q♥ Q♦ Q♣ or 2♥ 2♦ 2♠ leaves the opener liable if another player links the missing Speto before the opener’s next turn. Runs use the same limit. A self-link, unrelated group or expired run uses ordinary payments. At four seats the ordinary covered award is −150 for one payer and +150 for the contributor.
 
 ### Multipliers
 

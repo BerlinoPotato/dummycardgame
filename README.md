@@ -1,6 +1,6 @@
-# Dummy 0.32.002
+# Dummy 0.32.003
 
-For each release, update `src/version.txt` and run `node build.js`. The last field must have exactly three digits. The next release in this series is `0.32.003`.
+For each release, update `src/version.txt` and run `node build.js`. The last field must have exactly three digits. The next release in this series is `0.32.004`.
 
 [Rules and interface agreement](docs/RULES-AND-INTERFACE.md) · Current house rules, approved changes, examples and open device checks.
 
@@ -37,9 +37,9 @@ Keep test data private. Room records persist in `rooms.sqlite` beside the key. P
 
 ## Solo
 
-On a portrait phone, tap the upper-left stock to draw. Discards fan seven across and rise as the pile fills, up to 25 cards. Tap an exposed rank or use the magnifier to see all discards, oldest first. Tap a name for public sets, a +N badge for more sets or the eye for all sets. Amber marks one card left. Your private cards stay under the lock.
+Drag the face-down stock to a comfortable spot or focus it and use the arrow keys to move it. Tap it to draw. On a phone, discards fan seven across and rise as the pile fills, up to 25 cards. Tap an exposed rank or use the magnifier to see all discards, oldest first. Tap a name for public sets, a +N badge for more sets or the eye for your sets. Choose All sets inside the viewer to inspect the whole table. Amber marks one card left. Your private cards stay under the lock.
 
-The hand uses three closer rows and moves up where space permits. On phones and iPad mini the middle cards keep their size as the pile grows. The public and waiting areas keep their space when empty, so the first hand row stays in place. The Q♠ and 2♣ reminder disappears when the player who showed them starts their next turn. The points and replay still show the reveal. On portrait phones, the last play and score notices share a space below the discard pile so the cards stay still. Scoring notices name the rule and payment. When one player pays everyone, the amount shown is per opponent. The ring around × shows the time remaining. Tap × to advance to the next notice. Display preferences let you set the duration from 1 to 60 seconds, initially 3.
+The hand uses three rows and moves up where space permits. On phones and iPad mini the middle cards keep their size as the pile grows. The public and waiting areas keep their space when empty, so the first hand row stays in place. When a player shows Q♠ and 2♣, each human acknowledges the reveal before the first middle card opens. The points and replay still show the reveal. On portrait phones, the last play and score notices share a space below the discard pile so the cards stay still. Scoring notices name the rule and payment. When one player pays everyone, the amount shown is per opponent. The ring around × shows the time remaining. Tap × to advance to the next notice. Display preferences let you set the duration from 1 to 60 seconds, initially 3.
 
 To review a public play on a phone, choose **Review turn** in the meld or link dialog, then select a discard. Check the plays before confirming. Back leaves the turn unchanged.
 
@@ -53,7 +53,7 @@ Rearrange your hand or set cards aside even during bot turns. Private links exte
 
 Set aside keeps cards private and they still count against you. Tap a private card to change its link, play it, discard it or return it to your hand. Suggest previews a move. Open Game for scores, rules or a new match.
 
-The new card glows briefly on the right of your hand. Tap Arrange to build private groups by dragging or tapping cards. Opening Arrange during the glow marks the new card in the tray. Use the arrows beside crowded sets to scroll. Game → Names edits all four names locally.
+The new card glows briefly on the right of your hand. Arrange cards directly in the three hand rows. Select cards and choose Group, or use Split to separate a private group. Use the arrows beside crowded sets to scroll. Game → Names edits all four names locally.
 
 Bots use visible cards and hand counts to assess discard risk. A winning pickup of the latest discard alone gets the ตีโง่ sound. The first player out wins. After the last draw and discard, the next seat alone can take from the middle to knock. If no such play exists, the highest card score wins and tied leaders each get a win. On tables created from 0.23.0 each losing player also loses the base win points when the stock runs out. Tied leaders split those points for each losing player, with spare points assigned in order. An all-player tie adds no win points. Existing tables keep their point values and archived results. Existing openings carry over on reload.
 
@@ -63,17 +63,19 @@ New shared hands use the 0.26.0 rules. Existing saved hands finish with their or
 
 A closing Q♠ or 2♣ earns คว่ำสเปโต. A closing card that fits any public set, including your own, earns คว่ำดัมมี่ once. Each award uses the public Speto rate per opponent. A matching Speto earns both. The head replaces its ordinary pip value with 50 by default. A Speto head counts 100.
 
+Tap a light-blue point value in Table rules to enter an exact whole number or use the slider. You can adjust its range before saving. A rule’s second line explains who pays whom.
+
 New tables start at **100 points per losing player** for a win and **50 points** for each other base event. If dealt both Spetos, you may show them once before your first draw or pickup for 50 points per opponent by default. Both stay in hand and you stay dark. Public play still earns separate awards.
 
 After a hand, choose Table (ดูโต๊ะ) to inspect your remaining cards, the exposed sets and the discard pile. Summary (สรุปผล) returns to the results. In Play Together each player can review independently until the next deal. Reviewing leaves readiness unchanged.
 
-On your first turn with Q♠ and 2♣, decide privately whether to show them before drawing or taking. The bonus applies once. The reminder lasts until your next turn. Robots and private advice favor a positive bonus at least as large as the public Speto points for each card without an available group.
+When dealt Q♠ and 2♣, decide privately whether to show them before the first middle card opens. The bonus applies once. Robots and private advice favor a positive bonus at least as large as the public Speto points for each card without an available group.
 
 Before the opening draw choose Thai or English, adjust point values and decide whether to combine deductions. **Set next seven** changes public Head, public Speto, full meld, public link, showing both Spetos, held Speto and the winning discard. Each can still be edited individually. Win, card points and multipliers stay independent. For ตีโง่, choose Winner (ผู้ชนะเท่านั้น, default) or All others (ผู้เล่นอื่นทุกคน). Each selected player gains the chosen points and the discarder loses the total. Win points stay separate. Zero disables a rule and 1 disables a multiplier. The Game menu shows locked rules and session history. A confirmed new session archives completed hands when the next deal starts. History is local and subject to browser storage limits. Unreadable saves stay intact in their original slot.
 
 Card scores count contributions to public groups minus cards in hand. The face-down card scores zero. The original upcard in a meld uses its Head value once, plus 50 if it is a Speto. Calculate win points separately for each opponent. A dark winner had no public cards before the winning turn. Both dark applies to each still-dark opponent individually. One suit counts only cards contributed by the winner. Use the largest applicable winning multiplier. An unopened loss doubles the win component against an ordinary or one-suit winner. A dark winner uses the existing dark multipliers.
 
-On new hands, exposing three queens without Q♠ or three twos without 2♣ makes you pay for everyone if another player adds the missing Speto there at any point during the hand. Runs keep the one-lap limit. Previously saved hands finish under their original rule. At four seats, a 50-point Speto assist means −150 for you and +150 for them. Otherwise each opponent loses 50 points. This also applies to a self-link, a play elsewhere or an undated link from an old save. Prior scores stay unchanged.
+On new hands, exposing three queens without Q♠ or three twos without 2♣ makes you pay for everyone if another player adds the missing Speto there before your next turn. The same one-lap limit applies to runs. Previously saved hands finish under their original rule. At four seats, a 50-point Speto assist means −150 for you and +150 for them. Otherwise each opponent loses 50 points. This also applies to a self-link, a play elsewhere or an undated link from an old save. Prior scores stay unchanged.
 
 A discard completing a triple in the pile or extending an exposed group deducts points for each opponent under each applicable rule. The gold crown marks the original Head, with a gold rank in compact sets. On new Solo and room tables the contributor scores 50 points per opponent by default for the public Head and each public Speto (2♣ or Q♠), including links. One card can earn both. If the next player uses the latest discard with a special card and the same group includes an earlier middle card, only the discarder loses points for that bonus. Carrying a card does not trigger this rule. Bonuses apply independently of deductions. Only a winning pickup of the latest card alone triggers winning-discard points. With combined deductions off, only the largest deduction applies to that discard. Each unplayed Speto deducts points for each opponent.
 
@@ -81,7 +83,7 @@ At the end of a Solo hand, light blue bars show net gains above zero and light r
 
 ## Development
 
-Use Node 24. Run `node build.js` to regenerate index.html and sw.js, then `node --test tests/*.test.js`. Run each browser check with `node tests/<name>.cjs` for house, table, mobile, builder, turns, features, readability, bills, fans, receipts, replay and together. Browser checks use Playwright from this project or the sibling Yahtzee installation with headless Edge by default. The tests use isolated browser profiles and local HTTP servers.
+Use Node 24. Run `node build.js` to regenerate index.html and sw.js, then `node --test tests/*.test.js`. Run each browser check with `node tests/<name>.cjs` for house, table, mobile, builder, turns, features, readability, bills, fans, receipts, replay, interface, predeal, waiting and together. Browser checks use Playwright from this project or the sibling Yahtzee installation with headless Edge by default. The tests use isolated browser profiles and local HTTP servers.
 
 Serve index.html, sw.js, manifest.webmanifest and icons/ together over HTTPS or localhost. The worker caches the game page, manifest and six transparent PNG sizes under the game path. The source artwork is dummy_icon.png. No third-party services are called by the game.
 
