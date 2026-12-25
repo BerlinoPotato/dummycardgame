@@ -250,3 +250,17 @@ test('Dark win settles and restores mixed Head shares without losing the replay'
  S.save(store,data)
  a.deepEqual(S.restore(store),data)
 })
+
+test('solo 100 rolls over with the same rates and names',()=>{
+ const data={},names=['A','B','C','D']
+ S.start(data,R.deck,0,R.scoring.sharedDefaults,names,false)
+ data.state.round=100;data.state.phase='end'
+ data.history=Array.from({length:100},(_,i)=>({round:i+1}))
+ S.next(data,R.deck,names)
+ a.equal(data.state.round,1)
+ a.deepEqual(data.state.prices,R.scoring.sharedDefaults)
+ a.equal(data.state.randomSeats,false)
+ a.equal(data.history.length,0)
+ a.equal(data.archives[0].history.length,100)
+ a.deepEqual(data.archives[0].names,names)
+})

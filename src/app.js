@@ -20,7 +20,7 @@ let aliases=[0,1,2,3].map(i=>{
  return typeof n==='string'&&n.length<=16&&!/[<>&"']/u.test(n)?n.trim():''
 })
 const name=i=>aliases[i]||defaultName(i)
-let openingReveal=null
+let openingReveal=data.state?.awaitPair?state:null
 const beforeHead=()=>state.phase==='pair'||state.phase==='show'||openingReveal===state
 const human=()=>Room.canPlay()&&state.seat===0&&!botLine&&state.phase!=='end'&&
  (!beforeHead()||state.phase==='pair'&&R.view(state,0).canReveal)
@@ -217,17 +217,38 @@ function offerPair(){
  if(pairPassed&&state.phase!=='pair'||!human()||main.inert||!R.view(state,0).canReveal||document.querySelector('dialog[open]'))return
  ask({type:'reveal'})
 }
+document.addEventListener('close',()=>{
+ showPair()
+},true)
 el('room').addEventListener('close',offerPair)
 function showPair(){
- el('shownPair')?.remove()
- const {revealed:shown,pairExpired}=R.view(state,0)
+ const prior=el('confirm')
+ if(!prior.open&&prior.classList.contains('ackPair')){
+  prior.classList.remove('ackPair','askPair')
+  prior.replaceChildren()
+ }
+ if(!state.pendingAck&&openingReveal!==state&&state.phase!=='show')return
+ if(main.inert||document.querySelector('dialog[open]'))return
+ const shown=R.view(state,0).revealed
  if(!shown)return
- const tag=document.createElement('div')
- tag.id='shownPair'
- // Keep the pile at the same height after the reminder disappears.
- if(pairExpired)tag.style.visibility='hidden'
- tag.innerHTML='<span>'+name(shown.seat)+t(' showed',' โชว์')+'</span>'+face('Q♠',false)+face('2♣',false)
- el('cards').parentElement.prepend(tag)
+ const {d,controls}=dialog(name(shown.seat)+t(' showed both Spetos',' โชว์สเปโตคู่'),
+  mini(['Q♠','2♣'],'single')+'<p></p>')
+ d.classList.add('askPair','ackPair')
+ el('cancel').remove()
+ d.oncancel=e=>e.preventDefault()
+ if(Room.active&&!state.pendingAck){
+  d.querySelector('p').textContent=t('Waiting for ','รอผู้เล่น ')+state.waitingCount
+  return
+ }
+ const ok=button(t('Got it','รับทราบ'),()=>{
+  if(Room.active)return Room.game({type:'ack'})
+  d.close()
+  delete state.awaitPair
+  openingReveal=null
+  persist();render();schedule()
+ },controls,'primary')
+ ok.id='ackPair'
+ ok.focus()
 }
 function claim(c){
  const index=state.discard.indexOf(c)
@@ -310,13 +331,8 @@ function commitMove(action){
  if(base.phase==='pair'){
   lastSeat=-1
   if(a.type==='reveal'){
+   state.awaitPair=true
    openingReveal=state
-   const shown=state
-   setTimeout(()=>{
-    if(openingReveal!==shown)return
-    openingReveal=null
-    if(state===shown){render();schedule()}
-   },1800)
   }
  }else if(i)notice=name(i)+verb[a.type]+card
  persist();render()
@@ -358,7 +374,9 @@ function begin(previous){
  aside=[];bundles=[];link={};botLine=null
  clearTimeout(timer);clear()
  if(!previous)return setupTable()
- state=R.startDeal(Session.shuffle(),previous);beginDeal()
+ data.state=previous
+ state=Session.next(data,Session.shuffle(),tableSeats.map(name))
+ beginDeal()
 }
 function results(review){
  botLine=null;el('turn').hidden=true
@@ -382,7 +400,7 @@ el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
- d.innerHTML='<h2>Dummy · 0.31.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Open with a discard and at least one card from your hand. Take all newer discards too. If you draw before opening, keep your groups private unless you can finish this turn with WIN.','เกิดชุดแรกด้วยไพ่ที่เก็บจากกองกลางและไพ่ในมือเดิมอย่างน้อยหนึ่งใบ เก็บไพ่ที่ทิ้งตามมาทั้งหมดด้วย ถ้ายังไม่เกิดแล้วจั่ว ให้เก็บชุดไว้ในมือ เว้นแต่น็อคมืดได้ในตานี้ด้วย WIN')+'</p><p>'+
+ d.innerHTML='<h2>Dummy · 0.32.0</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Open with a discard and at least one card from your hand. Take all newer discards too. If you draw before opening, keep your groups private unless you can finish this turn with WIN.','เกิดชุดแรกด้วยไพ่ที่เก็บจากกองกลางและไพ่ในมือเดิมอย่างน้อยหนึ่งใบ เก็บไพ่ที่ทิ้งตามมาทั้งหมดด้วย ถ้ายังไม่เกิดแล้วจั่ว ให้เก็บชุดไว้ในมือ เว้นแต่น็อคมืดได้ในตานี้ด้วย WIN')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','เกิดด้วยไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  (state.prices?t('After the last draw and discard, only the next player can take to knock. Otherwise highest card score wins.','เมื่อจั่วหมดกองและทิ้งแล้ว คนถัดไปเก็บเพื่อน็อคได้เท่านั้น ถ้าน็อคไม่ได้ให้วัดแต้ม'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>'+
  ['2♣','Q♠'].map(c=>spetoName(c)+c).join(' ')+' = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
@@ -484,6 +502,27 @@ function drop(e){
  if(a.side&&Math.abs(a.x-e.clientX)>Math.abs(a.y-e.clientY)){
   el('shelf').scrollLeft+=a.x-e.clientX
   return
+ }
+ if(a.hand&&a.y-e.clientY>32&&human()&&state.phase==='play'){
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('#mine,#publicArea,.pack,#groups')
+  if(target){
+   const group=target.closest('.pack')?.dataset.group
+   const held=selected.includes(a.c)&&selected.length>1?selected:a.meld
+   const cards=a.group||(group===undefined&&held)||[a.c]
+   const options=a.side?waitingPlays(a.c):moves().filter(m=>
+    m.type==='meld'&&same(m.cards,cards)||m.type==='add'&&cards.length===1&&m.card===a.c)
+   const valid=options.filter(m=>group===undefined||m.type==='meld'||m.index===+group)
+   if(valid.length===1)return perform(valid[0])
+   if(a.group&&group!==undefined){
+    const extend={type:'extend',index:+group,cards}
+    try{R.apply(state,extend);return perform(extend)}catch(e){if(e.message!=='Illegal move')throw e}
+   }
+   if(a.side)return sideMenu(a.c)
+   if(!valid.length){notice=t('Select a matching group.','เลือกไพ่ให้เข้าชุด');render();return}
+   const {list}=dialog(t('Choose a group','เลือกชุดไพ่'),mini(cards))
+   for(const move of valid)button(name(state.groups[move.index].opener)+' · '+state.groups[move.index].cards.join(' '),()=>perform(move),list)
+   return
+  }
  }
  if(a.side&&a.y-e.clientY>32&&human()&&state.phase==='play'){
   const choices=waitingPlays(a.c)
@@ -753,7 +792,7 @@ document.addEventListener('keydown',e=>{
 })
 function dialog(title,body){
  const d=el('confirm')
- d.classList.remove('review','askPair')
+ d.classList.remove('review','askPair','ackPair','pickupReview','publish')
  d.oncancel=null
  d.innerHTML='<h2 id="prompt">'+title+'</h2>'+body+'<div class="targetList"></div><div class="buttons"></div>'
  const controls=d.querySelector('.buttons'),list=d.querySelector('.targetList')
@@ -913,6 +952,12 @@ function reviewTurn(action,plan=[],paths=null,complete=false){
  },controls,'primary')
  ok.id='ok'
 }
+// Limit the stack to the visible suit indices. Keep the entire play in the accessible name.
+function cardStack(cards,focus,role=''){
+ const overlap=cards.length>4?' long':''
+ return '<div class="stackPreview '+role+overlap+'">'+cards.map(c=>
+  '<span class="'+(c===focus?'keyFace':'supportFace')+'">'+face(c,false)+'</span>').join('')+'</div>'
+}
 function ask(a){
  let title='',body='',label='',options=null
  if(a.type==='reveal'){
@@ -937,7 +982,7 @@ function ask(a){
   return
  }else if(a.type==='take'){
   title=state.lastChance?t('Last chance to knock','เก็บเพื่อน็อคเท่านั้น'):t('Take these cards?','เก็บไพ่เหล่านี้?')
-  body=mini(state.discard.slice(a.index),'pickup')+'<p>'+t('Group to expose','ชุดที่จะเกิด')+'</p>'
+  body=cardStack(state.discard.slice(a.index),state.discard[a.index],'pickup')+'<p>'+t('Group to expose','ชุดที่จะเกิด')+'</p>'
   options=moves().filter(x=>x.type==='take'&&x.index===a.index)
   label=t('Take','เก็บ')
  }else if(a.type==='discard'){
@@ -948,17 +993,22 @@ function ask(a){
   const add=a.type==='add'||a.type==='extend',g=state.groups[a.index]
   title=add?t('Add to '+name(g.opener)+'’s group?','ฝากกับ '+name(g.opener)+'?'):t('Expose this group?','เกิดชุดนี้ไหม?')
   if(add&&g.opener===0)title=t('Add to your group?','ฝากกับชุดของคุณ?')
-  body=(add?mini(a.cards||[a.card],'single')+mini(g.cards):mini(a.cards,'single'))+'<p>'+t('Exposed cards cannot return to your hand.','ไพ่ที่เกิดหรือฝากแล้วนำกลับเข้ามือไม่ได้')+'</p>'
+  const play=a.cards||[a.card]
+  const result=add?R.apply(state,a).groups[a.index].cards:play
+  body=mini(play,'single')+(add?'<div class="outcome">'+mini(result)+'</div>':'')+'<p>'+t('Exposed cards cannot return to your hand.','ไพ่ที่เกิดหรือฝากแล้วนำกลับเข้ามือไม่ได้')+'</p>'
   label=add?t('Add','ฝาก'):t('Meld','เกิด')
  }
  const {d,list,controls}=dialog(title,body)
+ if(options)d.classList.add('pickupReview')
+ if(['add','extend','meld'].includes(a.type))d.classList.add('publish')
  const original=state
  let pending=a
  const ok=button(label,()=>{
-  if(!pending)return
+  if(!pending||!d.open||!ok.isConnected||state!==original||!human())return
   const action=pending;pending=null;d.close()
   if(action.type==='extend'){
-   if(state===original&&waitingPlays(action.cards[0]).some(x=>JSON.stringify(x)===JSON.stringify(action)))commitMove(action)
+   try{R.apply(state,action)}catch(e){if(e.message==='Illegal move')return;throw e}
+   commitMove(action)
   }else if(moves().some(x=>JSON.stringify(x)===JSON.stringify(action)))commitMove(action)
  },controls,'primary')
  ok.id='ok'
@@ -984,16 +1034,20 @@ function ask(a){
    const paths=finishPlans(R.view(R.apply(state,pickup),0))
    if(paths.length)button('WIN',()=>reviewFinish(paths,paths[0],pickup),controls).id='pickupWin'
    const left=state.discard.slice(a.index+1).filter(c=>!cards.includes(c))
-   return mini(cards)+(left.length?'<p>'+t('Into your hand · ','เข้ามือ · ')+left.join(' ' )+'</p>':'')
+   return cardStack(cards,state.discard[a.index])+(left.length?'<p>'+t('Into your hand · ','เข้ามือ · ')+left.join(' ' )+'</p>':'')
   }
   if(options.length>1)for(const x of options){
-   const b=button(x.cards.join(' '),()=>{
+   const b=button('',()=>{
     pending=x;ok.disabled=false
     for(const btn of list.querySelectorAll('button'))btn.setAttribute('aria-pressed',btn===b)
     preview.innerHTML=showGroup(x.cards)
    },list)
+   b.setAttribute('aria-label',x.cards.join(' '))
+   b.innerHTML=cardStack(x.cards,state.discard[a.index])
    b.setAttribute('aria-pressed',pending===x)
   }
+  preview.className='outcome'
+  preview.setAttribute('aria-live','polite')
   list.after(preview)
   if(pending)preview.innerHTML=showGroup(pending.cards)
  }

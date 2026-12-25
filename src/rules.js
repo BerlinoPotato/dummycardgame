@@ -210,6 +210,7 @@ const Rules=(()=>{
     if(scoring.isShared(s.prices))for(const c of picked){
      if(scoring.special(c)&&!a.cards.includes(c))(s.spetoPickups??={})[c]=i
     }
+    if(s.support)for(const card of picked)delete s.support[card]
     h.push(...picked)
    }
    a.cards.forEach(remove)
@@ -237,6 +238,7 @@ const Rules=(()=>{
     if(s.pickup)s.winningPickup=s.pickup
    }else{
     remove(a.card);s.discard.push(a.card)
+    if(s.houseRules)(s.support??={})[a.card]={i,turn:s.turn}
     s.lastDiscard={i,card:a.card}
    }
    delete s.pickup

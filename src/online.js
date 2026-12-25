@@ -40,7 +40,7 @@ const Room=(()=>{
   addEventListener('offline',disconnect)
   return true
  }
- const key=()=>[current.id,current.me,current.game.round].join('.')
+ const key=()=>[current.id,current.me,...(current.series?['s'+current.series]:[]),current.game.round].join('.')
  function save(){
   write('locale',data.locale);write('sound',sound);write('voices',voices)
   if(current?.game)saved=write(key(),{order:state.hands[0],aside,bundles,link,pairPassed,fans,positions})

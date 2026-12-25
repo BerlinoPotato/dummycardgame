@@ -16,6 +16,12 @@ function shuffle(){
 function start(room,now){
  const n=room.seats.length
  check((!room.state||room.awaitingReady)&&room.seats.every(s=>s.kind==='robot'||s.kind==='human'&&s.ready),'ready')
+ if(room.state?.round>=100){
+  ;(room.archives??=[]).push({receipts:room.receipts,draws:room.draws,prices:room.prices,totals:room.state.totals})
+  delete room.state
+  delete room.latestReplay
+  room.series=(room.series||0)+1
+ }
  if(!room.state){
   let seats=room.seats.map((s,i)=>i)
   room.draws=[]
@@ -46,13 +52,22 @@ function status(room,now){
  const decision=!room.auto&&!room.paused&&deadline!==null&&now>=deadline
  return {away,actingRobot,deadline,decision,paused:room.paused||decision&&away[0]}
 }
+// Older live rooms stored a numeric opening deadline. Require fresh acknowledgement there too.
+function unconfirmed(room){
+ return room.seats.flatMap((s,i)=>s.kind==='human'&&!room.seenPair?.includes(i)?[i]:[])
+}
 function viewFor(room,me,now=Date.now()){
  if(!room.state)return null
  const {phase,round,dealer,first,head,turn,totals}=room.state
  const {draws,receipts,covered}=room
  const view=R.view(room.state,me)
+ view.pendingAck=false
  const waiting=phase==='pair'&&me!==room.state.seat
- if(room.openAt){delete view.head;view.discard=[]}
+ if(room.openAt){
+  delete view.head;view.discard=[]
+  view.pendingAck=unconfirmed(room).includes(me)
+  view.waitingCount=unconfirmed(room).length
+ }
  return {...view,phase:room.openAt?'show':phase,round,dealer,first,...(phase==='pair'||room.openAt?{}:{head}),turn,
   replay:Replay.project(room.latestReplay,me),sounds:structuredClone(room.sounds||[]),
   bills:R.scoring.bills(room.state),headBonus:R.scoring.bonus(room.state,me),wasDark:me===room.state.seat&&phase==='play'&&room.state.wasDark,
@@ -79,7 +94,11 @@ function move(room,action,now){
  if(room.state.phase==='pair'){
   // A substitute decides only this offer. Never mark the holder's next turn.
   room.covered[room.state.seat]=false
-  if(action.type==='reveal')room.openAt=now+1800
+  if(action.type==='reveal'&&room.seats.some(s=>s.kind==='human')){
+   room.openAt=true
+   room.pairVersion=room.version+1
+   room.seenPair=[]
+  }
  }
  room.state=next
  room.nextBot=now+700
@@ -99,8 +118,10 @@ function cover(room,now){
  room.covered[room.state.seat]=true
  room.nextBot=now+700
 }
-function acknowledgement(room,{version,round}){
- return round?{version,receipt:structuredClone(room.receipts[round-1])}:{version}
+function acknowledgement(room,{version,round,series=0}){
+ if(!round)return {version}
+ const source=series===(room.series||0)?room:room.archives[series]
+ return {version,receipt:structuredClone(source.receipts[round-1])}
 }
 function applyCommand(room,me,{id,version,action},now=Date.now()){
  check(room.seats[me]?.kind==='human','forbidden')
@@ -108,11 +129,22 @@ function applyCommand(room,me,{id,version,action},now=Date.now()){
  const key=me+':'+id
  const prior=room.accepted?.[key]
  if(prior)return acknowledgement(room,prior)
- check(version===room.version,'stale')
+ const ack=action.type==='ack'
+ // Acknowledgements commute within this deal, even when two phones tap together.
+ check(version===room.version||ack&&Number.isInteger(version)&&version>=room.pairVersion&&version<room.version,'stale')
  let receipt
  if(action.type==='start'){
   check(me===0,'forbidden')
   start(room,now)
+ }else if(ack){
+  check(room.openAt&&unconfirmed(room).includes(me),'illegal')
+  ;(room.seenPair??=[]).push(me)
+  if(!unconfirmed(room).length){
+   delete room.openAt
+   delete room.seenPair
+   delete room.pairVersion
+   room.turnStart=now;room.nextBot=now+700
+  }
  }else{
   check(room.state&&!room.openAt&&room.state.phase!=='end','illegal')
   const {decision,paused,actingRobot}=status(room,now)
@@ -134,19 +166,14 @@ function applyCommand(room,me,{id,version,action},now=Date.now()){
   }
  }
  const result={version:++room.version}
- if(receipt)result.round=receipt.round
+ if(receipt){result.round=receipt.round;result.series=room.series||0}
  room.accepted??={}
  room.accepted[key]=result
  return acknowledgement(room,result)
 }
 function tick(room,now=Date.now()){
  if(!room.state||room.state.phase==='end')return false
- if(room.openAt){
-  if(now<room.openAt)return false
-  delete room.openAt
-  room.turnStart=now;room.nextBot=now+700;room.version++
-  return true
- }
+ if(room.openAt)return false
  const {actingRobot,deadline,paused}=status(room,now)
  if(paused)return false
  if(actingRobot&&now>=room.nextBot){

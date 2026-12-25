@@ -17,6 +17,53 @@ async function test(){
  p.on('pageerror',e=>errors.push(e.message))
  p.setDefaultTimeout(3500)
  await p.goto(file)
+ await p.setViewportSize({width:390,height:844})
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await p.evaluate(()=>{
+  el('opening').close();clearTimeout(timer);clear();main.style.visibility=''
+  state=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
+  state.discard=['4♣','K♥','9♥','9♠'];state.head='4♣'
+  state.hands[0]=['K♠','K♦','K♣','10♥','J♥','Q♥','3♦']
+  aliases[0]='Bee';render();claim('K♥')
+ })
+ assert(await p.locator('#confirm .targetList button .card').count()>6)
+ assert(await p.evaluate(()=>{
+  const grid=document.querySelector('#confirm .targetList')
+  return grid.children[0].offsetTop===grid.children[1].offsetTop&&grid.scrollHeight>grid.clientHeight&&
+   document.querySelector('.pickup .card').offsetWidth>document.querySelector('.pickup span:nth-child(2) .card').offsetWidth
+ }))
+ await p.setViewportSize({width:1600,height:900})
+ assert(await p.evaluate(()=>{
+  const corners=[...document.querySelector('#confirm .targetList button').querySelectorAll('.card')].map(x=>x.getBoundingClientRect().left)
+  return corners.every((x,i)=>!i||x-corners[i-1]>=14)
+ }),'desktop choices keep each rank and suit visible')
+ await p.setViewportSize({width:390,height:844})
+ await p.click('#confirm .targetList button:nth-child(2)')
+ await p.click('#cancel')
+ assert.deepEqual(await p.evaluate(()=>[state.discard.length,state.groups.length]),[4,0])
+ await p.evaluate(()=>claim('K♥'))
+ await p.click('#confirm .targetList button:nth-child(2)')
+ await p.click('#ok')
+ assert.equal(await p.evaluate(()=>state.groups.length),1)
+ assert(await p.evaluate(()=>getComputedStyle(el('cards')).animationName==='none'&&
+  document.querySelector('.myName').textContent==='Bee'&&document.querySelector('.myName').offsetWidth>=26&&el('hand').querySelector('.card').offsetWidth>=102))
+ await p.evaluate(()=>{
+  state.groups=[{cards:['5♥','6♥','7♥'],owners:[0,0,0],opener:0}]
+  state.hands[0]=['8♥','9♥','3♦','4♠','5♠','6♠']
+  aside=['8♥','9♥'];bundles=[];link={};clear();render()
+  perform(waitingPlays('8♥')[0])
+ })
+ assert.equal(await p.locator('#confirm.publish .outcome .card').count(),5)
+ await p.click('#cancel')
+ assert.equal(await p.evaluate(()=>state.groups[0].cards.length),3)
+ await p.evaluate(()=>{selected=['4♠','5♠','6♠'];render();perform(fanMove(selected))})
+ assert.equal(await p.locator('#confirm.publish .single .card').count(),3)
+ await p.click('#ok')
+ assert.equal(await p.evaluate(()=>state.groups.length),2)
+ await p.evaluate(()=>localStorage.clear())
+ await p.emulateMedia({reducedMotion:'no-preference'})
+ await p.setViewportSize({width:1280,height:720})
+ await p.reload()
  assert(await p.isVisible('#opening'))
  await p.fill('#rates [name=win]','175')
  for(const lang of ['en','th']){
@@ -77,7 +124,7 @@ async function test(){
  await p.reload()
  assert.equal(await p.evaluate(()=>state.seat),3)
  await p.emulateMedia({reducedMotion:'reduce'})
- assert.equal(await p.title(),'Dummy · 0.31.0')
+ assert.equal(await p.title(),'Dummy · 0.32.0')
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')

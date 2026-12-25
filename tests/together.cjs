@@ -429,16 +429,20 @@ async function test(){
    }
    await o.click('#ok')
    for(const [i,p] of pages.entries()){
-    await p.waitForSelector('#shownPair')
-    assert.equal(await p.locator('#shownPair .card').count(),2)
+    await p.waitForSelector('#ackPair')
+    assert.equal(await p.locator('#confirm .card').count(),2)
     assert.equal(await p.evaluate(()=>state.revealed.seat),2-i)
-    assert.match(await p.innerText('#shownPair'),/Mint/)
-    assert(await p.evaluate(()=>{
-     state.pairExpired=true;showPair()
-     const hidden=!el('shownPair')||getComputedStyle(el('shownPair')).visibility==='hidden'
-     delete state.pairExpired;showPair()
-     return hidden
-    }),'projected expiry hides only the reminder')
+    assert.match(await p.innerText('#confirm'),/Mint/)
+    assert.equal(await p.locator('#cards .card').count(),0)
+   }
+   for(const p of pages){
+    await p.click('#ackPair')
+    await p.waitForFunction(()=>!Room.current.game.pendingAck)
+    if(p!==pages.at(-1))assert.equal(await p.locator('#cards .card').count(),0)
+   }
+   for(const p of pages){
+    await p.waitForSelector('#cards .headCard')
+    assert.equal(await p.locator('#shownPair,#ackPair').count(),0)
    }
   }
   await checkSolo(g,before)

@@ -131,8 +131,9 @@ function handDrop(a,x,y){
  const h=el('hand'),r=h.getBoundingClientRect()
  if(!a.hand||a.side||x<r.left||x>r.right||y<r.top||y>r.bottom+metrics.lift)return
  const xx=x-r.left,yy=y-r.top
+ const horizontal=Math.abs(x-a.x)>3*Math.abs(y-a.y)
  // Measure travel from the grab point so horizontal drags stay on their row.
- let row=Math.max(0,Math.min(2,Number(a.b.dataset.row)+Math.round((y-a.y)/metrics.step)))
+ let row=Math.max(0,Math.min(2,Number(a.b.dataset.row)+(horizontal?0:Math.round((y-a.y)/metrics.step))))
  let target=document.elementFromPoint(x,y)?.closest('#hand button')
  // The face below an exposed rank leaves room to place a card in a lower row.
  if(target&&((a.group||[a.c]).includes(target.dataset.card)||
@@ -189,11 +190,12 @@ function layoutFans(h){
  const w=h.clientWidth,rows=3
  // Preserve the old footer footprint so the pile never reflows.
  const tablet=phone.matches&&innerWidth>600
- const size=tablet?pileWidth():Math.floor(Math.min(101,innerHeight*.119,w*.255))
+ const size=tablet?pileWidth():Math.floor(Math.min(110,innerHeight*(innerHeight<700 ? .119 : .126),w*.27))
  const height=Math.ceil(size*1.40)
  // Leave room above the toolbar for the fourth discard row and the turn cue.
  const tabletRows=innerWidth<innerHeight ? .48 : innerHeight<720 ? .30 : .38
- const reserve=Math.ceil(height+36+height*(tablet ? tabletRows : innerHeight<630 ? .43 : .58))
+ const baseHeight=tablet?height:Math.ceil(Math.floor(Math.min(101,innerHeight*.119,w*.255))*1.4)
+ const reserve=Math.ceil(baseHeight+36+baseHeight*(tablet ? tabletRows : innerHeight<630 ? .43 : .58))
  const lift=!tablet&&innerWidth<innerHeight?Math.max(0,Math.min(43,Math.floor((innerHeight-730)*.22))):0
  main.style.setProperty('--hand-lift',lift+'px')
  const step=(reserve+lift-height-26)/2

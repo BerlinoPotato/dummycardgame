@@ -230,7 +230,7 @@ const Lobby=(()=>{
   if(waiting){
    const on=r.seats[r.me].ready
    action('ready',on?t('Ready ✓','พร้อม ✓'):t('Ready','พร้อม'),()=>Room.command('ready',{ready:!on}),box(),!on).setAttribute('aria-pressed',on)
-   if(host)action('dealRoom',g?t('Next hand','ตาถัดไป'):t('Deal','แจกไพ่'),()=>Room.game({type:'start'}),box(),true).disabled=!r.seats.every(s=>s.ready)
+   if(host)action('dealRoom',g?.round>=100?t('New session','เริ่มชุดใหม่'):g?t('Next hand','ตาถัดไป'):t('Deal','แจกไพ่'),()=>Room.game({type:'start'}),box(),true).disabled=!r.seats.every(s=>s.ready)
   }
   if(!host){
    const d=node('details')

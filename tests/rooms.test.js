@@ -300,3 +300,41 @@ test('loopback timer retries after service error without logging database detail
  assert.equal(calls,2)
  assert.deepEqual(errors.mock.calls.map(c=>c.arguments),[['Service tick failed']])
 })
+
+test('host replacement retires the old lobby and its invite atomically',t=>{
+ const {run,host,create,edit}=fixture(t)
+ const old=create(),prior={device:host.device}
+ const {invite}=edit(old,'invite',{seat:1})
+ const next=run(host,'create',{leave:old.id,count:3,robots:2,title:'Next',name:'Bee'})
+ assert.equal(run(prior,'poll').room,null)
+ assert.throws(()=>run({},'preview',{token:invite.token}),/invite/)
+ assert.equal(run(host,'poll').room.id,next.room.id)
+})
+
+test('idle lobby expires only after the last human and invitation',t=>{
+ const {run,host,create,service}=fixture(t)
+ create()
+ service.tick(899999)
+ assert.ok(run(host,'poll',{},900000).room)
+ service.tick(1800001)
+ assert.equal(run(host,'poll',{},1800002).room,null)
+})
+
+test('inactive finished sessions release seats and retain only scores',t=>{
+ const {openStore}=require('../server/store')
+ const file=path.join(os.tmpdir(),'idle-'+randomUUID()+'.db')
+ const {service,create,host,run}=fixture(t,file)
+ const r=create(3,2),db=openStore(file)
+ t.after(()=>{db.close();fs.rmSync(file,{force:true})})
+ const room=db.load(r.id)
+ room.locked=true;room.awaitingReady=true
+ room.state={phase:'end',totals:[30,-10,-20],hands:[['7♠'],[],[]]}
+ room.receipts=[{round:1,net:[30,-10,-20]}]
+ db.save(room)
+ service.tick(900002)
+ assert.equal(run(host,'poll',{},900003).room,null)
+ const archive=db.book(r.id)
+ assert.deepEqual(archive.receipts,room.receipts)
+ assert.ok(!JSON.stringify(archive).includes(room.seats[0].device))
+ assert.ok(!JSON.stringify(archive).includes('7♠'))
+})

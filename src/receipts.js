@@ -290,7 +290,7 @@ function receipt(d,r,names,back,seat=back?r.winners[0]:null){
    speaker(d.querySelector('h2'),'summarySound')
   }
   button(t('History','ประวัติ'),()=>tableHistory(d,()=>tableResults()),controls).id='history'
-  button(t('Next hand','ตาถัดไป'),()=>{d.close();d.replaceChildren();begin(state)},controls,'primary').id='next'
+  button((state.round>=100?t('New session','เริ่มชุดใหม่'):t('Next hand','ตาถัดไป')),()=>{d.close();d.replaceChildren();begin(state)},controls,'primary').id='next'
  }
  d.scrollTop=0
 }
@@ -357,5 +357,5 @@ function winningTable(){
  speaker(a.firstChild,'finishSound')
  const actions=a.querySelector('.endbuttons')
  button(t('Summary','สรุปผล'),()=>{a.remove();tableResults()},actions,'primary').id='toChart'
- button(t('Next hand','ตาถัดไป'),()=>{a.remove();begin(state)},actions).id='goNext'
+ button((state.round>=100?t('New session','เริ่มชุดใหม่'):t('Next hand','ตาถัดไป')),()=>{a.remove();begin(state)},actions).id='goNext'
 }

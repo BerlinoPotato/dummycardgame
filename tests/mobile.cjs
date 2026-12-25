@@ -61,7 +61,7 @@ async function test(){
   addEventListener('resize',fit);addEventListener('resize',sizeHand)
   window.dispatchEvent(new Event('pageshow'))
  })
- await p.waitForFunction(()=>el('hand').firstElementChild.offsetWidth===96&&el('cards').firstElementChild.offsetWidth===105)
+ await p.waitForFunction(()=>el('hand').firstElementChild.offsetWidth===102&&el('cards').firstElementChild.offsetWidth===105)
  assert.equal(await p.evaluate(()=>JSON.stringify([state,fans,aside])),priorHand)
  for(const [width,height,expected] of [[390,699,62],[390,700,62],[390,701,88],[375,812,101],[390,844,105],[430,830,104],[430,932,116],[640,800,105],[700,900,125],[744,960,137],[744,1133,164],[1133,666,104],[1133,744,116]]){
   await p.setViewportSize({width,height})
@@ -75,7 +75,7 @@ async function test(){
     const box=id=>el(id).getBoundingClientRect()
     const bottom=Math.max(...Array.from(el('cards').children,c=>c.getBoundingClientRect().bottom))
     announce()
-    if(box('announce').top<bottom)throw Error(innerWidth+' turn cue covers pile at '+n)
+    if(!el('announce').hidden&&box('announce').top<bottom)throw Error(innerWidth+' turn cue covers pile at '+n)
     if(bottom>box('openTitle').top-46)throw Error(innerWidth+' pile hits controls at '+n)
     result.push([el('cards').firstElementChild.offsetWidth,box('hand').top,box('zones').height])
    }
@@ -339,32 +339,16 @@ async function test(){
   assert(await p.isVisible('#confirm.askPair'))
   assert.match(await p.innerText('#confirm'),/50 (points|คะแนน)/)
   await tap('#ok')
+  await p.waitForSelector('#ackPair')
+  assert.equal(await p.locator('#cards .card').count(),0)
+  assert.deepEqual(await p.locator('#confirm .card').evaluateAll(cs=>cs.map(c=>c.ariaLabel)),['Q♠','2♣'])
+  await p.setViewportSize({width:667,height:375})
+  await tap('#ackPair')
   await p.waitForSelector('#cards .headCard')
   assert.equal(await p.evaluate(()=>state.hands[0].length),7)
-  assert(!await p.isVisible('#reveal'))
-  await p.reload();assert(await p.isVisible('#shownPair'))
-  assert.deepEqual(await p.locator('#shownPair .card').evaluateAll(cs=>cs.map(c=>c.ariaLabel)),['Q♠','2♣'])
-  const original=await p.evaluate(()=>{
-   const saved=structuredClone(state)
-   for(let j=0;j<4;j++){
-    const card=state.stock.at(-1)
-    state=R.apply(state,{type:'draw'})
-    if(j===3){render();if(!el('shownPair')?.offsetWidth)throw Error('early expiry')}
-    state=R.apply(state,{type:'discard',card})
-   }
-   persist();render();return saved
-  })
-  assert(!await p.isVisible('#shownPair'),'hide at the next pick')
   await p.reload()
   assert(!await p.isVisible('#shownPair'))
   assert(!await p.isVisible('#reveal'))
-  await p.evaluate(s=>{state=s;persist();render()},original)
-  await p.setViewportSize({width:667,height:375})
-  await p.waitForFunction(()=>!phone.matches&&el('expandPile').closest('nav')!==null)
-  assert(await p.evaluate(()=>{
-   const pair=el('shownPair').getBoundingClientRect(),title=document.querySelector('h1').getBoundingClientRect()
-   return pair.top>=title.bottom&&pair.bottom<=el('cards').getBoundingClientRect().top+1
-  }),'landscape pair sits below title and above pile')
   await p.setViewportSize({width:390,height:844})
   await p.evaluate(()=>{state.discard.push(...state.stock.splice(-18));render()})
   assert(await p.isVisible('#cards .headCard'))

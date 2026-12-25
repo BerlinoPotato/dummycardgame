@@ -90,7 +90,7 @@ function openRooms({file,key,game=require('./game')}={}){
  function project(room,me,now){
   const {id,title,version,auto,locked,prices}=room
   const seats=room.seats.map(({kind,name,ready})=>({kind,name,ready}))
-  const view={id,title,version,auto,locked,prices,seats,me,randomSeats:room.randomSeats===true,awaitingReady:!!room.awaitingReady}
+  const view={id,title,version,auto,locked,prices,seats,me,series:room.series||0,randomSeats:room.randomSeats===true,awaitingReady:!!room.awaitingReady}
   if(me!==null&&game)view.game=game.viewFor(room,me,now)
   return view
  }
@@ -139,11 +139,16 @@ function openRooms({file,key,game=require('./game')}={}){
   if(cmd.type==='create'){
    check(admin,'forbidden')
    checkLeave(cmd,leaving)
-   const room=create(cmd),access=claim(room,0,cmd.name,now)
-   store.save(room)
-   return {admin,...access,room:project(room,0,now)}
+   if(room&&room.seats[0].device===hash)store.retire(room)
+   const roomNext=create(cmd),access=claim(roomNext,0,cmd.name,now)
+   store.save(roomNext)
+   return {admin,...access,room:project(roomNext,0,now)}
   }
-  if(['preview','join'].includes(cmd.type))return {admin,...redeem(cmd,now,leaving)}
+  if(['preview','join'].includes(cmd.type)){
+   const reply=redeem(cmd,now,leaving)
+   if(cmd.type==='join'&&!reply.error&&room&&room.seats[0].device===hash)store.retire(room)
+   return {admin,...reply}
+  }
   if(!room&&cmd.type==='poll')return {admin,room:null}
   check(room&&session.device,'forbidden')
   const me=room.seats.findIndex(s=>s.device===hash)
@@ -173,7 +178,11 @@ function openRooms({file,key,game=require('./game')}={}){
     try{
      store.transaction(()=>{
       const room=store.load(id)
-      if(game.tick(room,now))store.save(room)
+      if(!room) return
+      // Never expire a live deal, including a paused room or pending pair.
+      if((!room.locked||room.awaitingReady)&&!room.invites.some(x=>x.expires>now)&&
+       !room.seats.some(s=>s.kind==='human'&&now-s.seen<15*60000))store.retire(room)
+      else if(game.tick(room,now))store.save(room)
      })
     }catch{
      // The transaction has unwound. Retry next tick without exposing game data.

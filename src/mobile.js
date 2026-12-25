@@ -152,6 +152,7 @@ function pileControl(){
  el('expandPile').onclick=expandPile
 }
 function phoneControls(){
+ main.querySelector('.myName')?.remove()
  compactButton('openTitle','eye',state.groups.length,t('Public sets ','ชุดที่เกิดแล้ว ')+state.groups.length)
  compactButton('privateTitle','lock',aside.length,t('Private ','ส่วนตัว ')+aside.length)
  el('openTitle').onclick=()=>browseSets()
@@ -177,6 +178,15 @@ function phoneControls(){
  compactButton('menu','menu')
  el('status').classList.toggle('quiet',!notice&&!choice&&!state.lastChance)
  compactButton('who','cards',state.hands[0].length)
+ if(aliases[0]){
+  const label=document.createElement('span')
+  label.className='myName'
+  label.textContent=name(0)
+  if(innerWidth<600){
+   // Keep the turn name visible when grouping actions replace the count.
+   el('cards').parentElement.append(label)
+  }else el('who').prepend(label)
+ }
  for(let i=1;i<state.hands.length;i++){
   const seat=el('seat'+(i-1))
   enable(seat,()=>browseSets(i))

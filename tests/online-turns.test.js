@@ -154,7 +154,8 @@ for(const count of [3,4])test(count+' seats expose only the pair and preserve ex
  const r=table(count),deck=[...R.deck]
  ;[deck[0],deck[count],deck[10],deck[39]]=[deck[10],deck[39],deck[0],deck[count]]
  r.prices=R.scoring.sharedDefaults
- r.state=R.deal(deck,null,1,r.prices,count)
+ r.state=R.startDeal(deck,null,1,r.prices,count)
+ r.turnStart=0
  r.id='show'
  const cmd={id:'pair',version:r.version,action:{type:'reveal'}}
  function observer(room){
@@ -169,7 +170,7 @@ for(const count of [3,4])test(count+' seats expose only the pair and preserve ex
  assert.equal(viewFor(r,1,0).canReveal,true)
  assert.throws(()=>applyCommand(r,0,cmd,0),/forbidden/)
  const result=applyCommand(r,1,cmd,100)
- assert.equal(r.turnStart,0)
+ assert.equal(r.turnStart,100)
  const db=openStore(file)
  db.save(r);db.close()
  const reopened=openStore(file),saved=reopened.load(r.id)
@@ -177,6 +178,8 @@ for(const count of [3,4])test(count+' seats expose only the pair and preserve ex
  assert.deepEqual(observer(saved),{seat:1,cards:['2♣','Q♠']})
  assert.deepEqual(applyCommand(saved,1,cmd,0),result)
  assert.throws(()=>play(saved,1,'reveal'),/illegal/)
+ assert.equal(viewFor(saved,0).head,undefined)
+ for(let j=0;j<count;j++)play(saved,j,'ack')
  play(saved,1,'draw')
  for(let j=0;j<count;j++){
   const i=saved.state.seat
@@ -294,4 +297,25 @@ test('room rejects a partial stock opening atomically',()=>{
  assert.throws(()=>play(r,1,'turn',0,{moves:[meld,{type:'discard',card:'K♦'}]}),/illegal/)
  assert.throws(()=>play(r,1,'meld',0,{cards:meld.cards}),/illegal/)
  assert.deepEqual(r,before)
+})
+
+test('game 100 starts a fresh book once with original seats and rates',()=>{
+ const r=table(4)
+ r.state.phase='end';r.state.round=100;r.state.totals=[100,200,-200,-100]
+ r.receipts=Array.from({length:100},(_,i)=>({round:i+1}))
+ r.awaitingReady=true;r.randomSeats=false
+ const settings=structuredClone(r.prices)
+ r.accepted={'0:oldFinal':{round:100,version:10},'0:oldFirst':{round:1,version:3}}
+ const cmd={version:r.version,id:'renew',action:{type:'start'}}
+ applyCommand(r,0,cmd,10)
+ applyCommand(r,0,cmd,20)
+ assert.equal(r.state.round,1)
+ assert.deepEqual(r.state.totals,[0,0,0,0])
+ assert.deepEqual(r.state.prices,settings)
+ assert.equal(r.state.randomSeats,false)
+ assert.equal(r.receipts.length,0)
+ assert.equal(r.archives[0].receipts.length,100)
+ r.receipts.push({round:1,newBook:true})
+ assert.deepEqual(applyCommand(r,0,{...cmd,id:'oldFinal'}),{version:10,receipt:{round:100}})
+ assert.deepEqual(applyCommand(r,0,{...cmd,id:'oldFirst'}),{version:3,receipt:{round:1}})
 })

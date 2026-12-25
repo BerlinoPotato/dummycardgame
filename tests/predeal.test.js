@@ -16,7 +16,7 @@ for(const n of [3,4])test(n+' seats decide before the starter sees the Head',()=
   a.deepEqual(R.legal(v).map(x=>x.type),i===1?['pass','reveal']:[])
  }
  a.throws(()=>R.apply(s,{type:'draw'}),/Illegal/)
- const room={state:s,version:1,seats:s.hands.map(()=>({kind:'human',seen:0})),covered:s.hands.map(()=>false),turnStart:0}
+ let room={state:s,version:1,seats:s.hands.map(()=>({kind:'human',seen:0})),covered:s.hands.map(()=>false),turnStart:0}
  const other=viewFor(room,0,0)
  a.equal(other.head,undefined);a.equal(other.seat,0)
  const command={version:1,id:'x',action:{type:'reveal'}}
@@ -25,7 +25,17 @@ for(const n of [3,4])test(n+' seats decide before the starter sees the Head',()=
  a.equal(room.state.events.length,1)
  a.equal(viewFor(room,0,1).head,undefined)
  a.throws(()=>applyCommand(room,0,{version:2,id:'early',action:{type:'draw'}},1))
- tick(room,3000)
+ a.equal(tick(room,90000),false)
+ for(let i=0;i<n;i++){
+  room=structuredClone(room)
+  const v=viewFor(room,i,90000)
+  a.equal(v.head,undefined);a.deepEqual(v.discard,[])
+  a.equal(v.pendingAck,true)
+  const ack={version:room.version,id:'seen',action:{type:'ack'}}
+  applyCommand(room,i,ack,90000);applyCommand(room,i,ack,90000)
+  a.equal(viewFor(room,i,90000).pendingAck,false)
+  a.throws(()=>applyCommand(room,i,{...ack,id:'dup',version:room.version},90000))
+ }
  a.equal(viewFor(room,0,3000).head,s.head)
  a.equal(room.state.seat,0)
  a.deepEqual(R.scoring.receipt(room.state).transfers.filter(x=>x.kind==='reveal').map(x=>x.amount),Array(n-1).fill(100))
@@ -66,7 +76,7 @@ test('a private decision cannot be batched with the starter’s turn',()=>{
 
 test('temporary timeout coverage never identifies a private pass or takes a future turn',()=>{
  const s=R.startDeal(deck(4),null,0,{...R.scoring.sharedDefaults,reveal:0})
- const room={state:s,auto:true,version:0,seats:s.hands.map((_,i)=>({kind:'human',seen:i===1?0:60000})),
+ let room={state:s,auto:true,version:0,seats:s.hands.map((_,i)=>({kind:'human',seen:i===1?0:60000})),
   covered:[false,false,false,false],turnStart:0}
  a.ok(tick(room,60001))
  const waiting=viewFor(room,2,60001)
@@ -78,4 +88,17 @@ test('temporary timeout coverage never identifies a private pass or takes a futu
  a.deepEqual(v.covered,[false,false,false,false])
  a.deepEqual(v.sounds,[])
  a.equal(v.revealed,null)
+})
+
+test('robots observe immediately while simultaneous human responses stay private',()=>{
+ const s=R.startDeal(deck(4),null,0,R.scoring.sharedDefaults)
+ const room={state:s,version:1,seats:s.hands.map((_,i)=>({kind:i>1?'robot':'human',seen:0})),covered:s.hands.map(()=>false),turnStart:0}
+ applyCommand(room,1,{id:'show',version:1,action:{type:'reveal'}},0)
+ a.equal(viewFor(room,0,0).waitingCount,2)
+ a.equal(viewFor(room,3,0).pendingAck,false)
+ applyCommand(room,0,{id:'first',version:2,action:{type:'ack'}},100)
+ a.deepEqual(viewFor(room,0,100).discard,[])
+ applyCommand(room,1,{id:'second',version:2,action:{type:'ack'}},100)
+ a.deepEqual(viewFor(room,0,100).discard,[s.head])
+ a.equal(room.version,4)
 })

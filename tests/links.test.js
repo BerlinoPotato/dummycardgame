@@ -36,14 +36,14 @@ test('a preferred set wins over a run, and relinking to a longer run remains pos
  a.deepEqual(privateLinks(s,aside,{'6♥':0}).link,{'5♥':0,'6♥':0,'7♥':0})
 })
 
-test('only white triples retain responsibility beyond one lap',()=>{
+test('white triples expire after one lap',()=>{
  const R=require('../src/rules')
  for(const [cards,card] of [[['Q♥','Q♦','Q♣'],'Q♠'],[['2♥','2♦','2♠'],'2♣']]){
   const group={cards,spetoLink:cards[0],spetoTurn:1,owners:[2,2,2],opener:2}
   const s=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
   Object.assign(s,{turn:9,groups:[{cards:['5♥','5♦','5♣'],opener:0,owners:[0,0,0]},group],hands:[[card,'6♠'],['7♦'],['4♠'],['K♥']],phase:'play',seat:0,head:'9♠',discard:['9♠']})
   const linked=R.apply(s,{type:'add',card,index:1})
-  a.deepEqual(R.scoring.receipt(linked).net,[150,0,-150,0])
+  a.deepEqual(R.scoring.receipt(linked).net,[150,-50,-50,-50])
  }
  const run={cards:['9♠','10♠','J♠'],owners:[0,0,1],spetoLink:'J♠',spetoTurn:1}
  a.equal(R.scoring.linkPayer(run,'Q♠',4,4),1)

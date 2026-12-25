@@ -5,6 +5,7 @@ const {DatabaseSync}=require('node:sqlite')
 function openStore(file=':memory:'){
  const db=new DatabaseSync(file,{timeout:5000})
  db.exec(`CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY,state TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS scorebooks(id TEXT PRIMARY KEY,summary TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS limits(id INTEGER PRIMARY KEY,until INTEGER,n INTEGER)`)
  const write=db.prepare('INSERT OR REPLACE INTO rooms VALUES(?,?)')
  const read=db.prepare('SELECT state FROM rooms WHERE id=?')
@@ -21,8 +22,18 @@ function openStore(file=':memory:'){
     return result
    }catch(error){db.exec('ROLLBACK');throw error}
   },
+  retire(room){
+   // Only financial summaries survive: no devices, recovery secrets, stock or replay.
+   if(room.receipts?.length||room.archives?.length){
+    const {archives,prices,receipts}=room
+    const summary={archives,prices,receipts,totals:room.state?.totals,names:room.seats.map(s=>s.name)}
+    db.prepare('INSERT INTO scorebooks VALUES(?,?)').run(room.id,JSON.stringify(summary))
+   }
+   db.prepare('DELETE FROM rooms WHERE id=?').run(room.id)
+  },
+  book(id){return JSON.parse(db.prepare('SELECT summary FROM scorebooks WHERE id=?').get(id)?.summary??'null')},
   save(room){write.run(room.id,JSON.stringify(room))},
-  load(id){return JSON.parse(read.get(id).state)},
+  load(id){return JSON.parse(read.get(id)?.state??'null')},
   ids(){return db.prepare('SELECT id FROM rooms').all().map(row=>row.id)},
   device(hash){return JSON.parse(seats.get('$.device',hash)?.state??'null')},
   invite(field,hash){return JSON.parse(invites.get('$.'+field,hash)?.state??'null')},

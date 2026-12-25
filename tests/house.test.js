@@ -49,7 +49,7 @@ for(const [special,mid,last] of [['Q♠','K♠','A♠'],['2♣','3♣','4♣']])
   }
  })
 }
-test('white twos enable whole-hand Speto link',()=>{
+test('white twos expire when their owner returns',()=>{
  const s=deal();s.turn=1;s.phase='play';s.head='A♥';s.discard=[s.head]
  s.groups=[group('4♣ 5♣ 6♣',0),group('7♥ 8♥ 9♥',1)]
  s.hands=[['2♥','2♦','2♠','9♦','A♣'],['2♣','K♣'],['5♦'],['6♦']]
@@ -59,7 +59,7 @@ test('white twos enable whole-hand Speto link',()=>{
  for(const turn of [2,6]){
   const t=structuredClone(opened);t.turn=turn;t.seat=1
   const added=R.apply(t,{type:'add',card:'2♣',index:2})
-  a.equal(added.events[0].from,0)
+  a.equal(added.events[0].from,turn===2?0:null)
   restore(added)
   if(turn===6){
    delete t.whiteSets

@@ -17,6 +17,14 @@ const Session=(R=>{
   delete data.latestReplay
   Object.assign(data,{version:2,state,history:[],archives,side:{aside:[],bundles:[],link:{}}})
  }
+ function next(data,cards,names){
+  const prev=data.state
+  if(prev.phase!=='end')throw Error('Unfinished hand')
+  if(prev.prices&&prev.round>=100){
+   start(data,cards,(prev.dealer+1)%4,prev.prices,names,prev.randomSeats===true)
+  }else data.state=R.startDeal(cards,prev)
+  return data.state
+ }
  function save(storage,data){
   try{
    const s=data.state
@@ -44,7 +52,11 @@ const Session=(R=>{
   if(transfer&&e.factor!==[0,1,2,3].reduce((total,i)=>total+(i===e.to?0:share(i)),0))return false
   if(e.source==='add')return e.kind==='publicSpeto'&&e.cards.length===1&&R.scoring.linkTarget(e.cover)===e.card&&
    seat(e.from)&&e.from!==e.to
-  return e.source==='take'&&e.cards.includes(e.cover)&&e.from===R.offset(table,e.to,-1)
+  if(e.source!=='take'||!e.cards.includes(e.cover))return false
+  if(e.supportTurn===undefined)return e.from===R.offset(table,e.to,-1)
+  const gap=e.turn-e.supportTurn
+  return e.kind==='publicSpeto'&&integer(e.supportTurn)&&e.supportTurn>0&&gap>0&&gap<4&&
+   e.from===R.offset(table,e.to,-gap)&&e.cards.some(c=>c!==e.cover&&c!==e.card)
  }
  function validReceipt(r,index,prices){
   if(r.order!==undefined&&!validOrder(r.order))return false
@@ -92,6 +104,8 @@ const Session=(R=>{
     if(!award)return false
     // An old undated link may already have settled before the upgrade.
     if(g.spetoTurn===undefined)continue
+    // Preserve already paid white sets from versions through 0.31.
+    if(s.whiteSets&&set&&award.turn-g.spetoTurn>=s.hands.length&&award.from===g.owners[j])continue
     const self=g.owners[j]===g.owners[k]
     if(award.turn<g.spetoTurn||!self&&award.turn===g.spetoTurn||
      award.from!==(self?null:R.scoring.linkPayer(g,target,award.turn,s.hands.length,s.whiteSets)))return false
@@ -147,6 +161,11 @@ const Session=(R=>{
    }else if(s.phase==='end'?!s.down&&s.stock.length:(s.phase==='pick'&&!s.stock.length)||s.down)return null
    if(s.down?!seat(s.winner)||s.seat!==s.winner:s.winner!==null)return null
    if(s.hands.some((h,i)=>i===s.winner?h.length!==0:!h.length))return null
+   if(s.awaitPair!==undefined&&(s.awaitPair!==true||!s.earlyPair||s.phase!=='pick'||s.turn||
+    s.discard.length!==1||s.discard[0]!==s.head||s.events.length!==1||s.events[0].kind!=='reveal'))return null
+   if(s.support!==undefined&&(!s.houseRules||!s.support||Array.isArray(s.support)||
+    Object.entries(s.support).some(([c,p])=>!s.discard.includes(c)||!seat(p?.i)||!integer(p.turn)||
+     p.turn<1||p.turn>s.turn||R.offset(s,s.dealer,p.turn-1)!==p.i)))return null
    const pending=s.phase==='pair'
    if(s.earlyPair!==undefined&&(s.earlyPair!==true||!R.scoring.isShared(s.prices)))return null
    if(pending&&(!s.earlyPair||s.turn||s.discard.length||s.events.length||s.groups.length||
@@ -183,6 +202,6 @@ const Session=(R=>{
    return data
   }catch{return null}
  }
- return {save,restore,key,shuffle,start}
+ return {save,restore,key,shuffle,start,next}
 })(typeof module==='undefined'?Rules:require('./rules'))
 if(typeof module!=='undefined')module.exports=Session

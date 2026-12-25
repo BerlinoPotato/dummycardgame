@@ -220,3 +220,27 @@ for(const count of [3,4])test(count+' seats expire each run after one lap and ig
  delete s.groups[1].spetoTurn
  a.deepEqual(net('Q♠'),ordinary)
 })
+
+for(const [first,second,special,payer] of [['Q♦','Q♥','Q♠',1],['2♠','2♥','2♣',0]]){
+ test('latest public support pays for '+special+' until its owner returns',()=>{
+  for(const delay of [1,2,3,4,5]){
+   let s=shared(4)
+   s.head='7♠';s.discard=[s.head];s.phase='play';s.seat=payer;s.turn=payer+1
+   s.hands[payer]=[second,'4♥']
+   s.stock=['5♦','6♦','8♦','9♦','10♦']
+   s.discard.push(first)
+   s=play(s,'discard',second)
+   // Other players can discard unrelated cards above the active pair.
+   for(let i=1;i<delay;i++){
+    s=play(s,'draw')
+    s=play(s,'discard',s.hands[s.seat].at(-1))
+   }
+   s.hands[s.seat]=[special,'7♦']
+   const meld=R.legal(R.view(s,s.seat)).find(m=>m.type==='take'&&m.cards.includes(first)&&m.cards.includes(second)&&m.cards.includes(special))
+   const next=R.apply(s,meld)
+   const rows=R.scoring.receipt(next).transfers.filter(e=>e.kind==='publicSpeto')
+   if(delay<4)a.deepEqual(rows.map(e=>[e.from,e.to,e.amount]),[[payer,s.seat,150]])
+   else a.equal(rows.length,3)
+  }
+ })
+}

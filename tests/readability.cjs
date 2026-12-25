@@ -58,7 +58,14 @@ async function test(){
     await p.tap('#organize')
     assert.equal(await p.locator('#builder [data-new]').getAttribute('data-new'),locale==='th'?'ใหม่':'New')
     await p.tap('#back12')
-    await p.locator('#hand .card').first().tap({position:{x:10,y:24}})
+    // Touch the exposed rank, accounting for fan rotation and the next overlapping card.
+    const point=await p.evaluate(()=>{
+     const b=el('hand').firstElementChild,r=b.getBoundingClientRect()
+     for(let y=r.top+6;y<r.bottom;y+=4)for(let x=r.left+5;x<r.right;x+=4)
+      if(b.contains(document.elementFromPoint(x,y)))return {x,y}
+    })
+    assert(point,'the first card has a touchable index')
+    await p.touchscreen.tap(point.x,point.y)
     assert(await p.evaluate(c=>state.hands[0].at(-1)===c&&document.documentElement.scrollWidth<=innerWidth&&el('hand').getBoundingClientRect().bottom<=innerHeight&&[...document.querySelectorAll('.moves button:not([hidden])')].every(b=>b.scrollWidth<=b.clientWidth+1),c),width+' '+locale)
    }
   }

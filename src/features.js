@@ -83,7 +83,7 @@ function announce(){
  const i=state.seat,toast=el('announce')
  lastSeat=i
  toast.textContent=i===0&&!aliases[0]?t('Your turn','ตาคุณ'):name(i)+t('’s turn',' · ถึงตาเล่น')
- toast.hidden=false
+ toast.hidden=i===0
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,2000)
  cue('turn')
 }
@@ -91,11 +91,12 @@ function enhance(){
  el('organize').hidden=!state.hands[0].some(c=>!aside.includes(c))||!human()||state.phase!=='play'
  el('organize').textContent=t('Arrange','จัดชุด')
 
+ main.classList.toggle('inviteTurn',human()&&!beforeHead())
  document.querySelectorAll('.glow12').forEach(b=>b.classList.remove('glow12'))
  if(state.phase==='end'||beforeHead()){el('announce').hidden=true;return}
  const seat=botLine?.i??state.seat
  const active=seat===0?el('who'):el('seat'+(seat-1))
- active.classList.add('glow12')
+ if(seat)active.classList.add('glow12')
  if(!botLine&&lastSeat!==seat&&!el('opening').open&&!main.inert)announce()
  refreshArrows()
 }
