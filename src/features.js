@@ -149,7 +149,11 @@ function showResults(d,final,review){
  d.classList.add('pod12')
  d.querySelector('h2').innerHTML=heading+'<small>'+text+'</small>'
  const table=d.querySelector('table');table.hidden=true
- table.insertAdjacentHTML('beforebegin',(blunder&&state.down?'<p class="oops">ตีโง่ · '+name(blunder.i)+' '+blunder.card+' → '+name(state.winner)+'</p>':'')+'<div id="steps12"><ol>'+order.slice(0,3).map(item).join('')+'</ol><ul>'+item(order[3])+'</ul></div>')
+ table.insertAdjacentHTML('beforebegin','<div id="steps12"><ol>'+order.slice(0,3).map(item).join('')+'</ol><ul>'+item(order[3])+'</ul></div>')
+ if(blunder&&state.down){
+  const line=winningDiscardLine({winners:[state.winner],winningDiscard:{from:blunder.i,card:blunder.card},transfers:[]},tableSeats.map(name))
+  if(line)d.querySelector('#steps12').before(line)
+ }
  const b=button('',()=>{toggle(table.hidden);cue('open')},d.querySelector('.buttons'))
  function toggle(scorecard){
   table.hidden=!scorecard

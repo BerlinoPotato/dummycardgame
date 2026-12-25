@@ -33,6 +33,7 @@ for(const [count,shares] of [[3,100],[4,150]]){
   a.ok(fines().every(e=>!e.waived))
   s.prices.fool=0
   a.deepEqual(fines(),[])
+  a.deepEqual(receipt().winningDiscard,{from:0,card:'8♥'})
  })
  for(const [run,bridge,other,card] of [
   [['8♠','9♠','10♠'],'J♠','7♠','Q♠'],[['4♣','5♣','6♣'],'3♣','7♣','2♣']

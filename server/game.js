@@ -76,9 +76,9 @@ function viewFor(room,me,now=Date.now()){
   ...(room.openAt?{actingRobot:false,deadline:null,decision:false}:{})}
 }
 function receiptFor(state){
- const {round,order,winners,dark,scores,net,transfers}=R.scoring.receipt(state)
+ const {round,order,winners,dark,scores,net,transfers,winningDiscard}=R.scoring.receipt(state)
  if(net.reduce((a,b)=>a+b,0)!==0)throw Error('Unbalanced receipt')
- return {round,...(order?{order}:{}),winners,dark,scores,net,...(state.winner===null?{pointsDecision:true}:{}),transfers:transfers.map(({kind,from,to,amount,factor,waived,source,card,cover})=>
+ return {round,...(order?{order}:{}),winners,dark,scores,net,...(winningDiscard?{winningDiscard}:{}),...(state.winner===null?{pointsDecision:true}:{}),transfers:transfers.map(({kind,from,to,amount,factor,waived,source,card,cover})=>
   ({kind,from,to,amount,factor,waived,
    // Older room receipts omitted the payer marker and used factor alone for assists.
    ...(factor>1&&cover===null&&['publicHead','publicSpeto'].includes(kind)?{cover:null}:{}),

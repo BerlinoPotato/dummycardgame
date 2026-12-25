@@ -792,16 +792,16 @@ body.readable.green main .station.side .rack .pack.linked small{font-size:var(--
 .sheet label,.sheet summary,.sheet .balance{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 0}
 .sheet summary{cursor:pointer}.sheet summary:before{content:'＋';color:#42715b}.sheet details[open] summary:before{content:'−'}
 .sheet summary b{margin-left:auto}.sheet details,.sheet label{border-top:1px solid #dce4db}
-:is(#receipt,#confirm :where(.outcome)) .receiptCard{
+:is(#receipt,.discardCause,#confirm :where(.outcome)) .receiptCard{
  display:inline-flex;position:relative;align-items:center;justify-content:center;vertical-align:middle;
  width:30px;height:42px;margin:1px;white-space:nowrap;color:#000;background:#fff;
  font:700 19px/1 Georgia,"Times New Roman",serif;font-variant-emoji:text;
  border-radius:4px;box-shadow:0 1px 3px #0a2b2126,0 0 0 1px #1e402e1a
 }
-:is(#receipt,#confirm :where(.outcome)) .receiptCard>span:first-child{transform:translate(-.21em,.15em) scale(1.09)}
-:is(#receipt,#confirm :where(.outcome)) .receiptCard.ten>span:first-child{font-size:.84em;letter-spacing:-.055em;transform:translate(-.18em,.20em) scale(1.08)}
-:is(#receipt,#confirm :where(.outcome)) .receiptCard>span:last-child{position:absolute;top:.23em;right:.13em;font-size:.75em}
-:is(#receipt,#confirm :where(.outcome)) .receiptCard.redSuit{color:#bf0c1a}
+:is(#receipt,.discardCause,#confirm :where(.outcome)) .receiptCard>span:first-child{transform:translate(-.21em,.15em) scale(1.09)}
+:is(#receipt,.discardCause,#confirm :where(.outcome)) .receiptCard.ten>span:first-child{font-size:.84em;letter-spacing:-.055em;transform:translate(-.18em,.20em) scale(1.08)}
+:is(#receipt,.discardCause,#confirm :where(.outcome)) .receiptCard>span:last-child{position:absolute;top:.23em;right:.13em;font-size:.75em}
+:is(#receipt,.discardCause,#confirm :where(.outcome)) .receiptCard.redSuit{color:#bf0c1a}
 #receipt details p .receiptCard{margin-block:3px}
 @media(min-width:900px){#receipt .receiptCard{width:35px;height:49px;font-size:22px}}
 @media(forced-colors:active){#receipt .receiptCard{border:1px solid CanvasText}}

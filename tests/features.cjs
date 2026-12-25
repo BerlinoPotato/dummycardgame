@@ -84,7 +84,7 @@ async function test(){
  await p.evaluate(()=>{clearTimeout(timer);window.sfx=[];const old=melody;melody=id=>{sfx.push(id);old(id)}})
  await p.click('#sound');await p.click('#sound')
  await p.evaluate(()=>commitMove({type:'knock'}))
- assert((await p.innerText('#results')).includes('ตีโง่'))
+ assert.equal(await p.locator('#results .discardCause').textContent(),'Bee discarded 7♥ for พิม to win.')
  assert((await p.innerText('#results')).includes('พิม · WIN'))
  assert(await p.evaluate(()=>sfx.includes('oops')))
  await p.evaluate(()=>{el('results').close();state.round=4;state.totals=[180,85,260,120];results()})

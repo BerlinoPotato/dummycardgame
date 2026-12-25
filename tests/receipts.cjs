@@ -7,6 +7,17 @@ async function check(){
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(3000)
  await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
+ assert.equal(await p.evaluate(()=>scoreNumber.format(12900)),'+12900')
+ const reasons=await p.evaluate(()=>{
+  const names=['นา','วานร','สาลี่','ลั่นทม'],base={winners:[2],transfers:[]}
+  const fine={kind:'fool',from:1,to:0,cards:['7♥','8♥','9♥'],waived:true}
+  data.locale='th'
+  const lines=[base,{...base,winningDiscard:{from:1,card:'7♥'}},{...base,transfers:[fine,{...fine,to:2}]}]
+   .map(r=>winningDiscardLine(r,names)?.textContent??null)
+  data.locale='en'
+  return lines
+ })
+ assert.deepEqual(reasons,[null,'วานร ทิ้งโง่ 7♥ ให้สาลี่เก็บไปน็อค','วานร ทิ้งโง่ 7♥ ให้สาลี่เก็บไปน็อค'])
  const click=id=>p.click('#'+id)
  assert(await p.isVisible('#rates'))
  assert(await p.isChecked('#opening #randomSeats'))
@@ -164,7 +175,7 @@ async function check(){
  assert.equal(await p.evaluate(()=>data.history.length),1)
  const bars=p.locator('#netChart button')
  const handNet=await p.evaluate(()=>data.history[0].net)
- assert.deepEqual(await bars.locator('b').allTextContents(),handNet.map(n=>n.toLocaleString('en',{signDisplay:'exceptZero'})))
+ assert.deepEqual(await bars.locator('b').allTextContents(),handNet.map(n=>n.toLocaleString('en',{signDisplay:'exceptZero',useGrouping:false})))
  const beforeChart=await p.evaluate(()=>JSON.stringify([state,data.history,localStorage.getItem(Session.key)]))
  for(let i=0;i<4;i++){
   if(i===2)await bars.nth(i).press('Enter')
@@ -370,7 +381,7 @@ async function check(){
    const label=b.querySelector('b'),r=b.getBoundingClientRect()
    return {top:fill.top,bottom:fill.bottom,h:fill.height,inside:b.scrollWidth<=r.width+1&&label.scrollWidth<=r.width+1}
   }))
-  assert.equal(await bars.first().locator('b').textContent(),net[0].toLocaleString('en',{signDisplay:'exceptZero'}))
+  assert.equal(await bars.first().locator('b').textContent(),net[0].toLocaleString('en',{signDisplay:'exceptZero',useGrouping:false}))
   assert.equal(shapes.length,4)
   assert(shapes.every(s=>s.inside),JSON.stringify(shapes))
   assert.equal(shapes[0].bottom,shapes[1].top)
@@ -386,7 +397,7 @@ async function check(){
  await p.evaluate(()=>tableResults())
  await click('history')
  assert.equal(await p.locator('#results .scoreLine').count(),4)
- assert.deepEqual(await p.locator('#results .scoreLine b').allTextContents(),[...handNet].sort((a,b)=>b-a).map(n=>n.toLocaleString('en',{signDisplay:'exceptZero'})))
+ assert.deepEqual(await p.locator('#results .scoreLine b').allTextContents(),[...handNet].sort((a,b)=>b-a).map(n=>n.toLocaleString('en',{signDisplay:'exceptZero',useGrouping:false})))
  assert.equal(await p.locator('#hand1 > span').count(),3)
  await click('hand1');await click('next')
  assert(!await p.isVisible('#seeResult'))

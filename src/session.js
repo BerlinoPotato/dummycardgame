@@ -62,6 +62,10 @@ const Session=(R=>{
   if(r.order!==undefined&&!validOrder(r.order))return false
   if(r.round!==index+1||typeof r.dark!=='boolean'||!Array.isArray(r.winners)||!r.winners.length||
     !r.winners.every(seat)||!four(r.scores,integer)||!four(r.net,integer)||!Array.isArray(r.transfers))return false
+  if(r.winningDiscard!==undefined){
+   const play=r.winningDiscard
+   if(!play||!seat(play.from)||r.winners.length!==1||r.winners.includes(play.from)||!R.deck.includes(play.card))return false
+  }
   const net=[0,0,0,0],awards=new Map()
   for(const e of r.transfers){
    if(R.scoring.isAward(e)){
@@ -193,7 +197,12 @@ const Session=(R=>{
      prev.i!==R.offset(s,s.seat,-1)||!s.groups.some(g=>g.opener===s.seat&&g.cards.includes(prev.card))))return null
     if(s.lastDiscard&&(s.phase==='play'||s.lastDiscard.card!==s.discard.at(-1)||
      s.lastDiscard.i!==(s.phase==='end'?s.seat:R.offset(s,s.seat,-1))))return null
-    if(s.phase==='end'&&JSON.stringify(data.history.at(-1))!==JSON.stringify(R.scoring.receipt(s)))return null
+    if(s.phase==='end'){
+     const saved=data.history.at(-1),expected=R.scoring.receipt(s)
+     // Earlier receipts can recover the public discard from the completed hand.
+     if(saved.winningDiscard===undefined&&expected.winningDiscard)saved.winningDiscard=expected.winningDiscard
+     if(JSON.stringify(saved)!==JSON.stringify(expected))return null
+    }
    }
    for(const field of ['lastDiscard','pickup','winningPickup']){
     const prev=s[field]

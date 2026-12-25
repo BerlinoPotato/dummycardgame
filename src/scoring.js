@@ -163,7 +163,8 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
    const multiplier=factor(kind)*(unopened?2:1)
    pay({kind:unopened?'unopened':kind,cards,from:i,to:w},p.win*multiplier,multiplier)
   }
-  return {round:s.round,...(s.order?{order:[...s.order]}:{}),winners,dark:!!dark,scores,lines,net,transfers}
+  const winningDiscard=s.down&&s.winningPickup?{from:s.winningPickup.i,card:s.winningPickup.card}:null
+  return {round:s.round,...(s.order?{order:[...s.order]}:{}),winners,dark:!!dark,scores,lines,net,transfers,...(winningDiscard?{winningDiscard}:{})}
  }
  // Only confirmed amounts and seats cross the room boundary.
  function bills(s){

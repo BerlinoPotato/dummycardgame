@@ -167,6 +167,8 @@ const Lobby=(()=>{
   const who=i=>r.seats[i].name
   node('h3','WIN · '+receipt.winners.map(who).join(', ')+' · '+receipt.round,card)
   const names=r.seats.map(s=>s.name)
+  const cause=winningDiscardLine(receipt,names)
+  if(cause)card.append(cause)
   receipt.net.forEach((n,i)=>{
    node('b',who(i),card)
    card.insertAdjacentHTML('beforeend',paymentBalance(receipt,i))

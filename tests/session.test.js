@@ -286,3 +286,18 @@ test('delayed Head cover survives reload and retains just one payer in history',
  reload()
  a.equal(data.archives[0].history[0].transfers.find(e=>e.kind==='publicHead').from,0)
 })
+
+test('restore a completed winning discard from the pre-attribution receipt',()=>{
+ const data={locale:'th'}
+ S.start(data,R.deck,0,{...R.scoring.sharedDefaults,fool:0},['A','B','C','D'])
+ const s=data.state
+ Object.assign(s,{phase:'play',turn:1,head:'A♦',discard:['A♦'],hands:[['8♥','4♣'],['6♥','7♥','3♦'],['K♠'],['J♠']]})
+ s.stock=R.deck.filter(c=>!s.hands.flat().includes(c)&&c!==s.head)
+ for(const action of [{type:'discard',card:'8♥'},{type:'take',index:1,cards:['6♥','7♥','8♥']},{type:'knock'}])
+  data.state=R.apply(data.state,action)
+ S.save(store,data)
+ const old=JSON.parse(store.v)
+ delete old.history[0].winningDiscard
+ store.v=JSON.stringify(old)
+ a.deepEqual(S.restore(store),data)
+})

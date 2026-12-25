@@ -1,6 +1,6 @@
 const tableSeats=[0,1,2,3]
 const amount=n=>n>0?'+'+n:String(n)
-const scoreNumber=new Intl.NumberFormat('en',{signDisplay:'exceptZero'})
+const scoreNumber=new Intl.NumberFormat('en',{signDisplay:'exceptZero',useGrouping:false})
 const signedPoints=n=>amount(n)+t(' points',' คะแนน')
 function ruleLabels(){
  return {
@@ -117,7 +117,7 @@ function mountRateEditors(box){
   const trigger=document.createElement('button');trigger.type='button';trigger.className='rateNumber'
   field.hidden=true;field.after(trigger)
   const refresh=()=>{
-   trigger.textContent=field.value===''?'—':Number(field.value).toLocaleString('en')
+   trigger.textContent=field.value===''?'—':String(Number(field.value))
    trigger.setAttribute('aria-label',title+' · '+trigger.textContent)
   }
   refreshLabels.push(refresh);refresh()
@@ -248,7 +248,7 @@ function tableHistory(d,back,archive=null){
   row.firstChild.textContent=result.player
   row.children[1].textContent=scoreNumber.format(result.net)
   row.lastChild.textContent=t('Wins ','ชนะ ')+result.wins+' · '+t('Dark wins ','ชนะมืด ')+result.dark+
-   ' · '+t('Card points ','แต้มไพ่ ')+result.cards.toLocaleString('en')
+   ' · '+t('Card points ','แต้มไพ่ ')+String(result.cards)
   ranking.append(row)
  }
  const controls=d.querySelector('.buttons'),list=d.lastChild
@@ -396,6 +396,19 @@ function receiptBreakdown(r,names,seat,out){
   '<h3><span>'+t('Score breakdown','รายละเอียดคะแนน')+'</span></h3>'+(payments||'—')+
   (out?'':'<h3><span>'+t('Card points','คะแนนไพ่')+' · '+r.scores[seat]+'</span></h3>'+lines)
 }
+function winningDiscardLine(r,names){
+ if(r.winners.length!==1)return null
+ const fine=r.transfers.find(e=>e.kind==='fool'&&e.cards?.length)
+ const play=r.winningDiscard||(fine&&{from:fine.from,card:fine.cards[0]})
+ const winner=r.winners[0]
+ if(!play||!names[play.from]||play.from===winner||!R.deck.includes(play.card))return null
+ const line=document.createElement('p')
+ line.className='reason discardCause'
+ line.append(names[play.from]+t(' discarded ',' ทิ้งโง่ '))
+ line.insertAdjacentHTML('beforeend',receiptCard(play.card))
+ line.append(t(' for '+names[winner]+' to win.',' ให้'+names[winner]+'เก็บไปน็อค'))
+ return line
+}
 function receipt(d,r,names,back,seat=back?r.winners[0]:null){
  const label=ruleLabels(),won=r.winners.map(i=>names[i]).join(' & ')
  const out=r.lines.some(ls=>ls.some(l=>l.kind==='down'))
@@ -409,6 +422,10 @@ function receipt(d,r,names,back,seat=back?r.winners[0]:null){
  function openSeat(i){
   receipt(d,r,names,back,i)
   d.querySelectorAll('.people button')[i].focus()
+ }
+ if(seat===null||back){
+  const cause=winningDiscardLine(r,names)
+  if(cause)body.querySelector('.reason').after(cause)
  }
  if(seat===null)netChart(body,r,names,openSeat)
  else{
