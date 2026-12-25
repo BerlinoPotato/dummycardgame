@@ -31,10 +31,30 @@ async function check(){
   const expected=['3♣','4♣','5♣','10♠','9♠','7♣']
   assert.deepEqual(await p.locator('#winningPlay .exposed img').evaluateAll(images=>images.map(img=>img.alt)),expected)
   assert.deepEqual(await p.locator('#winningPlay .discardCause').allTextContents(),['ลั่นทม ทิ้งโง่ 3♣'])
+  const parkDeck=id=>p.evaluate(id=>{
+   const r=el(id).getBoundingClientRect(),table=main.getBoundingClientRect(),deck=document.querySelector('.back')
+   stockPosition=[(r.left+r.width/2-deck.offsetWidth/2-table.left)/(table.width-deck.offsetWidth-2),
+    (r.top+r.height/2-deck.offsetHeight/2-table.top)/(table.height-deck.offsetHeight-5)]
+   restoreStockPosition()
+  },id)
+  const reaches=id=>p.locator('#'+id).evaluate(button=>{
+   const r=button.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2
+   const deck=document.querySelector('.back').getBoundingClientRect()
+   return x>=deck.left&&x<=deck.right&&y>=deck.top&&y<=deck.bottom&&button.contains(document.elementFromPoint(x,y))
+  })
+  await parkDeck('toChart')
+  assert(await reaches('toChart'),'Summary receives taps even when the deck moves after the popup opens')
+  await p.evaluate(()=>{el('endReview').remove();restoreStockPosition();winningTable()})
+  assert(await reaches('toChart'),'Summary receives taps when the deck was already floating')
+  await p.click('#inspect');await p.click('#inspect')
   await p.click('#toChart')
   assert.equal(await p.locator('#results .discardCause').textContent(),'ลั่นทม ทิ้งโง่ 3♣ ให้Beeeเก็บไปน็อค')
   await simulate(false)
   assert.equal(await p.locator('#winningPlay .discardCause').count(),0)
+  await parkDeck('goNext')
+  assert(await reaches('goNext'))
+  await p.click('#goNext')
+  assert.equal(await p.locator('#endReview').count(),0)
   console.log('First win notice, all six cards, full summary and ordinary win passed')
  }finally{await browser.close()}
 }

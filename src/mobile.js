@@ -118,7 +118,7 @@ function enableStockPosition(button){
   stockPosition=[maxX?x/maxX:0,maxY?y/maxY:0]
   button.style.setProperty('--float-x',Math.max(0,box.left)+x+'px')
   button.style.setProperty('--float-y',Math.max(0,box.top)+y+'px')
-  if(!button.showPopover){
+  if(!button.showPopover||(el('endReview')&&!button.matches(':popover-open'))){
    button.classList.add('floatingStock')
   }else if(!button.matches(':popover-open')){
    button.setAttribute('popover','manual')

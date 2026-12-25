@@ -1300,6 +1300,7 @@ body #table16 header #menu{
 #results .balance small{font-weight:500;font-size:14px;line-height:1.5}
 #results:has(#receipt) #receipt .balance b:last-child small{font-weight:600;font-size:16px}
 #endReview{position:fixed;top:35%;transform:translate(-50%,-50%);left:50%;z-index:36;background:#f9fcf6;color:#163b30;border-radius:22px;padding:10px 14px 14px;width:min(94vw,430px);max-height:65dvh;overflow:auto;box-shadow:0 9px 34px #041f1890;text-align:center;line-height:1.35}
+#endReview[popover]{margin:0;right:auto;bottom:auto;height:auto}
 #endReview .endhead,#endReview .endbuttons,#endReview .exposed{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #endReview .endhead{flex-direction:row-reverse}
 #endReview h2{margin:-41px auto 0;max-width:52%;font-size:25px;color:#124632;overflow-wrap:anywhere}

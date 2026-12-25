@@ -487,6 +487,7 @@ function winningTable(){
  const won=r.winners.map(i=>name(i)).join(' & ')
  const a=document.createElement('section')
  a.id='endReview'
+ if(a.showPopover)a.setAttribute('popover','manual')
  const down=state.down
  const dummy=down&&state.groups.some(g=>R.fits(g.cards,down))
  const special=down&&R.scoring.special(down)
@@ -521,4 +522,5 @@ function winningTable(){
  const actions=a.querySelector('.endbuttons')
  button(t('Summary','สรุปผล'),()=>{a.remove();tableResults()},actions,'primary').id='toChart'
  button((state.round>=100?t('New session','เริ่มชุดใหม่'):t('Next hand','ตาถัดไป')),()=>{a.remove();begin(state)},actions).id='goNext'
+ a.showPopover?.()
 }
