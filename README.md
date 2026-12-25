@@ -1,6 +1,6 @@
-# Dummy 0.32.006
+# Dummy 0.32.007
 
-For each release, update `src/version.txt` and run `node build.js`. The last field must have exactly three digits. The next release in this series is `0.32.007`.
+For each release, update `src/version.txt` and run `node build.js`. The last field must have exactly three digits. The next release in this series is `0.32.008`.
 
 [Rules and interface agreement](docs/RULES-AND-INTERFACE.md) · Current house rules, approved changes, examples and open device checks.
 

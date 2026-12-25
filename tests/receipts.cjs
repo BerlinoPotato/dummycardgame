@@ -145,14 +145,11 @@ async function check(){
  for(const locale of ['en','th']){
   await p.evaluate(lang=>{data.locale=lang;render()},locale)
   await click('win16')
-  const rows=await p.locator('#confirm .priceRow').allTextContents()
-  const winner=locale==='en'?'You':'คุณ',unit=locale==='en'?'points':'คะแนน'
-  assert.equal(rows.length,4,'preview only win changes')
-  for(const [i,player] of ['Pim','Nok','Bank'].entries()){
-   assert(rows[i].includes(player+' -300 '+unit+' · '+winner+' +300 '+unit),rows[i])
-   assert(rows[i].includes('75 × 4'),rows[i])
+  assert.equal(await p.locator('#confirm .priceRow,#confirm .reviewList h3').count(),0)
+  assert(await p.locator('#confirm .rowCards .receiptCard').count()>0)
+  for(const id of ['ok','cancel']){
+   assert.equal(await p.locator('#'+id).evaluate(b=>getComputedStyle(b).fontWeight),'400')
   }
-  assert.equal(rows[3],winner+' +900 '+unit)
   assert(await p.locator('#confirm').evaluate(x=>x.scrollWidth<=x.clientWidth))
   await click('cancel')
  }

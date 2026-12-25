@@ -36,7 +36,7 @@ async function test(){
   assert.equal(await p.locator('#organize,#builder').count(),0)
   assert(await p.isHidden('#score'))
   const sizes=await p.evaluate(()=>['.seat b','.seat small','#score','#status','#action'].map(q=>parseFloat(getComputedStyle(document.querySelector(q)).fontSize)))
-  assert(sizes.every((v,i)=>v>=[22,16,16,22,19][i]))
+  assert(sizes.every((v,i)=>v>=[22,16,16,22,16][i]))
   await p.emulateMedia({reducedMotion:'reduce'})
   for(const [width,height] of [[1133,744],[1024,620],[768,1024],[1366,1024],[844,390],[667,375],[932,430],[390,844],[375,667]]){
    await p.setViewportSize({width,height})

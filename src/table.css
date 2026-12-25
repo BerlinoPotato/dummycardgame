@@ -1579,7 +1579,7 @@ body.readable [data-action-role]{
 }
 body.readable :is(dialog,#endReview) [data-action-role],body.readable #skipDeal{
  box-sizing:border-box;min-height:44px;min-width:44px;padding:7px 12px;border:0;border-radius:10px;
- font-size:16px;line-height:1.3;font-weight:650;overflow-wrap:anywhere
+ font-size:16px;line-height:1.3;font-weight:400;overflow-wrap:anywhere
 }
 body.readable [data-action-role]:disabled{--action-surface:rgba(191,208,199,.07);--action-text:#a1b8aa;opacity:1!important}
 body.readable [data-action-role]:enabled:hover{background-color:color-mix(in srgb,var(--action-text) 20%,transparent)!important}
@@ -1655,3 +1655,25 @@ body.readable #confirm.pickupReview :is(.targetList,.pickup,.outcome .stackPrevi
 body.readable #confirm.handLinkTargets .targetList{grid-auto-rows:calc(var(--fan-row) + 21px)}
 body.readable #confirm.handLinkTargets .targetList small{display:block;color:var(--paper);font:inherit;font-size:14px}
 body.readable #confirm.handLinkTargets .targetList .stackPreview{padding:5px 0 11px}
+
+body.readable #confirm.review .option{display:flex;align-items:center;gap:9px;margin:3px 0;padding:5px 8px;min-height:44px;background:rgba(4,26,21,.40);color:var(--paper)}
+#confirm.review .option b{font:400 15px/1.35 "Noto Sans Thai",sans-serif;flex:0 1 auto;max-width:35%;overflow-wrap:anywhere}
+#confirm.review .rowCards{display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
+#confirm.review .receiptCard{position:relative;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:auto;aspect-ratio:5/7;background:#fffefa;color:#171b19;border-radius:4px;font:700 18px/1 Georgia,serif}
+#confirm.review .receiptCard.redSuit{color:#b51d29}
+#confirm.review .receiptCard>span:first-child{transform:translate(-2px,2px)}
+#confirm.review .receiptCard>span:last-child{position:absolute;right:2px;top:2px;font-size:11px}
+
+/* Shared text controls keep their action colors. */
+body.readable button,
+body.readable button :where(b,strong,small,span):not(.card,.receiptCard,.receiptCard span,.chainCards span){
+ font-weight:400!important;font-synthesis:none
+}
+body.readable button[data-action-role]{
+ font-size:16px!important;line-height:1.3!important;font-style:normal!important
+}
+body.readable button[data-action-role] :where(b,strong,small,span):not(.card,.receiptCard,.receiptCard span,.chainCards span){
+ font-size:inherit!important;line-height:inherit!important
+}
+
+#confirm.review .supportCard{opacity:.65}

@@ -910,39 +910,33 @@ function reviewTurn(action,plan=[],paths=null,complete=false){
   }
   list.append(options)
  }
- function row(title,cards,on,fn){
+ function row(title,cards,on,fn,marked=cards){
   const wrap=document.createElement('div')
   wrap.className='option'+(on?' on':'')
-  wrap.innerHTML='<div><b>'+title+'</b>'+cards+'</div>'
-  const toggle=button(on?t('Hide','ซ่อน'):t('Show','เปิด'),fn,wrap,on?'':'primary')
-  toggle.setAttribute('aria-label',toggle.textContent+' '+wrap.innerText)
+  const label=document.createElement('b'),strip=document.createElement('div')
+  label.textContent=title
+  strip.className='rowCards'
+  strip.innerHTML=receiptCards(cards)
+  Array.from(strip.children).forEach((tile,i)=>tile.classList.toggle('supportCard',!marked.includes(cards[i])))
+  wrap.append(label,strip)
+  if(fn){
+   const toggle=button(on?t('Hide','ซ่อน'):t('Show','เปิด'),fn,wrap,on?'':'primary')
+   toggle.setAttribute('aria-label',[toggle.textContent,title,...marked].join(' '))
+  }
   list.append(wrap)
  }
- const heading=m=>m.type==='add'?name(publicOwner(projected.groups[m.index]))+' · '+m.card:R.rank(m.cards[0])===R.rank(m.cards[1])?t('Set','ชุด'):t('Run','เรียง')
+ const heading=m=>m.type==='take'?t('Take','เก็บ'):m.type==='add'?t('Link to ','ฝาก ')+name(publicOwner(projected.groups[m.index])):R.rank(m.cards[0])===R.rank(m.cards[1])?t('Set','ชุด'):t('Run','เรียง')
  for(const [i,m] of accepted.entries()){
-  const cards=m.cards||[m.card]
-  if(complete){
-   const title=m.type==='take'?t('Take ','เก็บ ')+base.discard[m.index]:heading(m)
-   list.insertAdjacentHTML('beforeend','<div class="option on"><div><b>'+title+'</b>'+chips(cards,[],cards)+'</div></div>')
-  }else row(heading(m),chips(cards,[],cards),true,()=>reviewTurn(action,accepted.filter((_,j)=>j!==i)))
+  row(heading(m),m.cards||[m.card],true,complete?null:()=>reviewTurn(action,accepted.filter((_,j)=>j!==i)))
  }
  for(const m of legal){
   if(!['add','meld'].includes(m.type)||(m.cards||[m.card]).includes(discard))continue
   const g=projected.groups[m.index]
   const cards=m.cards||[...g.cards,m.card].sort((a,b)=>R.rank(a)-R.rank(b))
   const planned=m.type==='add'?{...m,target:targets[m.index]}:m
-  row(heading(m),chips(cards,m.cards||[m.card]),false,()=>reviewTurn(action,[...accepted,planned]))
+  row(heading(m),cards,false,()=>reviewTurn(action,[...accepted,planned]),m.cards||[m.card])
  }
  if(!list.children.length)list.textContent=t('No optional plays','ไม่มีชุดให้เลือกเพิ่ม')
- if(knock&&after.prices){
-  // Only preview public win factors. Hidden deductions stay private.
-  const transfers=R.scoring.receipt(after).transfers.filter(x=>['win','unopened','dark','both','suit','darkSuit'].includes(x.kind))
-  const labels=ruleLabels()
-  list.insertAdjacentHTML('beforeend','<h3>'+t('Win points before deductions','คะแนนชนะก่อนหัก')+'</h3>'+
-   transfers.map(x=>'<p class="priceRow"><span>'+labels[x.kind]+' · '+after.prices.win+' × '+x.factor+'</span><b>'+
-    name(x.from)+' '+signedPoints(-x.amount)+' · '+name(x.to)+' '+signedPoints(x.amount)+'</b></p>').join('')+
-   '<p class="priceRow"><span>'+name(after.winner)+'</span> <b>'+signedPoints(transfers.reduce((n,x)=>n+x.amount,0))+'</b></p>')
- }
  list.scrollTop=scroll
  const ok=button(knock?t('Confirm WIN','ยืนยัน WIN'):t('End turn','จบตา'),()=>{
   if(!d.open||!ok.isConnected||state!==base||!human())return
