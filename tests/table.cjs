@@ -124,11 +124,11 @@ async function test(){
  })
  await start()
  await p.waitForFunction(()=>!main.inert,null,{timeout:21000})
- assert.deepEqual(await p.evaluate(()=>flightTimes),Array(28).fill(450))
+ assert.deepEqual(await p.evaluate(()=>flightTimes),Array(28).fill(225))
  assert.deepEqual(await p.evaluate(()=>flights),Array.from({length:28},(_,i)=>(3+i)%4))
  assert.deepEqual(await p.evaluate(()=>[dealt,state.dealer,state.seat,state.hands[3][0],state.stock.length,document.querySelectorAll('.fan img').length]),[28,3,3,'2♠',23,21])
  assert.equal(await p.evaluate(()=>starts),28*5,'five paper layers for each flight')
- assert(await p.evaluate(()=>dealSoundStarts.every((at,i)=>i%5!==4||Math.abs(at-dealSoundStarts[i-4]-.409)<.001)),'landing sound follows the slower flight')
+ assert(await p.evaluate(()=>dealSoundStarts.every((at,i)=>i%5!==4||Math.abs(at-dealSoundStarts[i-4]-.184)<.001)),'landing sound follows the opening flight')
  await p.evaluate(()=>{
   clearTimeout(timer);schedule=()=>{}
   starts=stops=dealt=0;beginDeal();el('skipDeal').click()

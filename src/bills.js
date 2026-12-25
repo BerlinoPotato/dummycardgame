@@ -8,12 +8,29 @@ function preference(key,value,min,max,fallback){
  return fallback
 }
 const duration=value=>preference('noticeSeconds',value,1,60,3)
+const motionChoices={deal:[225,450,675],pickup:[225,500,600]}
+function motionTime(kind,value){
+ const choices=motionChoices[kind],fallback=kind==='deal'?225:500
+ const saved=preference('motion.'+kind,choices.includes(value)?value:undefined,choices[0],choices[2],fallback)
+ return choices.includes(saved)?saved:fallback
+}
+function motionSettings(){
+ const labels=[t('Fast','เร็ว'),t('Normal','ปกติ'),t('Slow','ช้า')]
+ return Object.entries(motionChoices).map(([kind,choices])=>{
+  const title=kind==='deal'?t('Opening deal','แจกไพ่ต้นเกม'):t('Draw or pick up','จั่วหรือเก็บไพ่')
+  const current=motionTime(kind)
+  return '<fieldset class="motionSettings"><legend>'+title+'</legend>'+choices.map((ms,i)=>
+   '<label><input type="radio" name="motion-'+kind+'" data-motion="'+kind+'" value="'+ms+'"'+(ms===current?' checked':'')+'>'+labels[i]+'</label>'
+  ).join('')+'</fieldset>'
+ }).join('')
+}
 function displaySettings(){
  return '<div class="displaySettings"><label>'+t('Notice duration (seconds)','เวลาแจ้งเตือน (วินาที)')+
   '<input data-duration type="number" required inputmode="numeric" min="1" max="60" value="'+duration()+'"></label></div>'
 }
 document.addEventListener('input',e=>{
  const x=e.target
+ if(x.matches('input[data-motion]:checked'))motionTime(x.dataset.motion,Number(x.value))
  if(x.matches('[data-duration]')&&x.validity.valid)duration(x.valueAsNumber)
 })
 const billQueue=[]

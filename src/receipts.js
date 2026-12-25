@@ -178,19 +178,19 @@ function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scori
  const drawHTML=d.innerHTML
  d.classList.add('sheet')
  d.innerHTML='<h2 id="drawTitle">'+t('Table rules','กติกาโต๊ะ')+'</h2><form><div class="buttons"><span>'+t('0 = off','0 = ปิด')+'</span><button type="button" id="setupLang">'+t('ไทย','EN')+'</button></div>'+
-  displaySettings()+seatingOption(randomSeats)+rates(prices)+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
+  displaySettings()+motionSettings()+seatingOption(randomSeats)+rates(prices)+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
  guideButton()
  const form=d.querySelector('form')
  const shuffle=form.querySelector('#randomSeats')
  d.oncancel=e=>e.preventDefault()
  el('setupLang').onclick=()=>{
   if(!form.reportValidity())return
-  const values=readRates(form)
+  const values=readRates(ratesBox)
   data.locale=t('th','en');d.close();d.innerHTML=drawHTML;setupTable(values,shuffle.checked)
  }
  form.onsubmit=e=>{
   e.preventDefault()
-  const values=readRates(form)
+  const values=readRates(ratesBox)
   if(!R.scoring.valid(values))return
   d.close();d.classList.remove('sheet','ratesReview');d.innerHTML=drawHTML;openingDraw(values,shuffle.checked)
  }

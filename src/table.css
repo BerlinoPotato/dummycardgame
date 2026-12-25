@@ -1680,3 +1680,7 @@ body.readable button[data-action-role] :where(b,strong,small,span):not(.card,.re
 }
 
 #confirm.review .supportCard{opacity:.65}
+
+.motionSettings{border:0;padding:0;margin:10px 0;min-width:0}
+body.readable :is(#opening.ratesReview form,#panel) .motionSettings label{display:inline-flex;align-items:center;min-height:44px;gap:5px;margin:0 12px 0 0;padding:0}
+.motionSettings input{width:auto;accent-color:#89d7ff}

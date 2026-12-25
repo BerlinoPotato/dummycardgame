@@ -10,6 +10,16 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),proc
   await p.fill('[data-duration]','1')
   await p.reload()
   assert.equal(await p.inputValue('[data-duration]'),'1')
+  const speed=kind=>p.locator('#opening [name="motion-'+kind+'"]:checked').inputValue()
+  assert.equal(await speed('deal'),'225')
+  assert.equal(await speed('pickup'),'500')
+  await p.check('#opening [name="motion-deal"][value="450"]')
+  assert.equal(await speed('pickup'),'500')
+  await p.check('#opening [name="motion-pickup"][value="600"]')
+  await p.reload()
+  assert.equal(await speed('deal'),'450')
+  assert.equal(await speed('pickup'),'600')
+  assert(await p.evaluate(()=>!Object.keys(readRates(el('rates'))).some(k=>k.startsWith('motion-'))))
   for(const locale of ['en','th']){
    await p.evaluate(lang=>{
     data.locale=lang

@@ -349,8 +349,9 @@ function commitMove(action){
    setTimeout(()=>clearDrawGlow(target),3000)
   }
   if(a.type==='discard')el('cards').scrollLeft=el('cards').scrollWidth
-  flyCard(moving,start,target)
-  if(a.type==='take')for(const c of state.hands[0])if(!a.cards.includes(c)&&previews.has(c))flyCard(c,previews.get(c),el('hand').querySelector('[data-card="'+c+'"]'))
+  const flightMs=['draw','take'].includes(a.type)?motionTime('pickup'):400
+  flyCard(moving,start,target,flightMs)
+  if(a.type==='take')for(const c of state.hands[0])if(!a.cards.includes(c)&&previews.has(c))flyCard(c,previews.get(c),el('hand').querySelector('[data-card="'+c+'"]'),flightMs)
  }
  if(i&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const seat=el('seat'+(i-1)).getBoundingClientRect()
@@ -413,7 +414,7 @@ el('menu').onclick=()=>{
   el('restart').textContent=t('New session','เริ่มชุดใหม่')
  }
  el('close').onclick=()=>d.close()
- d.querySelector('.buttons').insertAdjacentHTML('beforebegin',displaySettings())
+ d.querySelector('.buttons').insertAdjacentHTML('beforebegin',displaySettings()+motionSettings())
  if(phone.matches)phoneMenu(d)
  d.onclose=()=>{d.replaceChildren();schedule()}
  Room.entry(d.querySelector('.buttons'))
@@ -616,7 +617,7 @@ function cue(type,count){
  if(!sound||ctx?.state!=='running')return
  try{playSound(type,count)}catch{} // Audio support is optional.
 }
-function flyCard(c,from,to){
+function flyCard(c,from,to,flightMs){
  if(!from||!to||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const end=to.getBoundingClientRect()
  const fly=document.createElement('div')
@@ -625,7 +626,7 @@ function flyCard(c,from,to){
  document.body.append(fly)
  const pos=(x,y,k,r)=>'translate('+x+'px,'+y+'px) rotate('+r+'deg) scale('+k+')'
  const k=from.width/end.width
- const anim=fly.animate([{transform:pos(from.left,from.top,k,-3)},{transform:pos((from.left+end.left)/2,(from.top+end.top)/2-32,(1+k)*.56,4)},{transform:pos(end.left,end.top,1,0)}],{duration:400,easing:'cubic-bezier(.22,.65,.3,1)'})
+ const anim=fly.animate([{transform:pos(from.left,from.top,k,-3)},{transform:pos((from.left+end.left)/2,(from.top+end.top)/2-32,(1+k)*.56,4)},{transform:pos(end.left,end.top,1,0)}],{duration:flightMs,easing:'cubic-bezier(.22,.65,.3,1)'})
  anim.onfinish=()=>fly.remove()
 }
 function zoom(i){
@@ -1214,7 +1215,6 @@ function resumeCardLayout(){
 window.addEventListener('pageshow',resumeCardLayout)
 document.addEventListener('visibilitychange',resumeCardLayout)
 let dealRun=0
-const dealFlightMs=450
 const dealSources=new Set()
 function trackDealSound(source){
  dealSources.add(source)
@@ -1242,6 +1242,7 @@ async function beginDeal(){
  lastSeat=instant?-1:state.seat
  persist();render()
  if(instant){cue('deal');schedule();return}
+ const dealFlightMs=motionTime('deal')
  const id=++dealRun,targets=[...document.querySelectorAll('#hand .card')]
  const racks=[targets,...[0,1,2].map(i=>[...el('seat'+i).querySelectorAll('.fan img')])]
  main.inert=true;el('skipDeal').hidden=false;el('skipDeal').textContent=t('Skip','ข้าม')
@@ -1296,7 +1297,7 @@ function paper(type,count=3){
  brush(t0,.053,5400*variation,2400,.061)
  brush(t0+.017,.134,1550*variation,3600,.119)
  brush(t0+.052,.103,900,1800,.069)
- const landing=t0+dealFlightMs/1000
+ const landing=t0+motionTime('deal')/1000
  brush(landing-.046,.056,2750*variation,830,.115)
  brush(landing-.041,.075,490*variation,170,.23)
  }else if(type==='draw'||type==='take'){
