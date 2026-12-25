@@ -14,7 +14,9 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
  // The top of the pile can change before another player uses the exposed pair.
  function publicSupport(s,cards,card){
   const publicCards=s.discard.filter(c=>cards.includes(c)&&c!==card)
-  if(publicCards.length<2)return null
+  // The Head itself supplies the first exposed card. A Speto in hand needs two others.
+  const required=card===s.head?1:2
+  if(publicCards.length<required)return null
   const cover=publicCards.at(-1),source=s.support?.[cover]
   if(!source||source.i===s.seat||s.turn-source.turn>=s.hands.length)return null
   return {from:source.i,cover,supportTurn:source.turn}
@@ -49,7 +51,7 @@ function tableScoring({groups,rank,sum,played,offset,fits}){
    function award(kind,card){
     const g=kind==='publicSpeto'&&a.type==='add'&&s.groups[a.index]
     const payer=g?linkPayer(g,card,s.turn,s.hands.length):null
-    const pair=kind==='publicSpeto'&&a.type==='take'&&s.houseRules&&publicSupport(s,cards,card)
+    const pair=a.type==='take'&&s.houseRules&&publicSupport(s,cards,card)
     const linked=payer!==null&&payer!==i
     s.events.push({kind,card,cards:[...cards],source:a.type,turn:s.turn,to:i,
      ...(pair||{from:linked?payer:covered?prev.i:null,cover:linked?g.spetoLink:covered?prev.card:null})})

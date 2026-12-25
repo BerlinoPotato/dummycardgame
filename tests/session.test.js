@@ -264,3 +264,25 @@ test('solo 100 rolls over with the same rates and names',()=>{
  a.equal(data.archives[0].history.length,100)
  a.deepEqual(data.archives[0].names,names)
 })
+
+test('delayed Head cover survives reload and retains just one payer in history',()=>{
+ const data={locale:'th'},names=['A','B','C','D']
+ const deck=R.deck.filter(c=>!['7♦','7♥','7♠','4♣'].includes(c))
+ deck.splice(0,0,'7♥');deck.splice(2,0,'7♠');deck.splice(28,0,'7♦');deck.splice(-1,0,'4♣')
+ S.start(data,deck,0,R.scoring.sharedDefaults,names,false)
+ const move=action=>data.state=R.apply(data.state,action)
+ const reload=()=>{S.save(store,data);a.deepEqual(S.restore(store),data);data.state=S.restore(store).state}
+ move({type:'draw'});move({type:'discard',card:'7♥'})
+ move({type:'draw'});move({type:'discard',card:'4♣'})
+ reload()
+ move(R.legal(R.view(data.state,2)).find(m=>m.type==='take'&&m.cards.includes('7♦')&&m.cards.includes('7♥')&&m.cards.includes('7♠')))
+ reload()
+ const bill=s=>R.scoring.receipt(s).transfers.filter(e=>e.kind==='publicHead').map(e=>[e.from,e.to,e.amount])
+ a.deepEqual(bill(data.state),[[0,2,150]])
+ while(data.state.phase!=='end')move(choose(R.view(data.state,data.state.seat)))
+ reload()
+ a.deepEqual(bill(data.state),[[0,2,150]])
+ S.start(data,R.deck,1,R.scoring.sharedDefaults,names,false)
+ reload()
+ a.equal(data.archives[0].history[0].transfers.find(e=>e.kind==='publicHead').from,0)
+})

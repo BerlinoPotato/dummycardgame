@@ -221,14 +221,19 @@ for(const count of [3,4])test(count+' seats expire each run after one lap and ig
  a.deepEqual(net('Q♠'),ordinary)
 })
 
-for(const [first,second,special,payer] of [['Q♦','Q♥','Q♠',1],['2♠','2♥','2♣',0]]){
+for(const [first,second,special,payer] of [
+ ['Q♦','Q♥','Q♠',1],['2♠','2♥','2♣',0],
+ ['7♦','7♥','7♠',0],['8♣','9♣','10♣',1]
+]){
  test('latest public support pays for '+special+' until its owner returns',()=>{
   for(const delay of [1,2,3,4,5]){
    let s=shared(4)
    s.head='7♠';s.discard=[s.head];s.phase='play';s.seat=payer;s.turn=payer+1
    s.hands[payer]=[second,'4♥']
    s.stock=['5♦','6♦','8♦','9♦','10♦']
-   s.discard.push(first)
+   const head=!R.scoring.special(special)
+   if(head){s.head=first;s.discard=[first]}
+   else s.discard.push(first)
    s=play(s,'discard',second)
    // Other players can discard unrelated cards above the active pair.
    for(let i=1;i<delay;i++){
@@ -238,9 +243,30 @@ for(const [first,second,special,payer] of [['Q♦','Q♥','Q♠',1],['2♠','2�
    s.hands[s.seat]=[special,'7♦']
    const meld=R.legal(R.view(s,s.seat)).find(m=>m.type==='take'&&m.cards.includes(first)&&m.cards.includes(second)&&m.cards.includes(special))
    const next=R.apply(s,meld)
-   const rows=R.scoring.receipt(next).transfers.filter(e=>e.kind==='publicSpeto')
+   const rows=R.scoring.receipt(next).transfers.filter(e=>e.kind===(head?'publicHead':'publicSpeto'))
    if(delay<4)a.deepEqual(rows.map(e=>[e.from,e.to,e.amount]),[[payer,s.seat,150]])
    else a.equal(rows.length,3)
   }
  })
 }
+
+test('Head liability follows the shuffled three-seat order and needs the actual pair',()=>{
+ for(const gap of [2,3,4]){
+  let s=shared(3)
+  s.order=[0,2,1];s.head='7♦';s.discard=[s.head];s.phase='play';s.seat=0;s.turn=1
+  s.hands=[['7♥','3♣'],['5♠','6♠'],['9♣','K♣']]
+  s.stock=['4♣','K♦','10♦','8♣']
+  s=play(s,'discard','7♥')
+  for(let j=1;j<gap;j++){
+   s=play(s,'draw')
+   s=play(s,'discard',s.hands[s.seat].at(-1))
+  }
+  s.hands[s.seat]=['7♠','7♣','4♦']
+  const takes=R.legal(R.view(s,s.seat)).filter(m=>m.type==='take'&&m.cards.includes(s.head))
+  const bill=move=>R.scoring.receipt(R.apply(s,move)).transfers.filter(e=>e.kind==='publicHead')
+  const covered=bill(takes.find(m=>m.cards.includes('7♥')))
+  if(gap===2)a.deepEqual(covered.map(e=>[e.from,e.to,e.amount]),[[0,1,100]])
+  else a.equal(covered.length,2)
+  a.equal(bill(takes.find(m=>!m.cards.includes('7♥'))).length,2,'carrying the support card is insufficient')
+ }
+})

@@ -55,7 +55,7 @@ const Session=(R=>{
   if(e.source!=='take'||!e.cards.includes(e.cover))return false
   if(e.supportTurn===undefined)return e.from===R.offset(table,e.to,-1)
   const gap=e.turn-e.supportTurn
-  return e.kind==='publicSpeto'&&integer(e.supportTurn)&&e.supportTurn>0&&gap>0&&gap<4&&
+  return ['publicHead','publicSpeto'].includes(e.kind)&&integer(e.supportTurn)&&e.supportTurn>0&&gap>0&&gap<4&&
    e.from===R.offset(table,e.to,-gap)&&e.cards.some(c=>c!==e.cover&&c!==e.card)
  }
  function validReceipt(r,index,prices){
