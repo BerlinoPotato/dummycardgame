@@ -18,6 +18,12 @@ async function test(){
   assert.equal(await page.locator('.card[data-action-role],.netCol[data-action-role]').count(),0)
   await page.locator('dialog').evaluate(d=>d.insertAdjacentHTML('beforeend','<button id="join">Join</button>'))
   assert.equal(await color('#join'),'rgb(130, 242, 171)')
+  await page.locator('body').evaluate(body=>body.insertAdjacentHTML('beforeend',
+   '<dialog open id="opening" class="ratesReview"><div id="rates"><details open><summary>คะแนน</summary><button class="rateNumber">150</button></details></div></dialog>'+
+   '<dialog open class="historyReview"><div class="hands"><button class="historyHand"><span>ตาที่ 1</span></button></div></dialog>'+
+   '<div role="button" class="seat"><b>ผู้เล่น</b></div>'))
+  const weights=await page.locator('button,summary,[role=button],[role=button] b,.historyHand span').evaluateAll(nodes=>nodes.map(node=>[node.textContent,getComputedStyle(node).fontWeight]))
+  assert.deepEqual(weights.filter(([,weight])=>weight!=='400'),[])
   await page.emulateMedia({forcedColors:'active'})
   assert.equal(await page.locator('#join').evaluate(b=>getComputedStyle(b).borderTopWidth),'1px')
  }finally{await browser.close()}

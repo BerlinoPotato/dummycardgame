@@ -243,7 +243,7 @@ async function test(){
     const controls=[el('openTitle'),el('privateTitle'),el('win16')].map(e=>e.getBoundingClientRect())
     return controls.every(r=>r.width>=44&&r.height>=44&&Math.abs(r.top-controls[0].top)<=1)&&
      controls[0].bottom<=el('publicArea').getBoundingClientRect().top+1&&
-     parseFloat(getComputedStyle(el('win16')).fontSize)>=18
+     parseFloat(getComputedStyle(el('win16')).fontSize)===16
    }),'one compact row')
    assert(await p.evaluate(()=>el('hand').getBoundingClientRect().bottom<=innerHeight+1&&
     [...document.querySelectorAll('.seat b')].every(b=>b.scrollWidth<=b.clientWidth+1)),width+' post-draw fit')

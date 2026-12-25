@@ -298,7 +298,7 @@ async function test(){
   assert(await g.isVisible('#win16')&&await g.isVisible('#groupHand'),'WIN stays reachable with a group selected')
   assert(await g.evaluate(()=>['groupHand','action','win16'].every(id=>{
    const b=el(id),r=b.getBoundingClientRect()
-   return parseFloat(getComputedStyle(b).fontSize)>=18&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+   return parseFloat(getComputedStyle(b).fontSize)===16&&r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   })),'large group, discard and WIN actions remain accessible')
   assert(await g.evaluate(()=>['openTitle','privateTitle'].every(id=>{
    const b=el(id),r=b.getBoundingClientRect()
