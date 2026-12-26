@@ -6,9 +6,11 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),proc
   const p=await b.newPage({offline:true,viewport:{width:320,height:844}})
   p.setDefaultTimeout(2200)
   await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
+  await p.click('#clubSetup')
   assert.equal(await p.inputValue('[data-duration]'),'3')
   await p.fill('[data-duration]','1')
   await p.reload()
+  await p.click('#clubSetup')
   assert.equal(await p.inputValue('[data-duration]'),'1')
   const speed=kind=>p.locator('#opening [name="motion-'+kind+'"]:checked').inputValue()
   assert.equal(await speed('deal'),'225')
@@ -17,13 +19,14 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),proc
   assert.equal(await speed('pickup'),'500')
   await p.check('#opening [name="motion-pickup"][value="600"]')
   await p.reload()
+  await p.click('#clubSetup')
   assert.equal(await speed('deal'),'450')
   assert.equal(await speed('pickup'),'600')
   assert(await p.evaluate(()=>!Object.keys(readRates(el('rates'))).some(k=>k.startsWith('motion-'))))
   for(const locale of ['en','th']){
    await p.evaluate(lang=>{
     data.locale=lang
-    el('opening').close();main.style.visibility='';render()
+    el('opening').close();leaveClub();render()
     announceBills([],[{kind:'full',from:[1],to:[0,2,3],amount:50}],i=>i===1&&lang==='th'?'พิม':name(i))
    },locale)
    assert.equal(await p.innerText('#bill strong'),locale==='en'?'Full meld - Pim pays everyone 50 points each':'พิมตีเต็ม - พิมเสีย 50 คะแนนให้ทุกคน')

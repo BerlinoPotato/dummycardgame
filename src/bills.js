@@ -1,8 +1,8 @@
 // Display preferences never change the table's agreed rates.
 function preference(key,value,min,max,fallback){
  try{
-  if(Number.isInteger(value)&&value>=min&&value<=max)localStorage.setItem('dummy.'+key,value)
-  const n=Number(localStorage.getItem('dummy.'+key))
+  if(Number.isInteger(value)&&value>=min&&value<=max)localStorage.setItem('dummy.v2.'+key,value)
+  const n=Number(localStorage.getItem('dummy.v2.'+key))
   if(Number.isInteger(n)&&n>=min&&n<=max)return n
  }catch{}
  return fallback

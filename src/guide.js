@@ -1,13 +1,15 @@
-function guideButton(){
+function guideButton(trigger){
  el('manual')?.remove()
  const d=document.createElement('dialog')
  d.id='manual';d.setAttribute('aria-labelledby','bookTitle');document.body.append(d)
 
  const b=el('setupLang')
- const g=document.createElement('button')
+ const g=trigger||document.createElement('button')
+ if(!trigger){
  g.type='button';g.id='readGuide'
  g.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>'+t('Guide','คู่มือ')
  b.before(g)
+ }
  g.onclick=()=>{show(0);d.showModal();d.querySelector('button').focus()}
  function show(i){
  const pages=[

@@ -1,9 +1,9 @@
 // Only the loopback fixture can offer a room. Solo never serializes a remote hand.
 const Room=(()=>{
- const local=location.protocol==='http:'&&location.hostname==='127.0.0.1'
+ const local=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&['/','/index.html'].includes(location.pathname)
  let enabled=false,active=false,current=null,admin=false,busy=false,offline=false,epoch=0
- const read=k=>{try{return JSON.parse(localStorage.getItem('together.'+k))}catch{return null}}
- function write(k,v){try{localStorage.setItem('together.'+k,JSON.stringify(v));return true}catch{return false}}
+ const read=k=>{try{return JSON.parse(localStorage.getItem('dummy.v2.together.'+k))}catch{return null}}
+ function write(k,v){try{localStorage.setItem('dummy.v2.together.'+k,JSON.stringify(v));return true}catch{return false}}
  async function send(body,credentials='same-origin'){
   const response=await fetch('/api',{credentials,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4500)})
   const value=await response.json()
@@ -11,7 +11,16 @@ const Room=(()=>{
   return value
  }
  function entry(bar){
-  if(enabled&&bar&&!el('together'))button(t('Play Together','เล่นด้วยกัน'),()=>location.hash='together',bar).id='together'
+  if(!enabled||!bar)return
+  const prior=el('together')
+  if(prior?.parentElement===bar)return
+  prior?.remove()
+  const join=button(t('Play Together','เล่นด้วยกัน'),()=>location.hash='together',bar)
+  join.id='together'
+  if(bar.classList.contains('clubModes')){
+   join.innerHTML='<span class="clubIcon">'+clubIcon('people')+'</span><span class="clubLabel"><strong>'+
+    t('Play Together','เล่นด้วยกัน')+'</strong><small>'+t('Private room','ห้องส่วนตัว')+'</small></span><span class="clubChevron" aria-hidden="true">›</span>'
+  }
  }
  function init(){
   if(!local)return false
@@ -22,7 +31,8 @@ const Room=(()=>{
    send({type:'capabilities'},'omit').then(v=>{
     if(v.playTogether!==true)return
     enabled=true
-    entry(document.querySelector('#opening.sheet[open] .buttons,#panel[open] .buttons'))
+    entry(document.querySelector('#opening.sheet[open] .buttons,#panel[open] .buttons')||
+     document.querySelector('#clubHome:not([hidden]) .clubModes'))
    }).catch(()=>{})
    return false
   }

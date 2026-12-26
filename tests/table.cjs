@@ -20,7 +20,7 @@ async function test(){
  await p.setViewportSize({width:390,height:844})
  await p.emulateMedia({reducedMotion:'reduce'})
  await p.evaluate(()=>{
-  el('opening').close();clearTimeout(timer);clear();main.style.visibility=''
+  el('opening').close();clearTimeout(timer);clear();leaveClub()
   state=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
   state.discard=['4♣','K♥','9♥','9♠'];state.head='4♣'
   state.hands[0]=['K♠','K♦','K♣','10♥','J♥','Q♥','3♦']
@@ -55,7 +55,7 @@ async function test(){
  await p.click('#ok')
  assert.equal(await p.evaluate(()=>state.groups.length),1)
  assert(await p.evaluate(()=>getComputedStyle(el('cards')).animationName==='none'&&
-  document.querySelector('.myName').textContent==='Bee'&&document.querySelector('.myName').offsetWidth>=26&&el('hand').querySelector('.card').offsetWidth>=102))
+  el('who').textContent.includes('Bee')&&el('who').offsetWidth>=26&&el('hand').querySelector('.card').offsetWidth>=100))
  await p.evaluate(()=>{
   state.groups=[{cards:['5♥','6♥','7♥'],owners:[0,0,0],opener:0}]
   state.hands[0]=['8♥','9♥','3♦','4♠','5♠','6♠']
@@ -85,6 +85,7 @@ async function test(){
  await p.emulateMedia({reducedMotion:'no-preference'})
  await p.setViewportSize({width:1280,height:720})
  await p.reload()
+ await p.click('#clubSetup')
  assert(await p.isVisible('#opening'))
  await p.click('#rates [name=win] + .rateNumber')
  await p.fill('#rateEditor .exactRate','175')
@@ -106,6 +107,7 @@ async function test(){
  }
  await p.reload()
  const start=async()=>{
+  await p.click('#clubSetup')
   await p.click('#startTable')
   await p.click('#drawNow')
   while(await p.locator('#drawNow').innerText()==='Redraw')await p.click('#drawNow')
@@ -151,20 +153,20 @@ async function test(){
  await p.emulateMedia({reducedMotion:'reduce'})
  const release=fs.readFileSync('src/version.txt','utf8').trim()
  assert.match(release,/^\d+\.\d+\.\d{3}$/)
- assert.equal(await p.title(),'Dummy · '+release)
+ assert.equal(await p.title(),'Dummy 2 · '+release)
  await p.click('#menu')
  assert.equal(await p.innerText('#panel h2'),await p.title())
  await p.click('#close')
  assert.equal(await p.locator('#hand .card').count(),7)
- await p.evaluate(()=>localStorage.setItem('dummy.solo.v1','invalid'))
+ await p.evaluate(()=>localStorage.setItem('dummy.v2.solo.v1','invalid'))
  await p.reload()
- assert(await p.isVisible('#opening'),'Unreadable save should still offer a fair draw')
+ assert(await p.isVisible('#clubPlay'),'Unreadable save should still offer a new game')
  await start()
- assert.equal(await p.evaluate(()=>localStorage.getItem('dummy.solo.v1')),'invalid')
+ assert.equal(await p.evaluate(()=>localStorage.getItem('dummy.v2.solo.v1')),'invalid')
  await p.reload()
  assert.equal(await p.evaluate(()=>state.round),1)
  assert.equal(await p.isVisible('#opening'),false)
- assert.equal(await p.evaluate(()=>localStorage.getItem('dummy.solo.v1')),'invalid')
+ assert.equal(await p.evaluate(()=>localStorage.getItem('dummy.v2.solo.v1')),'invalid')
  await p.evaluate(()=>localStorage.clear())
  const click=async sel=>{
   const b=p.locator(sel).first()
@@ -180,7 +182,7 @@ async function test(){
   const rest=R.deck.filter(c=>![...hand,...discard,...groups.flatMap(g=>g.cards)].includes(c))
   for(let i=1;i<4;i++)s.hands[i]=rest.splice(0,6)
   s.stock=rest
-  await p.evaluate(state=>localStorage.setItem('dummy.solo.v1',JSON.stringify({state,locale:'en',version:1})),s)
+  await p.evaluate(state=>localStorage.setItem('dummy.v2.solo.v1',JSON.stringify({state,locale:'en',version:1})),s)
   await p.reload()
  }
  const card=c=>'#hand [data-card="'+c+'"]'
@@ -276,7 +278,7 @@ async function test(){
  await start();await p.clock.install()
  let reload=false
  for(let step=0;step<700;step++){
-  const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('dummy.solo.v1')))
+  const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('dummy.v2.solo.v1')))
   const s=data.state
   if(s.phase==='end'){
    await click('#toChart')

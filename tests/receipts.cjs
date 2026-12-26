@@ -19,6 +19,7 @@ async function check(){
  })
  assert.deepEqual(reasons,[null,'วานร ทิ้งโง่ 7♥ ให้สาลี่เก็บไปน็อค','วานร ทิ้งโง่ 7♥ ให้สาลี่เก็บไปน็อค'])
  const click=id=>p.click('#'+id)
+ await p.click('#clubSetup')
  assert(await p.isVisible('#rates'))
  assert(await p.isChecked('#opening #randomSeats'))
  await p.uncheck('#opening #randomSeats')
@@ -118,7 +119,7 @@ async function check(){
  assert(await p.isDisabled('#panel input[name=win]'))
  assert(await p.locator('#panel [name=foolAll]').evaluateAll(options=>options.length===2&&options.every(x=>x.matches(':disabled'))))
  assert.equal(await p.inputValue('#panel [name=foolAll]:checked'),'all')
- await click('returnMenu');await p.getByRole('button',{name:'ไทย',exact:true}).click();await click('close')
+ await click('returnMenu');await p.locator('#panel').getByRole('button',{name:'ไทย',exact:true}).click();await click('close')
  await click('menu')
  assert.match(await p.innerText('#panel'),/สองใหญ่ 2♣.*แหม่มใหญ่ Q♠/)
  assert.deepEqual(await p.evaluate(()=>['Q♠','2♣'].map(card=>paymentText(
@@ -204,7 +205,7 @@ async function check(){
  }
  await p.locator('#receipt .people button').nth(1).tap()
  assert.match(await p.innerText('#receipt .balance'),/คะแนนสุทธิ\s*-/)
- assert.equal(await p.locator('.balance b:last-child').evaluate(e=>getComputedStyle(e).color),'rgb(255, 213, 186)')
+ assert.equal(await p.locator('.balance b:last-child').evaluate(e=>getComputedStyle(e).color),'rgb(157, 62, 78)')
  assert.match(await p.innerText('#receipt'),/จ่ายให้ คุณ/)
  assert.equal(await p.locator('#seeTable').count(),1)
  await p.tap('#receiptDetails')
@@ -214,8 +215,10 @@ async function check(){
  })
  await p.tap('#seeTable')
  assert.equal(await p.innerText('#seeResult'),'สรุปผล')
- assert(await p.evaluate(()=>el('menu').getBoundingClientRect().bottom<=el('seeResult').getBoundingClientRect().top),
-  'logo menu clears Summary on finished table')
+ assert(await p.evaluate(()=>{
+  const menu=el('menu').getBoundingClientRect(),summary=el('seeResult').getBoundingClientRect()
+  return menu.left>=summary.right||menu.right<=summary.left||menu.top>=summary.bottom||menu.bottom<=summary.top
+ }),'menu clears Summary on finished table')
  assert(!await p.isVisible('#results'))
  assert(await p.isDisabled('.back'))
  await p.tap('#openTitle')

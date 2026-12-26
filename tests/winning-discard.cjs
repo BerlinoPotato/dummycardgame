@@ -6,11 +6,11 @@ async function check(){
   const live=process.argv.includes('--live')
   const ctx=await browser.newContext({offline:!live,viewport:{width:390,height:844}})
   const p=await ctx.newPage()
-  await p.goto(live?'https://berlinopotato.github.io/dummycardgame/':require('node:url').pathToFileURL(process.cwd()+'/index.html').href)
+  await p.goto(live?'https://berlinopotato.github.io/dummycardgame/v2/':require('node:url').pathToFileURL(process.cwd()+'/index.html').href)
   if(live){await p.waitForFunction(()=>navigator.serviceWorker.controller);await ctx.setOffline(true);await p.reload()}
   const simulate=async winning=>p.evaluate(function(winning){
  for(const d of document.querySelectorAll('dialog[open]'))d.close();
- schedule=()=>{};persist=()=>{};sound=false;clearTimeout(timer);clear();main.style.visibility='';data.locale='th';aliases=['Beee','สาลี่','วานร','ลั่นทม'];
+ schedule=()=>{};persist=()=>{};sound=false;clearTimeout(timer);clear();leaveClub();data.locale='th';aliases=['Beee','สาลี่','วานร','ลั่นทม'];
  let s=R.deal(R.deck,null,3,R.scoring.sharedDefaults);
  s.seat=3;s.phase='play';s.turn=12;
  s.hands=[['4♣','5♣','10♠','9♠','7♣'],['3♦','K♥'],['8♥','9♥'],['3♣','5♦']];

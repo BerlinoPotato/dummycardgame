@@ -1,6 +1,7 @@
 {
-  "name": "Dummy",
-  "short_name": "Dummy",
+  "name": "Dummy 2",
+  "short_name": "Dummy 2",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "browser",

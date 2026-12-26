@@ -36,7 +36,7 @@ async function readyAll(pages){
   await p.waitForSelector('#ready[aria-pressed=true]')
  }
 }
-const soloRecord=p=>p.evaluate(()=>localStorage.getItem('dummy.solo.v1'))
+const soloRecord=p=>p.evaluate(()=>localStorage.getItem('dummy.v2.solo.v1'))
 async function checkSolo(p,before){
  assert.equal(await soloRecord(p),before,'Room must preserve the Solo save')
  await p.click('#menu')
@@ -84,7 +84,7 @@ async function test(){
   }))
   const [h,g,o]=pages
   await g.waitForFunction(()=>!!navigator.serviceWorker.controller)
-  await g.evaluate(state=>localStorage.setItem('dummy.solo.v1',JSON.stringify({state,locale:'en',version:1,aliases:['Dao','','','']})),R.deal(R.deck))
+  await g.evaluate(state=>localStorage.setItem('dummy.v2.solo.v1',JSON.stringify({state,locale:'en',version:1,aliases:['Dao','','','']})),R.deal(R.deck))
   await g.reload({waitUntil:'domcontentloaded'})
   await g.waitForFunction(()=>human())
   const before=await soloRecord(g)
@@ -205,13 +205,20 @@ async function test(){
 
   for(const [width,height] of [[844,390],[768,1024],[1024,768],[1024,1366],[1366,1024],[390,844]]){
    await g.setViewportSize({width,height})
-   await g.waitForFunction(()=>!el('action').offsetWidth&&el('expandPile').offsetWidth>=44)
+   await g.waitForFunction(()=>{
+    const a=el('action')
+    const canDraw=human()&&moves().some(m=>m.type==='draw')&&!a.disabled&&a.textContent===t('Draw','จั่ว')
+    return (!a.offsetWidth||canDraw)&&el('expandPile').offsetWidth>=44
+   }).catch(async error=>{
+    const sizes=await g.evaluate(()=>[el('action').offsetWidth,el('expandPile').offsetWidth])
+    throw Error('Room controls at '+width+'x'+height+': action width '+sizes[0]+', inspect width '+sizes[1],{cause:error})
+   })
    assert.equal(await g.evaluate(()=>{
     const a=el('expandPile').getBoundingClientRect(),b=el('menu').getBoundingClientRect()
     return a.left<b.right&&a.top<b.bottom&&a.right>b.left&&a.bottom>b.top
    }),false)
   }
-  assert(await g.evaluate(()=>getComputedStyle(el('menu')).backgroundImage.includes('data:image/png')&&el('menu').getAttribute('aria-label')))
+  assert(await g.evaluate(()=>el('menu').querySelector('svg')?.getBoundingClientRect().width>0&&el('menu').getAttribute('aria-label')))
   await g.click('#menu')
   await g.click('#roomLang')
   await g.click('#resumeTable')

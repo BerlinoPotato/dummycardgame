@@ -14,7 +14,7 @@ async function solo(p){
   el('opening').close()
   Session.start(data,cards,0,R.scoring.sharedDefaults,tableSeats.map(name))
   state=data.state
-  main.style.visibility=''
+  leaveClub()
   beginDeal()
  },deck)
  await p.evaluate(()=>{const play=cue;window.log=[];cue=(type,n)=>{log.push(type);play(type,n)}})
@@ -123,7 +123,7 @@ async function mobileSound(p){
   el('opening').close()
   Session.start(data,cards,0,R.scoring.sharedDefaults,tableSeats.map(name))
   state=data.state
-  main.style.visibility=''
+  leaveClub()
   beginDeal()
   const play=playSound
   window.log=[]

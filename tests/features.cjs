@@ -7,7 +7,7 @@ async function test(){
  const sample=async demo=>p.evaluate(demo=>{
  clearTimeout(timer);clear();botLine=null
  if(el('opening').open)el('opening').close()
- main.style.visibility=''
+ leaveClub()
  aside=[];link={};bundles=[]
  const group=(s,i)=>({cards:s.split(' '),owners:s.split(' ').map(()=>i),opener:i})
  let groups=[group('8♣ 9♣ 10♣',1),group('3♥ 3♠ 3♦',0)]

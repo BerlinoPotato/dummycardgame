@@ -1,5 +1,5 @@
 const Session=(R=>{
- const key='dummy.solo.v1'
+ const key='dummy.v2.solo.v1'
  function shuffle(){
   const a=[...R.deck]
   for(let i=a.length-1;i>0;i--){

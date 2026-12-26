@@ -178,7 +178,7 @@ function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scori
  const drawHTML=d.innerHTML
  d.classList.add('sheet')
  d.innerHTML='<h2 id="drawTitle">'+t('Table rules','กติกาโต๊ะ')+'</h2><form><div class="buttons"><span>'+t('0 = off','0 = ปิด')+'</span><button type="button" id="setupLang">'+t('ไทย','EN')+'</button></div>'+
-  displaySettings()+motionSettings()+seatingOption(randomSeats)+rates(prices)+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
+  seatingOption(randomSeats)+rates(prices)+displaySettings()+motionSettings()+'<div class="buttons"><button class="primary" id="startTable">'+t('Start','เริ่มเกม')+'</button></div></form>'
  guideButton()
  const form=d.querySelector('form')
  const shuffle=form.querySelector('#randomSeats')
@@ -186,7 +186,10 @@ function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scori
  el('setupLang').onclick=()=>{
   if(!form.reportValidity())return
   const values=readRates(ratesBox)
-  data.locale=t('th','en');d.close();d.innerHTML=drawHTML;setupTable(values,shuffle.checked)
+  data.locale=t('th','en')
+  document.documentElement.lang=data.locale
+  if(!el('clubHome').hidden)persist()
+  d.close();d.innerHTML=drawHTML;setupTable(values,shuffle.checked)
  }
  form.onsubmit=e=>{
   e.preventDefault()
@@ -216,6 +219,11 @@ function setupTable(prices=R.scoring.isShared(state.prices)?state.prices:R.scori
  const footer=form.querySelector('.startBar');d.append(footer)
  form.id='setupRatesForm';footer.querySelector('#startTable').setAttribute('form',form.id)
  form.addEventListener('invalid',e=>{const group=e.target.closest('details');if(group)group.open=true},true)
+ if(!el('clubHome').hidden){
+  const back=button(t('Home','หน้าหลัก'),closeClubSetup,tools)
+  back.type='button';back.id='setupHome';tools.prepend(back)
+  d.oncancel=e=>{e.preventDefault();closeClubSetup()}
+ }
  d.showModal();d.scrollTop=0
 }
 function showRates(d,prices,back,randomSeats=state.randomSeats){
@@ -446,6 +454,7 @@ function receipt(d,r,names,back,seat=back?r.winners[0]:null){
   setupReceiptActions(d,controls)
   if(d===el('results')){
    addTableButton(d,d.querySelector('h2'))
+   if(!Room.active)button(t('Home','หน้าหลัก'),openClub,controls).id='resultsHome'
    replayButton(d.querySelector('h2'))
    speaker(d.querySelector('h2'),'summarySound')
   }

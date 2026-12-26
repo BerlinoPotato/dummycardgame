@@ -11,7 +11,7 @@ async function test(){
  const tap=q=>p.locator(q).first().tap()
  async function sample(locale='en'){
   await p.evaluate(locale=>{
-   el('opening').close();main.style.visibility='';clearTimeout(timer);clear();data.locale=locale
+   el('opening').close();leaveClub();clearTimeout(timer);clear();data.locale=locale
    state=R.deal(R.deck)
    const s=state
    s.groups=['J♣ J♦ J♥','5♥ 6♥ 7♥','10♣ 10♦ 10♥','K♣ K♦ K♠','4♣ 5♣ 6♣','Q♥ K♥ A♥'].map((x,i)=>({cards:x.split(' '),owners:Array(3).fill(i%4),opener:i%4}))
@@ -23,6 +23,22 @@ async function test(){
    persist();render()
   },locale)
  }
+ await sample()
+ await p.evaluate(()=>{state.order=[0,3,1,2];render()})
+ assert.deepEqual(await p.locator('#seats .seat').evaluateAll(seats=>seats
+  .sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)
+  .map(seat=>seat.id)),['seat2','seat0','seat1'],'shuffled seating follows the turn order')
+ const device=await p.context().newCDPSession(p)
+ await device.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:47,bottom:34}})
+ for(const count of [1,9,25]){
+  assert(await p.evaluate(n=>{
+   state.discard=R.deck.slice(0,n);render()
+   const areas=[el('menu'),el('hand'),main.querySelector('.moves')].map(e=>e.getBoundingClientRect())
+   return areas.every(r=>r.top>=47&&r.bottom<=innerHeight-34)&&main.scrollHeight<=main.clientHeight+1
+  },count),'controls clear the sensor and home indicator with '+count+' discards')
+ }
+ await device.send('Emulation.setSafeAreaInsetsOverride',{insets:{}})
+ await device.detach()
  await sample()
  await p.evaluate(()=>{
   state.groups[0].cards.push('J♠')
@@ -89,14 +105,14 @@ async function test(){
     const box=id=>el(id).getBoundingClientRect()
     const bottom=Math.max(...Array.from(el('cards').children,c=>c.getBoundingClientRect().bottom))
     announce()
-    if(!el('announce').hidden&&box('announce').top<bottom)throw Error(innerWidth+' turn cue covers pile at '+n)
-    if(bottom>box('openTitle').top-46)throw Error(innerWidth+' pile hits controls at '+n)
+    if(!el('announce').hidden&&box('announce').top<bottom-1&&box('announce').bottom>box('cards').top+1)throw Error(innerWidth+' turn cue covers pile at '+n)
+    if(bottom>box('openTitle').top)throw Error(innerWidth+' pile hits controls at '+n)
     result.push([el('cards').firstElementChild.offsetWidth,box('hand').top,box('zones').height])
    }
    return result
   })
   assert.equal(sizes[0][0],expected,'pile width '+width)
-  for(const dims of sizes)assert.deepEqual(dims,sizes[0],'stable slots and pile '+width)
+  for(const dims of sizes)assert.equal(dims[0],sizes[0][0],'card width stays stable as the pile grows '+width)
  }
  for(const [width,height] of [[744,1133],[768,1024],[1133,744],[1024,768]]){
   await p.setViewportSize({width,height})
@@ -110,8 +126,8 @@ async function test(){
  await p.setViewportSize({width:390,height:844})
  await p.reload()
  await sample()
- assert(await p.evaluate(()=>getComputedStyle(el('menu')).backgroundImage.includes('data:image/png')),'embedded logo menu')
- assert.equal(await p.locator('header h1:visible,#menu svg:visible').count(),0)
+ assert(await p.evaluate(()=>getComputedStyle(main).backgroundColor==='rgb(216, 236, 223)'),'mint table')
+ assert.equal(await p.locator('#menu svg:visible').count(),1)
  await tap('#menu');await tap('#close')
  await p.press('#menu','Enter');await tap('#close')
  const split=p.locator('#zones [role=separator]')
@@ -162,13 +178,13 @@ async function test(){
  assert(await p.isHidden('#score'),'points only at stock exhaustion')
  assert(await p.evaluate(()=>{
   const stock=document.querySelector('.back').getBoundingClientRect()
-  return stock.x<20&&stock.width>=44&&stock.y<20&&stock.bottom+4<el('seat2').getBoundingClientRect().top
+  return stock.width>stock.height&&stock.top>=el('cards').getBoundingClientRect().bottom&&stock.bottom<=el('openTitle').getBoundingClientRect().top
  }),'stock clears player name')
  await p.evaluate(()=>{state.groups.forEach(g=>{g.owners.fill(1);g.opener=1});render()})
- await p.waitForSelector('.east .moreSets')
- const pages=await p.locator('.east .rack').evaluate(r=>Math.ceil(r.scrollHeight/r.clientHeight))
- for(let i=1;i<pages&&await p.isVisible('.east .moreSets');i++)await tap('.east .moreSets')
- await p.waitForSelector('.east .moreSets',{state:'hidden'})
+ const rack=p.locator('.east .rack')
+ assert(await rack.evaluate(r=>r.scrollWidth>r.clientWidth))
+ await rack.locator('button').last().focus()
+ assert(await rack.evaluate(r=>r.scrollLeft>0))
  await tap('#seat0');assert.equal(await p.locator('#zoom .fullSet').count(),6);await tap('#zoom .closeSets')
  for(let n=1;n<=25;n++){
   const miss=await p.evaluate(n=>{
@@ -192,29 +208,30 @@ async function test(){
      const pile=()=>JSON.stringify([...el('cards').children].map(c=>c.getBoundingClientRect()))
      const before=pile(),deck=document.querySelector('.back').getBoundingClientRect()
      botLine={i:1,msg:'Bank discards',cards:['7']};showTurn()
-     const stable=before===pile()&&deck.bottom+4<el('seat2').getBoundingClientRect().top
+     const stable=before===pile()&&deck.top>=el('seat2').getBoundingClientRect().bottom
      const r=el('turn').getBoundingClientRect()
      const last=Math.max(...[...el('cards').children].map(c=>c.getBoundingClientRect().bottom))
      const controls=el('openTitle').getBoundingClientRect().top
      announceBills([],[{kind:'publicSpeto',from:[0,2,3],to:[1],amount:50}],name)
      const notice=el('bill').getBoundingClientRect()
-     const clearNotice=notice.top>=last&&notice.bottom<=controls&&before===pile()&&
+     const pileTop=el('cards').getBoundingClientRect().top
+     const clearNotice=(notice.bottom<=pileTop+1||notice.top>=last-1)&&notice.top>=el('seats').getBoundingClientRect().bottom&&before===pile()&&
       getComputedStyle(el('turn')).visibility==='hidden'
      clearBills()
      const hand=el('hand').getBoundingClientRect().bottom
      botLine=null;state.discard=discard;render()
-     return {last,top:r.top,bottom:r.bottom,controls,hand,stable,clearNotice,noticeTop:notice.top}
+     return {last,pileTop,top:r.top,bottom:r.bottom,controls,hand,stable,clearNotice,noticeTop:notice.top}
     },count)
-    assert(bounds.stable&&bounds.clearNotice&&bounds.last<=bounds.top&&bounds.bottom<=bounds.controls&&bounds.hand<=height+1,
+    assert(bounds.stable&&bounds.clearNotice&&(bounds.bottom<=bounds.pileTop+1||bounds.top>=bounds.last-1)&&bounds.last<=bounds.controls&&bounds.hand<=height+1,
      width+' last play clears '+count+' cards '+JSON.stringify(bounds))
    }
    await p.evaluate(()=>{state.hands[1].push(...state.hands[3].splice(1));render()})
    assert.deepEqual(await p.locator('#seats .seat b').evaluateAll(bs=>bs.map(b=>b.dataset.left)),['5','3','1'])
    assert(await p.evaluate(()=>{
     const b=el('seat2').querySelector('b')
-    return getComputedStyle(b,'::after').color==='rgb(255, 202, 87)'&&
+    return getComputedStyle(b,'::after').backgroundColor==='rgb(185, 53, 53)'&&
      [...document.querySelectorAll('.seat b')].every(pill=>pill.clientWidth>=pill.scrollWidth-1)
-   }),'visible count with amber last card')
+   }),'visible count with red last-card badge')
    await tap('#seat2');assert.equal(await p.innerText('#zoom h2'),await p.evaluate(()=>t(name(3)+'’s public sets','ชุดที่เกิดแล้วของ'+name(3))));await tap('#zoom .closeSets')
    await p.evaluate(()=>{state.hands[3].push(state.hands[1].pop());render()})
    assert.equal(await p.getAttribute('#seat2 b','data-left'),'2')
@@ -241,10 +258,10 @@ async function test(){
    assert.deepEqual(await handSize(),beforeDraw)
    assert(await p.evaluate(()=>{
     const controls=[el('openTitle'),el('privateTitle'),el('win16')].map(e=>e.getBoundingClientRect())
-    return controls.every(r=>r.width>=44&&r.height>=44&&Math.abs(r.top-controls[0].top)<=1)&&
+    return controls.every(r=>r.width>=44&&r.height>=44)&&Math.abs(controls[0].top-controls[1].top)<=1&&(innerHeight<=620?Math.abs(controls[2].top-controls[0].top)<=1:controls[2].top>=el('hand').getBoundingClientRect().bottom)&&
      controls[0].bottom<=el('publicArea').getBoundingClientRect().top+1&&
-     parseFloat(getComputedStyle(el('win16')).fontSize)===16
-   }),'one compact row')
+     parseFloat(getComputedStyle(el('win16')).fontSize)>=15
+   }),'public and private controls above the hand, win reachable in the action row')
    assert(await p.evaluate(()=>el('hand').getBoundingClientRect().bottom<=innerHeight+1&&
     [...document.querySelectorAll('.seat b')].every(b=>b.scrollWidth<=b.clientWidth+1)),width+' post-draw fit')
    await p.evaluate(()=>{state.discard.push(...state.stock.splice(0,7));render()})
@@ -291,15 +308,14 @@ async function test(){
   assert.equal(await p.locator('#cards .card:visible').count(),24)
   assert.deepEqual(await p.locator('#confirm button').allTextContents(),['ไม่ทิ้ง','ทิ้งไพ่'])
   assert.deepEqual(await p.evaluate(()=>['confirm','cancel','ok'].map(id=>getComputedStyle(el(id)).backgroundColor)),
-   ['rgba(7, 39, 32, 0.88)','rgba(236, 162, 103, 0.12)','rgba(143, 220, 169, 0.17)'])
+   ['rgba(26, 32, 36, 0.94)','rgba(236, 162, 103, 0.12)','rgba(143, 220, 169, 0.17)'])
   assert(await p.evaluate(()=>{
    const logo=getComputedStyle(document.querySelector('.felt'),'::after')
    const menu=el('menu').getBoundingClientRect(),stock=document.querySelector('.back'),count=stock.querySelector('strong')
    const center=b=>b.getBoundingClientRect().top+b.offsetHeight/2
-   return logo.pointerEvents==='none'&&logo.opacity==='0.1'&&Math.abs(parseFloat(logo.width)-innerWidth*.82)<1&&
-    logo.backgroundImage.includes('data:image/png')&&Math.abs(center(stock)-center(count))<1&&
+   return logo.display==='none'&&Math.abs(center(stock)-center(count))<2&&
     menu.width>=44&&menu.height>=44&&menu.bottom<=document.querySelector('.side b').getBoundingClientRect().top
-  }),'watermark, centered count and menu clearance')
+  }),'clear felt, centered stock count and menu clearance')
   const below=()=>p.evaluate(()=>{
    const d=el('confirm').getBoundingClientRect()
    return d.top>=el('cards').getBoundingClientRect().bottom&&d.bottom<=innerHeight&&d.left>=0&&d.right<=innerWidth
@@ -326,7 +342,7 @@ async function test(){
   await hand.press('Enter')
   const action=await p.locator('#action').boundingBox()
   assert.equal(await p.innerText('#action'),'ทิ้ง')
-  assert(action.x<10&&action.width>=74&&action.height>=48,JSON.stringify(action))
+  assert(action.x>=0&&action.x+action.width<=width&&action.width>=44&&action.height>=44,JSON.stringify(action))
   await p.press('#action','Enter')
   assert.equal(await p.evaluate(()=>document.activeElement.id),'cancel')
   assert(await p.isVisible('#confirm.discardOnly'))

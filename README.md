@@ -1,6 +1,6 @@
-# Dummy 0.32.011
+# Dummy 2.0.000
 
-For each release, update `src/version.txt` and run `node build.js`. The last field must have exactly three digits. The next release in this series is `0.32.012`.
+For each release, update `src/version.txt` and run `node build.js`. The last field must have exactly three digits. Publish the generated game assets under `/dummycardgame/v2/`. Classic has its own release at `/dummycardgame/`. The two editions keep independent saves and offline caches.
 
 [Rules and interface agreement](docs/RULES-AND-INTERFACE.md) · Current house rules, approved changes, examples and open device checks.
 

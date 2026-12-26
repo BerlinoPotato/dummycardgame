@@ -9,7 +9,7 @@ async function test(){
   p.on('pageerror',e=>errors.push(e.message))
   await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
   await p.evaluate(()=>{
-   el('opening').close();main.style.visibility='';state=R.deal(R.deck);persist();render()
+   el('opening').close();leaveClub();state=R.deal(R.deck);persist();render()
   })
   async function draw(){
    const [c,n]=await p.evaluate(()=>[state.stock.at(-1),state.stock.length])
@@ -19,7 +19,7 @@ async function test(){
    assert.equal(await p.locator('dialog[open]').count(),0)
    assert(await p.evaluate(({c,n})=>{
     const card=el('hand').lastElementChild
-    return card.dataset.card===c&&card.matches('.fresh')&&getComputedStyle(card).boxShadow.includes('255, 228, 136')&&
+    return card.dataset.card===c&&card.matches('.fresh')&&getComputedStyle(card).boxShadow.includes('22, 137, 187')&&
      card.getAttribute('aria-label')===t('New ','ใหม่ ')+c&&state.stock.length===n-1&&
      JSON.parse(localStorage.getItem(Session.key)).state.hands[0].at(-1)===c
    },{c,n}))

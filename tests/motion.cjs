@@ -8,7 +8,7 @@ async function test(){
   const live=process.argv.includes('--live')
   const context=await browser.newContext({offline:!live,viewport:{width:390,height:844}})
   const page=await context.newPage()
-  await page.goto(live?'https://berlinopotato.github.io/dummycardgame/':pathToFileURL(process.cwd()+'/index.html').href)
+  await page.goto(live?'https://berlinopotato.github.io/dummycardgame/v2/':pathToFileURL(process.cwd()+'/index.html').href)
   if(live){
    await page.waitForFunction(()=>navigator.serviceWorker.controller)
    await context.setOffline(true)
@@ -17,7 +17,7 @@ async function test(){
   const setup=()=>page.evaluate(()=>{
    schedule=()=>{}
    for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
-   clearTimeout(timer);main.style.visibility='';clear()
+   clearTimeout(timer);leaveClub();clear()
    state=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
    state.phase='pick';state.seat=0;data.state=state;render()
   })

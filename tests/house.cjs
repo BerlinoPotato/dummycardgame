@@ -8,6 +8,7 @@ const assert=require('node:assert/strict')
   p.on('pageerror',e=>errors.push(e.message))
   p.setDefaultTimeout(3500)
   await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
+  await p.click('#clubSetup')
   await p.evaluate(()=>{
    sound=true;unlock()
   })
@@ -39,7 +40,7 @@ const assert=require('node:assert/strict')
   }),[2,true,0])
   console.log('Audio suspend, return, closed, blocked and mute passed')
   await p.evaluate(()=>{
-   clearTimeout(timer);el('opening').close();main.style.visibility='';data.locale='th'
+   clearTimeout(timer);el('opening').close();leaveClub();data.locale='th'
    Session.start(data,R.deck,0,R.scoring.sharedDefaults,[],false)
    const s=data.state
    Object.assign(s,{phase:'play',turn:4,seat:3,head:'J♦',discard:['J♦'],hands:[['4♥','5♥','8♣'],['2♦'],['3♣'],['6♥','7♠']],stock:[]})

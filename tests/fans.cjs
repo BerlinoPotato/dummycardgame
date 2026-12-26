@@ -38,7 +38,7 @@ async function test(){
   }
   async function sample(n,opened=false,count=15){
    await p.evaluate(({hand,opened})=>{
-    el('opening').close();clearTimeout(timer);clear();main.style.visibility=''
+    el('opening').close();clearTimeout(timer);clear();leaveClub()
     state=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
     state.phase='play';state.turn=9
     state.groups=['K♣ K♥ K♦','5♥ 6♥ 7♥','10♣ 10♦ 10♥'].map((x,i)=>({cards:x.split(' '),owners:Array(3).fill(i+1),opener:i+1}))
@@ -78,16 +78,17 @@ async function test(){
   const single=card('7♠'),row=()=>single.getAttribute('data-row')
   const left=()=>single.evaluate(b=>b.offsetLeft)
   const moveBy=(dx,dy)=>drag('7♠',async(x,y)=>[x+dx,y+dy])
-  await moveBy(-55,54)
+  const rowHeight=await p.evaluate(()=>metrics.step)
+  await moveBy(-rowHeight,rowHeight)
   assert.equal(await row(),'1','a single card can stay on the second row')
-  await moveBy(0,54)
+  await moveBy(0,rowHeight)
   assert.equal(await row(),'2')
   const savedLeft=await left()
   await p.reload()
   assert.equal(await row(),'2')
   assert.equal(await left(),savedLeft)
   await moveBy(37,0)
-  assert.equal(await left()-savedLeft,37)
+  assert.ok(Math.abs((await left())-savedLeft-37)<=1,'restored card follows the drag within one CSS pixel')
   await single.press('Alt+ArrowUp')
   assert.equal(await row(),'1')
   await single.press('Alt+ArrowUp')

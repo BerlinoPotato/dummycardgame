@@ -27,6 +27,7 @@ const human=()=>Room.canPlay()&&state.seat===0&&!botLine&&state.phase!=='end'&&
 const moves=()=>R.legal(R.view(state,0))
 const same=(x,y)=>x.length===y.length&&x.every(c=>y.includes(c))
 function persist(){
+ if(!el('clubHome').hidden&&!restored&&data.version!==2){saveClubPreferences();return}
  normalizeFans()
  link=R.privateLinks(state,aside,link).link
  bundles=bundles.filter(group=>group.every(c=>link[c]===undefined))
@@ -90,7 +91,7 @@ function addTableButton(d,header){
   const receipt=d.querySelector('#receipt')
   finalView={state,locale:data.locale,names:tableSeats.map(name),scroll:d.scrollTop,body:receipt?.scrollTop}
   d.close()
-  const back=button(t('Summary','สรุปผล'),returnToSummary,main.querySelector('header>div'))
+  const back=button(t('Summary','สรุปผล'),returnToSummary,el('meta').parentElement)
   back.id='seeResult'
   back.focus({preventScroll:true})
  },header)
@@ -118,6 +119,7 @@ function returnToSummary(){
  if(previous.body!==undefined)d.querySelector('#receipt').scrollTop=previous.body
 }
 function render(){
+ if(!el('clubHome').hidden){renderClub();return}
  if(state.phase==='end'){dismissRecovery();clearBills()}
  const collapsed=el('endReview')?.classList.contains('minimized')
  el('endReview')?.remove()
@@ -372,8 +374,6 @@ function standings(){
  state.hands.map((_,i)=>'<tr><td>'+name(i)+'</td><td>'+(i&&state.phase!=='end'?'—':scores[i])+'</td><td>'+state.totals[i]+'</td></tr>').join('')+'</table>'
 }
 function begin(previous){
- aside=[];bundles=[];link={};botLine=null
- clearTimeout(timer);clear()
  if(!previous)return setupTable()
  data.state=previous
  state=Session.next(data,Session.shuffle(),tableSeats.map(name))
@@ -401,7 +401,7 @@ el('menu').onclick=()=>{
  clearTimeout(timer)
  const d=el('panel')
  d.classList.remove('sheet')
- d.innerHTML='<h2>Dummy · VERSION_HERE</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Open with a discard and at least one card from your hand. Take all newer discards too. If you draw before opening, keep your groups private unless you can finish this turn with WIN.','เกิดชุดแรกด้วยไพ่ที่เก็บจากกองกลางและไพ่ในมือเดิมอย่างน้อยหนึ่งใบ เก็บไพ่ที่ทิ้งตามมาทั้งหมดด้วย ถ้ายังไม่เกิดแล้วจั่ว ให้เก็บชุดไว้ในมือ เว้นแต่น็อคมืดได้ในตานี้ด้วย WIN')+'</p><p>'+
+ d.innerHTML='<h2>Dummy 2 · VERSION_HERE</h2>'+standings()+'<p>'+el('offline').textContent+'</p>'+'<p>'+t('Open with a discard and at least one card from your hand. Take all newer discards too. If you draw before opening, keep your groups private unless you can finish this turn with WIN.','เกิดชุดแรกด้วยไพ่ที่เก็บจากกองกลางและไพ่ในมือเดิมอย่างน้อยหนึ่งใบ เก็บไพ่ที่ทิ้งตามมาทั้งหมดด้วย ถ้ายังไม่เกิดแล้วจั่ว ให้เก็บชุดไว้ในมือ เว้นแต่น็อคมืดได้ในตานี้ด้วย WIN')+'</p><p>'+
  t('Play three or four equal ranks or a run of 3+ in one suit (ace high). After opening, add to any group. Keep one card to discard.','เกิดด้วยไพ่แต้มเดียวกันสามหรือสี่ใบ หรือเรียงดอกเดียวกันอย่างน้อยสามใบ A สูงสุด เมื่อเกิดแล้วฝากได้ทุกชุด เหลือไพ่ทิ้งหนึ่งใบ')+'</p><p>'+
  (state.prices?t('After the last draw and discard, only the next player can take to knock. Otherwise highest card score wins.','เมื่อจั่วหมดกองและทิ้งแล้ว คนถัดไปเก็บเพื่อน็อคได้เท่านั้น ถ้าน็อคไม่ได้ให้วัดแต้ม'):t('Played cards count for you, held cards against you. WIN +50. Highest total after four hands wins.','ลงไพ่ได้แต้ม ไพ่ในมือหักแต้ม WIN +50 แต้ม รวมสี่ตาใครแต้มสูงสุดชนะ'))+'</p><p>'+
  ['2♣','Q♠'].map(c=>spetoName(c)+c).join(' ')+' = 50 · A = 15 · 10–K = 10 · 2–9 = 5</p>'+
@@ -591,6 +591,7 @@ function resumeSound(){
  dismissRecovery()
  if(document.hidden||!sound)return
  if(ctx&&ctx.state!=='closed')unlock()
+ if(!el('clubHome').hidden)return
  if(ctx?.state==='running'||el('opening').open||state.phase==='end')return
  const host=document.querySelector('dialog[open]')||document.body
  if(host!==document.body&&host.querySelector('.spk'))return
@@ -1233,9 +1234,12 @@ function finishDeal(){
  lastSeat=-1;render();schedule()
 }
 el('skipDeal').onclick=()=>{stopDealSounds();finishDeal()}
-async function beginDeal(){
+async function beginDeal(startNotice=''){
  stopDealSounds()
  clearBills()
+ clearTimeout(timer);clear()
+ aside=[];bundles=[];link={};botLine=null
+ openingReveal=null;notice=startNotice
  fans=[];positions={}
  pairPassed=false
  const instant=!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1326,11 +1330,11 @@ function openingDraw(prices,randomSeats){
  box.oncancel=e=>e.preventDefault()
  button.onclick=()=>{
  if(first!==null){
+ if(!el('clubHome').hidden){leaveClub();el('drawHome')?.remove()}
  box.close();main.style.visibility=''
  Session.start(data,Session.shuffle(),first,prices,tableSeats.map(name),randomSeats)
  state=data.state
- notice=t(name(first)+(first?' starts':' start'),name(first)+' เริ่มก่อน')
- beginDeal();return
+ beginDeal(t(name(first)+(first?' starts':' start'),name(first)+' เริ่มก่อน'));return
  }
  const cards=Session.shuffle().slice(0,seats.length)
  const leaders=R.leaders(seats,cards)
@@ -1346,6 +1350,12 @@ function openingDraw(prices,randomSeats){
  }
  }
  box.showModal()
+ if(!el('clubHome').hidden){
+  const back=document.createElement('button')
+  back.id='drawHome';back.textContent=t('Home','หน้าหลัก')
+  back.onclick=closeClubSetup;box.append(back)
+  box.oncancel=e=>{e.preventDefault();closeClubSetup()}
+ }
 }
 
 if(!ready&&'serviceWorker' in navigator){
@@ -1353,6 +1363,3 @@ if(!ready&&'serviceWorker' in navigator){
   ready=true;status()
  }).catch(()=>status())
 }
-if(Room.init())main.style.visibility='hidden'
-else if(restored){restoreFans(data.side);persist();render();schedule()}
-else{main.style.visibility='hidden';setupTable()}

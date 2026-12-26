@@ -9,7 +9,7 @@ async function test(){
   p.setDefaultTimeout(3000)
   await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
   await p.evaluate(()=>{
-   el('opening').close();clearTimeout(timer);clear();main.style.visibility=''
+   el('opening').close();clearTimeout(timer);clear();leaveClub()
    state=R.deal(R.deck,null,0,R.scoring.sharedDefaults)
    state.phase='play';state.turn=9
    state.groups=['5♥ 6♥ 7♥','Q♣ K♣ A♣'].map(x=>({cards:x.split(' '),owners:[0,0,0],opener:0}))

@@ -28,9 +28,12 @@ function tableSheet(title){
  const d=el('zoom')
  d.className='tableSheet'
  d.innerHTML='<div class="sheetHead"><h2></h2></div>'
- d.querySelector('h2').textContent=title
+ const heading=d.querySelector('h2')
+ heading.id='tableSheetTitle'
+ heading.textContent=title
+ d.setAttribute('aria-labelledby',heading.id)
  button(t('Close','ปิด'),()=>d.close(),d.firstChild,'closeSets')
- d.onclose=()=>{d.className='';schedule()}
+ d.onclose=()=>{d.className='';d.removeAttribute('aria-labelledby');schedule()}
  if(!d.open)d.showModal()
  d.scrollTop=0
  return d
@@ -73,13 +76,21 @@ function expandPile(){
  })
 }
 // Size by viewport only, including when a pickup empties the discard pile.
+function tableHeight(){
+ if(!phone.matches||innerWidth>600||innerWidth>innerHeight)return innerHeight
+ const style=getComputedStyle(main)
+ const top=Math.max(0,parseFloat(style.paddingTop)-4)
+ const bottom=Math.max(0,parseFloat(style.paddingBottom)-6)
+ return innerHeight-top-bottom
+}
 function pileWidth(){
  if(innerWidth>600){
   // On shorter tablets both the pile and the hand share the available height.
   const portrait=Math.min(innerHeight*.145,innerHeight*.20-55)
   return Math.round(Math.min(164,innerWidth>innerHeight ? innerHeight*.156 : portrait))
  }
- return Math.round(Math.min(innerWidth*.27,innerHeight*(innerHeight<=700 ? .088 : .125)))
+ const height=tableHeight()
+ return Math.round(Math.min(innerWidth*.27,height*(height<=700 ? .088 : .125)))
 }
 function phonePile(){
  const face=pileWidth()
@@ -96,10 +107,11 @@ function phonePile(){
  const offset=Math.max(0,7-count)/2
  Array.from(pile.children).forEach((card,i)=>{
   const d=i%7+offset-3
-  card.style.rotate=d*(wide?2:5)+'deg'
+  const stacked=count>7
+  card.style.rotate=d*(wide||stacked?2:5)+'deg'
   // Leave the left seat beside the top row of a four-row pile.
   const seatInset=count>21&&i<3?(3-i)*8*scale:0
-  card.style.translate=(offset*step-d*inset+seatInset)+'px '+d*d*(wide ? .4 : 1.75)*scale+'px'
+  card.style.translate=(offset*step-d*inset+seatInset)+'px '+d*d*(stacked ? .15 : wide ? .4 : 1.75)*scale+'px'
  })
 }
 // Store the position as fractions so a rotation keeps the stock within the table.
@@ -172,11 +184,9 @@ function moreSets(rack){
  rack.onscroll=refresh
  refresh()
 }
-const phonePips={}
 function indexMark(c){
- const suit=c.at(-1),rank=c.slice(0,-1),ten=rank==='10',w=ten?39:34
- phonePips[suit]??=decodeURIComponent(printCard('5'+suit)).match(/<symbol id="S[^>]*><path d="([^"]+)"/)[1]
- return '<svg class="indexMark'+(c===state.head?' headCard':'')+'" aria-hidden="true" viewBox="0 0 '+w+' 32" width="'+w+'" height="32" fill="currentColor" style="color:'+('♥♦'.includes(suit)?'#bf0c1a':'black')+'"><text x="'+(ten?11:9)+'" y="24.3" text-anchor="middle" font-family="Times New Roman,serif" font-weight="bold" font-size="23" textLength="'+(ten?19.55:14.57)+'" lengthAdjust="spacingAndGlyphs">'+rank+'</text><path transform="translate('+(w-9)+' 11) scale(.016)" d="'+phonePips[suit]+'"/></svg>'
+ const suit=c.at(-1),rank=c.slice(0,-1)
+ return '<span aria-hidden="true" class="indexMark'+(c===state.head?' headCard':'')+'" style="color:'+('♥♦'.includes(suit)?'#bf0c1a':'black')+'"><span>'+rank+'</span><span>'+suit+'</span></span>'
 }
 function phoneMenu(panel){
  const bar=document.createElement('div')
@@ -203,12 +213,12 @@ function pileControl(){
  // Only the left corner and crown remain exposed in an overlapping row.
  const card=head?.getBoundingClientRect(),box=pile.getBoundingClientRect()
  const buried=card&&(!card.width||card.left+card.width*.33<=box.left||card.left>=box.right)
- const parent=phone.matches&&!Room.active?pile.parentElement:document.querySelector('header nav')
+ const parent=main.querySelector('header nav')
  if(control.parentNode!==parent)parent.prepend(control)
  control.hidden=!phone.matches&&!Room.active&&!buried
  const note=buried?'<span class="headReminder">'+state.head+'</span>':''
  const label=t('Discards ','ไพ่ทิ้ง ')+state.discard.length+(buried?' · '+headLabel(state.head):'')
- if(control.getAttribute('aria-label')!==label)compactButton('expandPile','zoom',state.discard.length+note,label)
+ if(control.getAttribute('aria-label')!==label)compactButton('expandPile','zoom','<span class="pileBadge">'+state.discard.length+'</span>'+note,label)
  el('expandPile').onclick=expandPile
 }
 function phoneControls(){
@@ -237,25 +247,49 @@ function phoneControls(){
   b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}
  }
  compactButton('menu','menu')
- el('status').classList.toggle('quiet',!notice&&!choice&&!state.lastChance)
- compactButton('who','cards',state.hands[0].length)
- if(aliases[0]){
-  const label=document.createElement('span')
-  label.className='myName'
-  label.textContent=name(0)
-  if(innerWidth<600){
-   // Keep the turn name visible when grouping actions replace the count.
-   el('cards').parentElement.append(label)
-  }else el('who').prepend(label)
+ const available=tableHeight()
+ main.classList.toggle('compactDock',available<=620||innerHeight-available>20)
+ el('status').classList.remove('quiet')
+ let hud=el('handHud')
+ if(!hud){
+  hud=document.createElement('div')
+  hud.id='handHud'
+  main.querySelector('header').prepend(hud)
  }
+ hud.replaceChildren(document.createTextNode(t('Hand ','ตาที่ ')+state.round))
+ if(state.head&&!beforeHead()){
+  const head=document.createElement('span')
+  head.textContent='♛ '+state.head
+  head.setAttribute('aria-label',headLabel(state.head))
+  hud.append(head)
+ }
+ el('who').textContent=name(0)+' · '+state.hands[0].length
  for(let i=1;i<state.hands.length;i++){
   const seat=el('seat'+(i-1))
   enable(seat,()=>browseSets(i))
   showHandCount(i,state.hands[i].length)
+  const station=seat.parentElement
+  station.dataset.empty=t('Dark','ยังไม่เกิด')
  }
  compactButton('hint',selected.length||pick>=0||choice?'clear':'idea')
  if(!el('sideButton').hidden)compactButton('sideButton','lock')
- for(const rack of document.querySelectorAll('.side .rack'))moreSets(rack)
+ if(innerWidth<=600&&innerWidth<=innerHeight){
+  for(const id of ['hint','sideButton']){
+   const control=el(id)
+   if(!control.hidden){
+    const caption=document.createElement('span')
+    caption.textContent=control.getAttribute('aria-label')
+    control.append(caption)
+   }
+  }
+  if(el('action').disabled&&human()&&!beforeHead()&&!selected.length&&pick<0&&moves().some(move=>move.type==='draw')){
+   const action=el('action')
+   action.disabled=false
+   action.textContent=t('Draw','จั่ว')
+   action.onclick=()=>perform({type:'draw'})
+  }
+ }
+ if(innerWidth>600||innerWidth>innerHeight)for(const rack of document.querySelectorAll('.side .rack'))moreSets(rack)
 }
 phone.addEventListener('change',()=>{if(!main.inert&&main.style.visibility!=='hidden')render()})
 
@@ -264,7 +298,7 @@ const zones=document.getElementById('zones'),cut=document.getElementById('cut')
 let splitKey,preferredShare,resizeSets
 function fitSetPanels(){
  el('mine').setAttribute('aria-label',t('Public sets','ชุดไพ่ที่เปิด'))
- const key=Room.active?'together.setShare':'dummy.setShare'
+ const key=Room.active?'dummy.v2.together.setShare':'dummy.v2.setShare'
  if(key!==splitKey){
   splitKey=key
   preferredShare=65

@@ -1,6 +1,6 @@
 const root=new URL('./',self.registration.scope)
 const files=['index.html',...ASSETS_HERE].map(path=>new URL(path,root))
-const prefix='dummy-solo:'+root.pathname+':',name=prefix+'BUILD_ID'
+const prefix='dummy-v2:'+root.pathname+':',name=prefix+'BUILD_ID'
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
  await cache.addAll(files.map(url=>new Request(url,{cache:'reload'})))

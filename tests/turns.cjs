@@ -8,7 +8,7 @@ try{
  await p.evaluate(demo=>{
  clearTimeout(timer);clear();botLine=null
  if(el('opening').open)el('opening').close()
- main.style.visibility=''
+ leaveClub()
  const g=(cs,i)=>({cards:cs.split(' '),owners:cs.split(' ').map(()=>i),opener:i})
  const groups=[g('8♥ 9♥ 10♥',1),g('Q♣ Q♦ Q♥',0),g('2♠ 3♠ 4♠',2)]
  const hand=['7♥','6♥','5♥','J♥','K♠','K♦','K♣','3♣','4♦']
@@ -63,7 +63,7 @@ try{
 async function checkDependencies(){
  await p.evaluate(()=>{
   if(el('opening').open)el('opening').close()
-  clearTimeout(timer);clear();botLine=null;main.style.visibility=''
+  clearTimeout(timer);clear();botLine=null;leaveClub()
   state=R.deal(R.deck)
   state.phase='play'
   state.groups=[{cards:['2♦','3♦','4♦'],owners:[0,0,0],opener:0}]

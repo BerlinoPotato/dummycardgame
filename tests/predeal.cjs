@@ -10,7 +10,7 @@ async function run(){
   await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
   async function start(holder=0,rate=100){
    await p.evaluate(({holder,rate})=>{
-    el('opening').close();clearTimeout(timer);clear();main.style.visibility=''
+    el('opening').close();clearTimeout(timer);clear();leaveClub()
     data.locale='th';sound=false
     const cards=R.deck.filter(c=>!['2♣','Q♠'].includes(c))
     cards.splice(holder,0,'2♣');cards.splice(holder+4,0,'Q♠')
