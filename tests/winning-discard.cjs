@@ -25,12 +25,12 @@ async function check(){
  else{play({type:'draw'});play({type:'meld',cards:['4♣','5♣','6♣']})}
  play({type:'add',card:'10♠',index:1});play({type:'add',card:'9♠',index:1});play({type:'knock'});
  state=s;data.state=state;data.history=[];render();
- document.getElementById('endReview')?.remove();winningTable();
+ tableResults();
  },winning)
   await simulate(true)
   const expected=['3♣','4♣','5♣','10♠','9♠','7♣']
-  assert.deepEqual(await p.locator('#winningPlay .exposed img').evaluateAll(images=>images.map(img=>img.alt)),expected)
-  assert.deepEqual(await p.locator('#winningPlay .discardCause').allTextContents(),['ลั่นทม ทิ้งโง่ 3♣'])
+  assert.deepEqual(await p.locator('#receipt .winning [aria-label]').evaluateAll(cards=>cards.map(c=>c.ariaLabel)),expected)
+  assert.equal(await p.locator('#results .discardCause').textContent(),'ลั่นทม ทิ้งโง่ 3♣ ให้Beeeเก็บไปน็อค')
   const parkDeck=id=>p.evaluate(id=>{
    const r=el(id).getBoundingClientRect(),table=main.getBoundingClientRect(),deck=document.querySelector('.back')
    stockPosition=[(r.left+r.width/2-deck.offsetWidth/2-table.left)/(table.width-deck.offsetWidth-2),
@@ -42,20 +42,16 @@ async function check(){
    const deck=document.querySelector('.back').getBoundingClientRect()
    return x>=deck.left&&x<=deck.right&&y>=deck.top&&y<=deck.bottom&&button.contains(document.elementFromPoint(x,y))
   })
-  await parkDeck('toChart')
-  assert(await reaches('toChart'),'Summary receives taps even when the deck moves after the popup opens')
-  await p.evaluate(()=>{el('endReview').remove();restoreStockPosition();winningTable()})
-  assert(await reaches('toChart'),'Summary receives taps when the deck was already floating')
-  await p.click('#inspect');await p.click('#inspect')
-  await p.click('#toChart')
+  await parkDeck('seeTable')
+  assert(await reaches('seeTable'),'Table button receives taps when the floating deck moves behind the result')
+  await p.click('#seeTable');await p.click('#seeResult')
+  assert(await reaches('seeTable'),'Result remains operable after inspecting the final table')
   assert.equal(await p.locator('#results .discardCause').textContent(),'ลั่นทม ทิ้งโง่ 3♣ ให้Beeeเก็บไปน็อค')
   await simulate(false)
-  assert.equal(await p.locator('#winningPlay .discardCause').count(),0)
-  await parkDeck('goNext')
-  assert(await reaches('goNext'))
-  await p.click('#goNext')
-  assert.equal(await p.locator('#endReview').count(),0)
-  console.log('First win notice, all six cards, full summary and ordinary win passed')
+  assert.equal(await p.locator('#receipt .discardCause').count(),0)
+  await p.click('#next')
+  assert.equal(await p.locator('#results[open]').count(),0)
+  console.log('Unified result, six final-turn cards, discard attribution, floating deck hit-testing and next hand passed')
  }finally{await browser.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1})

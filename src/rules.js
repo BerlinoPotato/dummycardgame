@@ -5,7 +5,7 @@ const Rules=(()=>{
  const points=c=>['2♣','Q♠'].includes(c)?50:rank(c)===12?15:rank(c)>=8?10:5
  const sum=h=>h.reduce((n,c)=>n+points(c),0)
  function leaders(seats,cards){
-  const draws=cards.map(rank),high=Math.max(...draws)
+  const draws=cards.map(card=>rank(card)*4-suits.indexOf(card.at(-1))),high=Math.max(...draws)
   return seats.filter((seat,i)=>draws[i]===high)
  }
  // Player IDs index hands, totals, membership and receipts. Only order changes.

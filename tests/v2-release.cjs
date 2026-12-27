@@ -2,7 +2,7 @@
 const fs = require('node:fs')
 const http = require('node:http')
 const path = require('node:path')
-const { chromium } = require(require.resolve('playwright', { paths: [process.cwd(), process.cwd() + '/../yahtzee'] }))
+const { chromium } = require(require.resolve('playwright', { paths: [process.cwd(), path.resolve(__dirname,'../../../../yahtzee')] }))
 
 // A supplied Classic build lets this test exercise the two actual apps on one origin.
 // Pass an HTTPS site URL to exercise the deployment with a fresh browser profile.
@@ -58,6 +58,7 @@ async function play() {
   }
   await v2.setViewportSize({ width:390, height:844 })
   await v2.locator('#clubPlay').click()
+  await v2.locator('#startTable').click()
   await drawAndDeal(v2)
   await controlled(v2)
   const expected = await v2.evaluate(() => ({ round:state.round, dealer:state.dealer, names:data.aliases }))

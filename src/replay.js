@@ -75,17 +75,19 @@ function replayButton(parent){
  if(!film)return
  button(t('Replay','ดูย้อนหลัง'),()=>showReplay(film,Room.active?Room.current.me:0),parent).id='replay'
 }
-function showReplay(film,me){
+function showReplay(film,me,recordedNames){
  const frames=Replay.frames(film),last=frames.length-1,n=film.order.length
- const names=Array.from({length:n},(_,i)=>name((i+n-me)%n))
+ const head=film.discard[0]||film.steps.find(step=>step.moves.some(move=>move.type==='head'))?.discard?.[0]
+ const names=recordedNames||Array.from({length:n},(_,i)=>name((i+n-me)%n))
  const d=document.createElement('dialog')
  d.id='playback'
  d.setAttribute('aria-labelledby','replayTitle')
  d.innerHTML='<div class="playbackTitle"><h2 id="replayTitle"></h2></div>'+
   '<section class="playbackTable"><div id="replaySeats"></div><div id="replayPile"></div>'+
-  '<div id="replayGroups"></div><b id="replayMe"></b><div id="replayHand"></div></section>'+
+  '<div id="replayStock"></div><div id="replayGroups"></div><button id="replayMe"></button><div id="replayHand"></div></section>'+
   '<section class="playbackInfo" aria-live="polite"><strong id="replayStep"></strong><div id="replayScore"></div></section>'+
   '<div class="playbackBar"><input type="range" min="0" id="seek"></div>'
+ d.querySelector('#replaySeats').after(d.querySelector('.playbackInfo'))
  document.body.append(d)
  el('replayTitle').textContent=t('Replay · Hand ','ดูย้อนหลัง · ตาที่ ')+film.round
  button(t('Exit','ออก'),()=>d.close(),d.firstChild).id='replayExit'
@@ -117,22 +119,40 @@ function showReplay(film,me){
   const f=frames[k],player=i=>names[i]+' · '+f.counts[i]
   const opponents=el('replaySeats')
   opponents.replaceChildren()
-  for(let j=n-1;j>0;j--){
-   const i=R.offset(film,me,j),node=document.createElement('span')
-   node.textContent=player(i);node.classList.toggle('playing',i===f.seat)
-   opponents.append(node)
+  const inspect=i=>{pause();inspectSeat(i,{groups:f.groups,counts:f.counts,names,me,head})}
+  for(let j=1;j<n;j++){
+   const i=R.offset(film,me,j),node=document.createElement('button')
+   node.dataset.seat=i
+   node.setAttribute('aria-label',player(i))
+   const avatar=tableAvatar((i+n-me)%n,true),heading=document.createElement('b')
+   heading.textContent=player(i);node.append(avatar,heading)
+   node.classList.toggle('playing',i===f.seat)
+   const rack=document.createElement('div')
+   rack.className='replayRack'
+   for(const g of f.groups){
+    const list=g.cards.filter((_,k)=>g.owners[k]===i)
+    if(!list.length)continue
+    const pack=document.createElement('div');cards(pack,list);rack.append(pack)
+   }
+   node.append(rack);node.onclick=()=>inspect(i);opponents.append(node)
   }
-  el('replayMe').textContent=player(me)
-  el('replayMe').classList.toggle('playing',me===f.seat)
+  const own=el('replayMe')
+  own.replaceChildren(tableAvatar(0,true),document.createTextNode(player(me)))
+  own.classList.toggle('playing',me===f.seat);own.onclick=()=>inspect(me)
   const pile=el('replayPile'),groups=el('replayGroups'),hand=el('replayHand')
-  pile.textContent=t('Stock ','กองจั่ว ')+f.remaining
-  cards(pile,f.discard)
+  pile.replaceChildren();cards(pile,f.discard)
+  const stock=el('replayStock')
+  stock.innerHTML=printCard('back')
+  const quantity=document.createElement('b')
+  quantity.textContent=f.remaining;stock.append(quantity)
+  stock.setAttribute('aria-label',t('Stock ','กองจั่ว ')+f.remaining)
   hand.replaceChildren();cards(hand,f.hand)
   groups.replaceChildren()
   for(const g of f.groups){
+   const ownCards=g.cards.filter((_,k)=>g.owners[k]===me)
+   if(!ownCards.length)continue
    const group=document.createElement('div')
-   group.textContent=names[g.opener]
-   cards(group,g.cards);groups.append(group)
+   cards(group,ownCards);groups.append(group)
   }
   for(const row of [hand,groups,pile])row.scrollLeft=row.scrollWidth
   const text=f.moves.map(a=>{
@@ -151,7 +171,7 @@ function showReplay(film,me){
   if(k===last){
    const net=document.createElement('b')
    net.textContent=(!f.remaining&&f.moves.at(-1).type==='discard'?t('Stock exhausted · ','กองจั่วหมด · '):'')+
-    t('Net points','คะแนนสุทธิ')+' · '+film.order.map(i=>row([i],f.net[i])).join(' · ')
+    t('Points','คะแนน')+' · '+film.order.map(i=>row([i],f.net[i])).join(' · ')
    score.append(net)
   }
  }

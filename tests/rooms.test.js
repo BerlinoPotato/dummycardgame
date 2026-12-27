@@ -255,7 +255,8 @@ test('locked transfers require owner proof before revocation, previews never see
  }})
  t.after(()=>service.close())
  const host={admin:'local'}
- const created=service.dispatch(host,{type:'create',name:'Bee',title:'Friday',count:3,robots:1})
+ const created=service.dispatch(host,{type:'create',name:'Bee',title:'Friday',count:3,robots:1,
+  profile:{avatarId:'bee',pastelColor:'#ede9fe',status:'At home'}})
  host.device=created.device
  const edit=(r,type,seat)=>service.dispatch(host,{type,room:r.id,version:r.version,seat})
  const guest=service.dispatch({},{type:'join',token:edit(created.room,'invite',1).invite.token,name:'Som',seat:1})
@@ -263,7 +264,10 @@ test('locked transfers require owner proof before revocation, previews never see
  assert.deepEqual(locked.game.hand,['private-0'])
  assert.throws(()=>edit(locked,'seat',1),/locked/)
  const {token}=edit(locked,'invite',1).invite
- assert.equal(service.dispatch({},{type:'preview',token}).room.game,undefined)
+ const preview=service.dispatch({},{type:'preview',token}).room
+ assert.equal(preview.game,undefined)
+ assert.equal(preview.presence,undefined)
+ assert(preview.seats.every(s=>s.profile===undefined))
  assert.throws(()=>service.dispatch({},{type:'join',token}),/invite/)
  assert.equal(service.dispatch(guest,{type:'poll'}).room.me,1)
  const replacement=service.dispatch({},{type:'join',token,recovery:guest.recovery})
@@ -337,4 +341,16 @@ test('inactive finished sessions release seats and retain only scores',t=>{
  assert.deepEqual(archive.receipts,room.receipts)
  assert.ok(!JSON.stringify(archive).includes(room.seats[0].device))
  assert.ok(!JSON.stringify(archive).includes('7♠'))
+})
+
+test('room presence distinguishes foreground, hidden, expired and robot seats',t=>{
+ const {run,host,create}=fixture(t)
+ const room=create(3,1)
+ assert.deepEqual(room.presence,['onScreen','open','bot'])
+ assert.deepEqual(run(host,'poll',{onScreen:false},30).room.presence,['offScreen','open','bot'])
+ assert.deepEqual(run(host,'poll',{onScreen:true},60).room.presence,['onScreen','open','bot'])
+ const invite=run(host,'invite',{room:room.id,version:room.version,seat:1},90).invite
+ const guest={}
+ assert.deepEqual(run(guest,'join',{token:invite.token,seat:1,name:'May'},6100).room.presence,['offScreen','onScreen','bot'])
+ assert.throws(()=>run(guest,'poll',{onScreen:'invalid'},6200))
 })

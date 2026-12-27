@@ -274,7 +274,8 @@ async function test(){
    await sample(n,true)
    for(const cards of groups.slice(0,n))await group(cards)
    await p.reload()
-   assert(await p.isVisible('#hint')||await p.isVisible('#win16'),'grouping preserves suggestions or a win')
+   assert(await p.isVisible('#splitAll'),'grouped hands retain their split control')
+   assert(!(await p.isVisible('#hint')),'the unselected hand omits the suggestion lamp')
    for(const [width,height] of [[320,568],[390,844],[430,932],[844,390],[1280,720],[390,844]]){
     await p.setViewportSize({width,height});await p.waitForTimeout(180)
     await checkHand(1)

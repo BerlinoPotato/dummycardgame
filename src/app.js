@@ -106,7 +106,7 @@ function returnToSummary(){
  else{
   const relabel=previous.locale!==data.locale||previous.names.some((n,i)=>n!==name(i))
   if(relabel&&state.prices){
-   const i=[...d.querySelectorAll('.people button')].findIndex(b=>b.getAttribute('aria-pressed')==='true')
+   const i=[...d.querySelectorAll('.netCol')].findIndex(b=>b.getAttribute('aria-pressed')==='true')
    const expanded=[...d.querySelectorAll('#receipt details')].map(row=>row.open)
    receipt(d,data.history[state.round-1]||R.scoring.receipt(state),tableSeats.map(name),null,i<0?null:i)
    d.querySelectorAll('#receipt details').forEach((row,j)=>row.open=expanded[j])
@@ -121,8 +121,7 @@ function returnToSummary(){
 function render(){
  if(!el('clubHome').hidden){renderClub();return}
  if(state.phase==='end'){dismissRecovery();clearBills()}
- const collapsed=el('endReview')?.classList.contains('minimized')
- el('endReview')?.remove()
+
  cancelDrag()
  normalizeFans()
  el('groupHand')?.remove();el('splitAll')?.remove()
@@ -208,9 +207,26 @@ function render(){
  offerFinish()
  if(phone.matches)sizeHand()
  if(Room.active)Room.controls()
- else if(end&&!finalView&&!el('results').open){results();if(collapsed)el('inspect')?.click()}
+ else if(end&&!finalView&&!el('results').open)results()
  handControls()
  el('action').classList.toggle('throw',live&&!el('action').disabled&&el('action').textContent===labels.discard)
+ if(phone.matches){
+  const actionIcon=el('action').classList.contains('throw')?'discard':a?.type==='knock'?'trophy':draw?'cards':'meld'
+  const icons={action:actionIcon,sideButton:'lock',groupHand:'group',splitAll:'split',directLink:'link',reveal:'eye',win16:'trophy',hint:'close'}
+  for(const [id,glyph] of Object.entries(icons)){
+   const control=el(id)
+   if(!control)continue
+   control.classList.add('clubDockAction')
+   control.style.setProperty('--glyph','url('+clubAsset(glyph)+')')
+  }
+ }
+ const portraitBoard=innerWidth<=600&&innerWidth<innerHeight
+ const strip=main.querySelector('footer .line'),dock=main.querySelector('.moves')
+ for(const control of [el('splitAll'),el('hint')]){
+  if(!control)continue
+  const host=portraitBoard?strip:dock
+  if(control.parentNode!==host)host.append(control)
+ }
  // Update sibling button widths even on WebKit when the group control is added.
  document.querySelector('.moves').classList.toggle('grouping',!!el('groupHand'))
  if(s.phase==='pair'||!reveal.hidden)queueMicrotask(offerPair)
@@ -381,7 +397,7 @@ function begin(previous){
 }
 function results(review){
  botLine=null;el('turn').hidden=true
- if(state.prices)return winningTable()
+ if(state.prices)return tableResults()
  const d=el('results'),final=state.round===4
  d.innerHTML='<h2></h2>'+standings()+
  '<div class="buttons"><button id="next" class="primary">'+(final?t('New match','เกมใหม่'):t('Next hand','ตาถัดไป'))+'</button></div>'
@@ -416,7 +432,7 @@ el('menu').onclick=()=>{
  el('close').onclick=()=>d.close()
  d.querySelector('.buttons').insertAdjacentHTML('beforebegin',displaySettings()+motionSettings())
  if(phone.matches)phoneMenu(d)
- d.onclose=()=>{d.replaceChildren();schedule()}
+ d.onclose=()=>{if(!d.open){d.replaceChildren();schedule()}}
  Room.entry(d.querySelector('.buttons'))
  button(t('Names','ชื่อผู้เล่น'),()=>{d.close();editNames()},d.querySelector('.buttons')).id='editNames'
  soundButton(d.querySelector('.buttons'))
@@ -449,7 +465,7 @@ main.addEventListener('pointerdown',e=>{
    if(drag!==a||a.ghost||!b.isConnected)return
    a.group=a.meld.slice()
    for(const node of el('hand').children)if(a.group.includes(node.dataset.card))node.classList.add('heldFan')
-  },360)
+  },340)
  }
 })
 function unmark(){el('hand').classList.remove('newRow');document.querySelectorAll('.push,.shift').forEach(b=>b.classList.remove('push','shift'));main.querySelectorAll('.over,.target').forEach(b=>b.classList.remove('over','target'))}
@@ -674,8 +690,9 @@ function seatGroups(){
    b.onclick=()=>valid?addCard(selected[0],index):zoom(index)
    if(phone.matches&&seat){
     b.innerHTML=cards.map(indexMark).join('')
-    if(!valid)b.onclick=()=>browseSets(owner)
+    if(!valid)b.onclick=()=>inspectSeat(seat)
    }
+   if(phone.matches&&!seat&&!valid)b.onclick=()=>inspectSeat(0)
    rack.append(b)
   }
  })
@@ -781,8 +798,13 @@ function confirmDiscard(action){
   if(state===base&&human()&&moves().some(m=>m.type==='discard'&&m.card===action.card))commitMove(action)
  },d,'primary')
  ok.id='ok'
- // Leave the pile scrollable and its magnifier available, even after rotation.
- d.show()
+ if(phone.matches){
+  const inspect=button('',expandPile,d)
+  inspect.id='discardReviewPile';inspect.setAttribute('aria-label',t('Inspect discards','ดูไพ่ทิ้ง'))
+  inspect.innerHTML=icon('zoom')
+ }
+ // Preserve pile inspection while the pending discard is open.
+ if(phone.matches)d.showModal();else d.show()
  cancel.focus({preventScroll:true})
  blockDiscardInputs(true)
  positionDiscard()
@@ -795,7 +817,7 @@ document.addEventListener('keydown',e=>{
 })
 function dialog(title,body){
  const d=el('confirm')
- d.classList.remove('handLinkTargets','review','askPair','ackPair','pickupReview','publish')
+ d.classList.remove('winSmoke','handLinkTargets','review','askPair','ackPair','pickupReview','publish')
  d.oncancel=null
  d.innerHTML='<h2 id="prompt">'+title+'</h2>'+body+'<div class="targetList"></div><div class="buttons"></div>'
  const controls=d.querySelector('.buttons'),list=d.querySelector('.targetList')
@@ -899,6 +921,14 @@ function reviewTurn(action,plan=[],paths=null,complete=false){
  const scroll=el('confirm').querySelector('.reviewList')?.scrollTop||0
  const {d,list,controls}=dialog(t('Review turn','ตรวจสอบก่อนจบตา'),'<div class="summary">'+face(discard,false)+'<div><b>'+(knock?t('WIN · face down','WIN · คว่ำไพ่'):t('Discard ','ทิ้ง ')+discard)+'</b><small>'+t('Still hidden · ','ไพ่ที่ยังซ่อน · ')+after.hands[0].length+'</small>'+chips(after.hands[0],after.hands[0])+'</div></div>')
  d.classList.add('review')
+ if(knock&&phone.matches){
+  d.classList.add('winSmoke')
+  el('prompt').textContent=after.wasDark?t('Dark WIN','น็อคมืด WIN'):'WIN'
+  const summary=d.querySelector('.summary>div')
+  summary.innerHTML='<b>'+t('Closing ','ไพ่คว่ำ ')+receiptCard(discard)+'</b>'
+  const source=after.winningPickup
+  if(source?.card)summary.insertAdjacentHTML('beforeend','<small>'+name(source.i)+t(' · Fool ',' · ทิ้งโง่ ')+receiptCard(source.card)+'</small>')
+ }
 
  list.className='reviewList'
  el('cancel').textContent=t('Back','กลับ')
@@ -918,7 +948,7 @@ function reviewTurn(action,plan=[],paths=null,complete=false){
   const label=document.createElement('b'),strip=document.createElement('div')
   label.textContent=title
   strip.className='rowCards'
-  strip.innerHTML=receiptCards(cards)
+  strip.innerHTML=knock&&phone.matches?cards.map(c=>face(c,false)).join(''):receiptCards(cards)
   Array.from(strip.children).forEach((tile,i)=>tile.classList.toggle('supportCard',!marked.includes(cards[i])))
   wrap.append(label,strip)
   if(fn){
@@ -1004,7 +1034,7 @@ function ask(a){
   if(!human()||!v.canReveal)return
   const rate=v.prices.reveal
   const {d,controls}=dialog(t('Show both Spetos?','โชว์สเปโตคู่ไหม?'),mini(['Q♠','2♣'],'single')+
-   '<p>'+t('Show for '+rate+' points from each player','โชว์แล้วรับ '+rate+' คะแนนจากทุกคน')+'</p>')
+   '')
   d.classList.add('askPair')
   function decide(show){
    if(!d.open||!yes.isConnected||state!==base||!human()||!R.view(state,0).canReveal)return
@@ -1016,7 +1046,7 @@ function ask(a){
   el('cancel').textContent=t('Keep private','ไม่โชว์')
   el('cancel').onclick=()=>decide(false)
   d.oncancel=e=>{e.preventDefault();decide(false)}
-  const yes=button(t('Show','โชว์'),()=>decide(true),controls,'primary')
+  const yes=button(t('Show +','โชว์ +')+rate*(state.hands.length-1),()=>decide(true),controls,'primary')
   yes.id='ok'
   return
  }else if(a.type==='take'){
@@ -1082,13 +1112,8 @@ function ask(a){
     preview.innerHTML=showGroup(x.cards)
    },list)
    b.setAttribute('aria-label',x.cards.join(' '))
-   b.innerHTML=cardStack(x.cards,state.discard[a.index])
+   b.textContent=t('Set ','ชุด ')+(options.indexOf(x)+1)
    b.style.setProperty('--count',x.cards.length)
-   Array.from(b.firstChild.children).forEach((card,i)=>{
-    const position=2*i/(x.cards.length-1)-1
-    card.style.setProperty('--angle',position*13+'deg')
-    card.style.setProperty('--rise',position*position*5+'px')
-   })
    b.setAttribute('aria-pressed',pending===x)
   }
   preview.className='outcome'
@@ -1318,44 +1343,52 @@ function paper(type,count=3){
 
 function openingDraw(prices,randomSeats){
  clearTimeout(timer)
- const box=el('opening'),row=el('drawSeats'),note=el('drawNote'),button=el('drawNow')
- let seats=[0,1,2,3],first=null
- function show(cards=[],leaders=[]){
- row.innerHTML=seats.map((i,j)=>'<section data-player="'+i+'" class="'+(leaders.includes(i)?'lead':'')+'"><b>'+name(i)+'</b>'+printCard(cards[j]||'back').replace('alt=""','alt="'+(cards[j]||'')+'"')+'</section>').join('')
+ const box=el('opening'),fromHome=!el('clubHome').hidden
+ let cards=[],first=null
+ function back(){
+  box.close();box.className='';box.innerHTML=openingMarkup
+  if(fromHome)closeClubSetup()
+  else{main.style.visibility='';render();schedule()}
  }
- el('drawTitle').textContent=t('High card starts','ไพ่สูงสุดเริ่มก่อน')
- show()
- note.textContent=t('Ace high · 2 low · Tied leaders redraw','A สูงสุด · 2 ต่ำสุด · ผู้ที่เสมอกันจั่วใหม่')
- button.textContent=t('Draw','จั่ว')
- box.oncancel=e=>e.preventDefault()
- button.onclick=()=>{
- if(first!==null){
- if(!el('clubHome').hidden){leaveClub();el('drawHome')?.remove()}
- box.close();main.style.visibility=''
- Session.start(data,Session.shuffle(),first,prices,tableSeats.map(name),randomSeats)
- state=data.state
- beginDeal(t(name(first)+(first?' starts':' start'),name(first)+' เริ่มก่อน'));return
+ function draw(){
+  cards=Session.shuffle().slice(0,4);first=R.leaders(tableSeats,cards)[0]
+  cue('draw');paint();el('drawNow').focus()
  }
- const cards=Session.shuffle().slice(0,seats.length)
- const leaders=R.leaders(seats,cards)
- cue('draw');show(cards,leaders)
- if(leaders.length>1){
- seats=leaders
- note.textContent=t('Tie · ','เสมอ · ')+leaders.map(name).join(' · ')
- button.textContent=t('Redraw','จั่วใหม่')
- }else{
- first=leaders[0]
- note.textContent=t(name(first)+(first?' gets the first card and starts':' get the first card and start'),name(first)+' ได้ไพ่ใบแรกและเริ่มก่อน')
- button.textContent=t('Deal','แจกไพ่')
+ function deal(){
+  if(first===null)return draw()
+  if(fromHome)leaveClub()
+  box.close();box.className='';box.innerHTML=openingMarkup;main.style.visibility=''
+  Session.start(data,Session.shuffle(),first,prices,tableSeats.map(name),randomSeats)
+  state=data.state;beginDeal(t(name(first)+' starts',name(first)+' เริ่มก่อน'))
  }
+ function badge(i){
+  const dot=i?clubIcon('ai'):'●'
+  return '<b class="drawBadge" style="background:'+clubSeatColor(i)+'">'+resultAvatar(i)+'<small class="'+(i?'bot':'here')+'" aria-label="'+(i?t('Bot','บอท'):t('On screen','อยู่หน้าจอ'))+'">'+dot+'</small><span>'+name(i)+'</span></b>'
  }
- box.showModal()
- if(!el('clubHome').hidden){
-  const back=document.createElement('button')
-  back.id='drawHome';back.textContent=t('Home','หน้าหลัก')
-  back.onclick=closeClubSetup;box.append(back)
-  box.oncancel=e=>{e.preventDefault();closeClubSetup()}
+ function face(i){
+  if(cards[i])return '<span class="drawFace" aria-label="'+cards[i]+'">'+printCard(cards[i])+(i===first?drawCrown():'')+'</span>'
+  return i?'<span class="drawFace waiting">'+t('Waiting','รอจั่ว')+'</span>':'<button class="drawFace waiting">'+t('Tap to draw','แตะเพื่อจั่ว')+'</button>'
  }
+ function paint(){
+  box.className='clubDraw'
+  box.innerHTML='<header><button id="drawHome">‹</button><h2 id="drawTitle">'+t('Draw first','จั่วหาคนเริ่ม')+'</h2><div class="drawHud"></div></header>'+
+   '<div id="drawSeats">'+[1,2,3].map(i=>'<section data-player="'+i+'">'+badge(i)+face(i)+'</section>').join('')+'</div>'+
+   '<div class="drawCenter"><p id="drawNote" aria-live="polite"></p><button id="drawStock" aria-label="'+t('Draw high card','จั่วไพ่หาคนเริ่ม')+'">'+printCard('back')+'<b>'+(52-cards.length)+'</b></button></div>'+
+   '<div id="drawMine">'+face(0)+badge(0)+'</div><footer class="resultActions"></footer>'
+  el('drawHome').setAttribute('aria-label',t('Back','กลับ'));el('drawHome').onclick=back
+  const hud=box.querySelector('.drawHud')
+  drawTools(hud,paint)
+  el('drawNote').textContent=first===null?t('Tap the center deck to draw','แตะกองไพ่กลางเพื่อจั่ว'):name(first)+t(' starts!',' เริ่มก่อน!')
+  const tied=cards.filter((c,i)=>i!==first&&R.rank(c)===R.rank(cards[first])).sort((a,b)=>'♠♥♦♣'.indexOf(a.at(-1))-'♠♥♦♣'.indexOf(b.at(-1)))
+  if(tied.length)el('drawNote').insertAdjacentHTML('beforeend',' · '+receiptCard(cards[first])+' &gt; '+receiptCard(tied[0]))
+  el('drawStock').disabled=first!==null;el('drawStock').onclick=draw
+  const mine=box.querySelector('#drawMine button');if(mine)mine.onclick=draw
+  const dock=box.lastChild
+  if(first!==null)resultAction(dock,t('Redraw','จั่วใหม่'),'↻',()=>{cards=[];first=null;paint();el('drawStock').focus()},'drawReset')
+  resultAction(dock,first===null?t('Draw','จั่วไพ่'):t('Deal cards','เริ่มแจกไพ่'),'♠',deal,'drawNow')
+ }
+ paint()
+ box.oncancel=e=>{e.preventDefault();back()};if(!box.open)box.showModal()
 }
 
 if(!ready&&'serviceWorker' in navigator){

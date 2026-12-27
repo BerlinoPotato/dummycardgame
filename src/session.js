@@ -12,7 +12,8 @@ const Session=(R=>{
   const state=R.startDeal(cards,null,first,prices,4,randomSeats)
   state.pointsPay=true
   const archives=data.archives||[]
-  if(data.version===2&&data.history.length)archives.push({names:[...names],prices:data.state.prices,randomSeats:data.state.randomSeats===true,history:data.history})
+  if(data.version===2&&data.history.length)archives.push({names:[...names],prices:data.state.prices,randomSeats:data.state.randomSeats===true,history:data.history,...(data.handInfo?{handInfo:data.handInfo}:{})})
+  delete data.handInfo
   delete data.recording
   delete data.latestReplay
   Object.assign(data,{version:2,state,history:[],archives,side:{aside:[],bundles:[],link:{}}})
@@ -28,8 +29,12 @@ const Session=(R=>{
  function save(storage,data){
   try{
    const s=data.state
-   if(data.version===2&&s.phase==='end'&&data.history.length===s.round-1)
+   if(data.version===2&&s.phase==='end'&&data.history.length===s.round-1){
     data.history.push(R.scoring.receipt(s))
+    const info={at:Date.now()}
+    if(data.latestReplay?.round===s.round)info.replay=(typeof module==='undefined'?Replay:require('./replay')).project(data.latestReplay,0)
+    ;(data.handInfo??={})[s.round]=info
+   }
    storage.setItem(key,JSON.stringify(data));return true
   }catch{return false}
  }
@@ -208,9 +213,74 @@ const Session=(R=>{
     const prev=s[field]
     if(prev&&(!seat(prev.i)||!R.deck.includes(prev.card)))delete s[field]
    }
+   if(data.version===2)for(const book of [data,...data.archives]){
+    for(const [round,info] of Object.entries(book.handInfo||{})){
+     const receipt=book.history[Number(round)-1]
+     if(!receipt||String(receipt.round)!==round||info.at!==undefined&&(!integer(info.at)||info.at<0))return null
+     if(info.adjustment){
+      if(typeof info.adjustment.note!=='string'||info.adjustment.note.length>400)return null
+      applyScoreRows(receipt,info.adjustment.rows)
+     }
+    }
+   }
    return data
   }catch{return null}
  }
- return {save,restore,key,shuffle,start,next}
+ const editKinds=['fool','publicHead','publicSpeto','dummy','dark','full','link']
+ function scoreRows(receipt){
+  const grouped=[]
+  for(const [index,event] of receipt.transfers.entries()){
+   const {from,...terms}=event
+   const key=JSON.stringify(terms)
+   const existing=grouped.find(row=>row.key===key&&!row.from.includes(from))
+   if(existing)existing.from.push(from)
+   else grouped.push({key,index,kind:event.kind,from:[from],to:event.to,
+    base:event.amount/event.factor,factor:event.factor,enabled:!event.waived})
+  }
+  return grouped.map(({key,...row})=>row)
+ }
+ function applyScoreRows(receipt,rows){
+  const net=[...receipt.net],transfers=[]
+  for(const original of receipt.transfers){
+   if(!original.waived){net[original.from]+=original.amount;net[original.to]-=original.amount}
+  }
+  if(!Array.isArray(rows)||rows.length>receipt.transfers.length+100)throw Error('Invalid adjustments')
+  for(const row of rows){
+   const original=receipt.transfers[row.index]
+   const amount=row.base*row.factor
+   if(!(original?Number.isInteger(row.index)&&original.kind===row.kind:row.index===undefined&&editKinds.includes(row.kind))||
+    !seat(row.to)||!Array.isArray(row.from)||!row.from.length||row.from.length>3||new Set(row.from).size!==row.from.length||
+    row.from.some(i=>!seat(i)||i===row.to)||typeof row.enabled!=='boolean'||!Number.isFinite(row.base)||row.base<0||
+    !integer(row.factor)||row.factor<1||!integer(amount)||amount>10000000)throw Error('Invalid adjustment')
+   for(const from of row.from){
+    transfers.push({...original,kind:row.kind,cards:original?.cards||[],from,to:row.to,amount,factor:row.factor,waived:!row.enabled})
+    if(row.enabled){net[from]-=amount;net[row.to]+=amount}
+   }
+  }
+  return {...receipt,transfers,net}
+ }
+ function displayReceipt(book,receipt){
+  const edit=book?.handInfo?.[receipt.round]?.adjustment
+  return edit?applyScoreRows(receipt,edit.rows):receipt
+ }
+ function adjust(data,receipt,rows,note,book=data){
+  const original=book.history?.[receipt.round-1]
+  if(data.version!==2||book!==data&&!data.archives.includes(book)||original?.round!==receipt.round||
+   typeof note!=='string'||note.length>400)throw Error('Invalid hand')
+  const adjusted=applyScoreRows(original,rows)
+  const metadata=(book.handInfo??={})[receipt.round]??={}
+  const changed=JSON.stringify(metadata.adjustment?.rows??scoreRows(original))!==JSON.stringify(rows)||
+   (metadata.adjustment?.note||'')!==note
+  if(changed){
+   const entry={id:crypto.randomUUID(),timestamp:Date.now(),appVersion:'VERSION_HERE',round:original.round,
+    rulesSnapshot:structuredClone(book.prices||data.state.prices),origNet:[...original.net],adjustedNet:adjusted.net,
+    origTransfers:structuredClone(original.transfers),adjustedTransfers:adjusted.transfers,note}
+   // Keep the latest feedback locally; the actual adjusted score remains attached to every saved hand.
+   data.ruleFeedback=[...(Array.isArray(data.ruleFeedback)?data.ruleFeedback.slice(-29):[]),entry]
+  }
+  if(!note&&JSON.stringify(rows)===JSON.stringify(scoreRows(original)))delete metadata.adjustment
+  else metadata.adjustment={rows:structuredClone(rows),note}
+ }
+ return {save,restore,key,shuffle,start,next,scoreRows,editKinds,applyScoreRows,displayReceipt,adjust}
 })(typeof module==='undefined'?Rules:require('./rules'))
 if(typeof module!=='undefined')module.exports=Session

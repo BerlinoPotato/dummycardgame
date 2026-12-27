@@ -1,9 +1,8 @@
 const test=require('node:test'),a=require('node:assert/strict')
 const {deck,deal,view,legal,apply,score,players,leaders}=require('../src/rules')
-test('opening draws use rank, keep tied aces and resolve only the remaining seats',()=>{
- const tied=leaders([0,1,2,3],['Q♠','A♥','K♦','A♠'])
- a.deepEqual(tied,[1,3])
- a.deepEqual(leaders(tied,['2♣','3♦']),[3])
+test('opening highest rank wins, equal ranks resolve by spades, hearts, diamonds, clubs',()=>{
+ for(const [cards,winner] of [[['K♠','A♣'],1],[['A♥','A♠'],1],[['K♥','K♦'],0],[['8♣','8♦'],1]])
+  a.deepEqual(leaders([0,1],cards),[winner])
 })
 test('opening winner deals and leads, then the dealer wraps around the table',()=>{
  let s=deal(deck,null,3)

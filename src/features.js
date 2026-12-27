@@ -126,13 +126,42 @@ function refreshArrows(){
 window.addEventListener('resize',()=>{refreshArrows()})
 function editNames(){
  clearTimeout(timer);const d=el('rename')
- d.innerHTML='<h2>'+t('Player names','ชื่อผู้เล่น')+'</h2><form>'+[0,1,2,3].map(i=>'<label>'+[t('You','คุณ'),'Pim','Nok','Bank'][i]+'<input maxlength="16" required></label>').join('')+'<div class="buttons"><button type="button">'+t('Cancel','ยกเลิก')+'</button><button class="primary">'+t('Save','บันทึก')+'</button></div></form>'
- const fields=[...d.querySelectorAll('input')]
+ d.classList.add('clubProfileEditor')
+ d.innerHTML='<h2>'+t('Profile, Badge & Status','โปรไฟล์ สีป้าย & สถานะ')+'</h2><form><div class="profileBody">'+[0,1,2,3].map(i=>'<label class="profileName">'+[t('You','คุณ'),t('Pim','พิม'),t('Nok','นก'),t('Bank','แบงก์')][i]+'<input data-name-index="'+i+'" maxlength="16" required></label>').join('')+'</div><div class="buttons"><button type="button" data-profile-cancel>'+t('Cancel','ยกเลิก')+'</button><button class="primary">'+t('Save','บันทึก')+'</button></div></form>'
+ const fields=[...d.querySelectorAll('[data-name-index]')]
+ const statusLabel=document.createElement('label')
+ statusLabel.textContent=t('Status','สถานะ')
+ const status=document.createElement('input');status.maxLength=32;status.value=clubStatus()
+ status.id='profileStatus';statusLabel.append(status)
+ const body=d.querySelector('.profileBody');body.prepend(statusLabel)
+ const suggestions=document.createElement('div');suggestions.className='quickStatus'
+ for(const text of (data.locale==='th'?['วันนี้มือขึ้น','อย่าทิ้งโง่นะ','เล่นชิลๆ','สายน็อคมืด']:['Feeling lucky','No fool discards!','Just chilling','Dark knock fan'])){
+  const item=button(text,()=>{status.value=text;status.focus()},suggestions)
+  item.type='button'
+ }
+ statusLabel.after(suggestions)
+ const colors=fields.map((field,seat)=>{
+  const group=document.createElement('fieldset')
+  group.setAttribute('aria-label',field.parentNode.textContent+' · '+t('Badge color','สีป้าย'))
+  const value=clubSeatColor(seat)
+  field.style.backgroundColor=value
+  for(const [i,color] of clubPalette.entries()){
+  const label=document.createElement('label'),radio=document.createElement('input')
+  radio.name=seat?'seatColor'+seat:'seatColor';radio.type='radio';radio.value=color;radio.checked=color===value
+  radio.onchange=()=>field.style.backgroundColor=color
+  radio.setAttribute('aria-label',t(['Lilac','Pink','Mint','Sky','Cream','Peach'][i],['ม่วง','ชมพู','มิ้นต์','ฟ้า','ครีม','พีช'][i]))
+  label.style.backgroundColor=color;label.append(radio);group.append(label)
+  }
+  group.className='profileColors';field.parentNode.before(group)
+  return group
+ })
  fields.forEach((b,i)=>{b.value=name(i);b.oninput=()=>b.setCustomValidity('')})
- d.querySelector('button').onclick=()=>d.close()
+ d.querySelector('[data-profile-cancel]').onclick=()=>d.close()
  d.querySelector('form').onsubmit=e=>{
   e.preventDefault()
   for(const b of fields)if(!b.value.trim()||/[<>&"']/u.test(b.value)){b.setCustomValidity(t('Use letters or numbers','กรุณาใช้ตัวอักษรหรือตัวเลข'));b.reportValidity();return}
+  const seatColors=colors.map(group=>group.querySelector(':checked').value)
+  try{localStorage.setItem('dummy.v2.profile',JSON.stringify({status:status.value.trim(),pastelColor:seatColors[0],seatColors}))}catch{}
   aliases=fields.map((b,i)=>b.value.trim()===defaultName(i)?'':b.value.trim());d.close();persist();cue('rename');render()
  }
  d.onclose=schedule;d.showModal()

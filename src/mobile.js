@@ -23,8 +23,8 @@ function compactButton(id,symbol,count='',label){
 function publicOwner(g){
  return g.opener??g.owners.find(i=>g.owners.filter(j=>j===i).length>=3)??g.owners[0]
 }
-function tableSheet(title){
- clearTimeout(timer)
+function tableSheet(title,pause=true){
+ if(pause)clearTimeout(timer)
  const d=el('zoom')
  d.className='tableSheet'
  d.innerHTML='<div class="sheetHead"><h2></h2></div>'
@@ -33,10 +33,78 @@ function tableSheet(title){
  heading.textContent=title
  d.setAttribute('aria-labelledby',heading.id)
  button(t('Close','ปิด'),()=>d.close(),d.firstChild,'closeSets')
- d.onclose=()=>{d.className='';d.removeAttribute('aria-labelledby');schedule()}
+ d.onclose=()=>{if(d.open)return;d.className='';d.removeAttribute('aria-labelledby');schedule()}
  if(!d.open)d.showModal()
  d.scrollTop=0
  return d
+}
+function tableProfile(seat){
+ if(Room.active){
+  const index=(Room.current.me+seat)%Room.current.seats.length
+  return Room.current.seats[index]?.profile||{}
+ }
+ return {pastelColor:clubSeatColor(seat),status:seat?'':clubStatus()}
+}
+function setPresence(badge,presence){
+ badge.className='tablePresence '+(presence||'open')
+ badge.setAttribute('role','img')
+ badge.setAttribute('aria-label',presence==='bot'?t('Robot','บอต'):presence==='onScreen'?t('On screen','อยู่ในเกม'):presence==='offScreen'?t('Away','ไม่อยู่'):t('Unknown','ไม่มีข้อมูล'))
+}
+function refreshTablePresence(){
+ if(!Room.active)return
+ for(let seat=0;seat<Room.current.seats.length;seat++){
+  const target=seat?el('seat'+(seat-1)):el('who'),badge=target?.querySelector('.tablePresence')
+  if(badge)setPresence(badge,Room.current.presence?.[(Room.current.me+seat)%Room.current.seats.length])
+ }
+}
+function tableAvatar(seat,historical=false){
+ const wrap=document.createElement('span'),image=new Image(),badge=document.createElement('i')
+ wrap.className='tableAvatar'
+ const appearance=typeof clubAppearance==='function'?clubAppearance():{}
+ const absolute=Room.active?(Room.current.me+seat)%Room.current.seats.length:seat
+ const id=Room.current?.seats?.[absolute]?.profile?.avatarId||['bee','pim','nok','bank'][absolute]||'bee'
+ image.src=clubAsset('char-'+(!seat&&appearance.avatarId?appearance.avatarId:id))
+ image.alt=''
+ const presence=Room.active?Room.current.presence?.[absolute]:seat?'bot':'onScreen'
+ setPresence(badge,presence)
+ wrap.append(image)
+ if(!historical)wrap.append(badge)
+ return wrap
+}
+function inspectSeat(seat,frame){
+ const groups=frame?.groups||state.groups,count=frame?.counts[seat]??state.hands[seat].length
+ const label=frame?frame.names[seat]:name(seat)
+ const d=tableSheet(label,!frame)
+ d.classList.add('inspectPlayerSheet')
+ const header=d.querySelector('h2'),close=d.querySelector('.closeSets')
+ header.className='inspectPlayer'
+ header.prepend(tableAvatar(frame?(seat-frame.me+frame.names.length)%frame.names.length:seat,!!frame))
+ header.append(document.createTextNode(' · '+count+t(count===1?' card':' cards',' ใบ')))
+ if(!frame){
+  const profile=tableProfile(seat)
+  header.style.backgroundColor=profile.pastelColor||clubSeatColor(seat)
+  if(profile.status){
+   const status=document.createElement('p')
+   status.className='inspectStatus';status.textContent=profile.status
+   header.closest('.sheetHead').before(status)
+  }
+ }
+ const sets=document.createElement('div')
+ sets.className='inspectGroups'
+ for(const group of groups){
+  const cards=group.cards.filter((_,i)=>group.owners[i]===seat)
+  if(!cards.length)continue
+  const row=document.createElement('div')
+  row.className='inspectSet'
+  row.innerHTML=cards.map(c=>frame?'<span class="card'+(c===frame.head?' headCard':'')+'" aria-label="'+c+'">'+printCard(c)+'</span>':face(c,false)).join('')
+  Array.from(row.children).forEach((card,i)=>card.dataset.card=cards[i])
+  const value=document.createElement('b')
+  value.className='inspectValue';value.textContent='+'+(R.sum(cards)+(!frame&&state.prices&&state.houseRules&&cards.includes(state.head)?R.scoring.bonus(state,seat):0));row.append(value)
+  sets.append(row)
+ }
+ if(!sets.childElementCount)sets.textContent=t('No public cards','ยังไม่มีไพ่ที่เปิด')
+ d.append(sets,close)
+ if(frame)d.onclose=()=>{d.className='';d.removeAttribute('aria-labelledby')}
 }
 function browseSets(owner){
  const title=owner===undefined?t('Public sets','ชุดที่เกิดแล้ว'):owner===0?t('Your public sets','ชุดที่เกิดแล้วของคุณ'):t(name(owner)+'’s public sets','ชุดที่เกิดแล้วของ'+name(owner))
@@ -90,14 +158,27 @@ function pileWidth(){
   return Math.round(Math.min(164,innerWidth>innerHeight ? innerHeight*.156 : portrait))
  }
  const height=tableHeight()
- return Math.round(Math.min(innerWidth*.27,height*(height<=700 ? .088 : .125)))
+ return Math.round(Math.min(height>=750?104:Infinity,innerWidth*.27,height*(height<=700 ? .088 : .125)))
 }
 function phonePile(){
- const face=pileWidth()
+ const singleRow=innerWidth<=600&&innerHeight>=750&&innerWidth<innerHeight&&!main.classList.contains('compactDock')&&el('cards').querySelectorAll('.card').length<=7
+ const face=singleRow?Math.min(104,pileWidth()):pileWidth()
  el('cards').style.setProperty('--pile-size',face+'px')
  const pile=el('cards'),stock=pile.querySelector('.back')
  if(stock)main.querySelector('.felt').append(stock)
  const count=pile.children.length
+ pile.classList.toggle('clubPileFan',singleRow)
+ if(singleRow){
+  const pitch=Math.min(34,(pile.clientWidth-face-40)/Math.max(1,count-1))
+  pile.style.setProperty('--fan-pitch',pitch+'px')
+  Array.from(pile.children).forEach((card,i)=>{
+   const distance=i-(count-1)/2
+   card.style.rotate=distance*2.8+'deg'
+   card.style.translate='0 '+(distance*distance*.9)+'px'
+  })
+  pile.classList.remove('fullPile')
+  return
+ }
  pile.classList.toggle('fullPile',count>21)
  const scale=Math.min(innerWidth>600?1.5:1,innerWidth/390,innerHeight/770)
  const wide=innerWidth>innerHeight
@@ -238,6 +319,13 @@ function phoneControls(){
   if(!compact){b.removeAttribute('tabindex');b.removeAttribute('role');b.removeAttribute('aria-label');b.onclick=b.onkeydown=null}
  }
  if(!compact){
+  for(let i=1;i<state.hands.length;i++){
+   const seat=el('seat'+(i-1))
+   enable(seat,()=>inspectSeat(i))
+   seat.querySelector('img').src=tableAvatar(i).firstChild.src
+   seat.style.backgroundColor=tableProfile(i).pastelColor||clubSeatColor(i)
+  }
+  enable(el('who'),()=>inspectSeat(0))
   el('status').classList.remove('quiet')
   for(const id of ['menu','who','action','hint','sideButton'])el(id).removeAttribute('aria-label')
   return
@@ -256,22 +344,28 @@ function phoneControls(){
   hud.id='handHud'
   main.querySelector('header').prepend(hud)
  }
- hud.replaceChildren(document.createTextNode(t('Hand ','ตาที่ ')+state.round))
- if(state.head&&!beforeHead()){
-  const head=document.createElement('span')
-  head.textContent='♛ '+state.head
-  head.setAttribute('aria-label',headLabel(state.head))
-  hud.append(head)
- }
- el('who').textContent=name(0)+' · '+state.hands[0].length
+ hud.textContent='#'+state.round
+ hud.setAttribute('aria-label',t('Hand ','ตาที่ ')+state.round)
+ const mine=el('who')
+ mine.replaceChildren(tableAvatar(0),document.createTextNode(name(0)))
+ const count=document.createElement('small')
+ count.textContent=state.hands[0].length
+ mine.append(count)
+ mine.style.backgroundColor=tableProfile(0).pastelColor||clubSeatColor(0)
+ enable(mine,()=>inspectSeat(0))
  for(let i=1;i<state.hands.length;i++){
   const seat=el('seat'+(i-1))
-  enable(seat,()=>browseSets(i))
+  seat.querySelector('img').replaceWith(tableAvatar(i))
+  seat.parentElement.style.backgroundColor=tableProfile(i).pastelColor||clubSeatColor(i)
+  enable(seat,()=>inspectSeat(i))
   showHandCount(i,state.hands[i].length)
-  const station=seat.parentElement
-  station.dataset.empty=t('Dark','ยังไม่เกิด')
  }
- compactButton('hint',selected.length||pick>=0||choice?'clear':'idea')
+ el('openTitle').onclick=()=>inspectSeat(0)
+ el('publicArea').onclick=e=>{if(!e.target.closest('button'))inspectSeat(0)}
+ el('openEmpty').textContent=t('Public sets','ชุดเปิด')
+ el('empty').textContent=t('Waiting room','ห้องรอ')
+ if(!selected.length&&pick<0&&!choice)el('hint').hidden=true
+ else compactButton('hint','clear')
  if(!el('sideButton').hidden)compactButton('sideButton','lock')
  if(innerWidth<=600&&innerWidth<=innerHeight){
   for(const id of ['hint','sideButton']){
@@ -323,7 +417,7 @@ function divideSets(p){
  cut.setAttribute('aria-valuetext',t('Public ','ชุดเปิด ')+share+'% '+t('Private ','ชุดลับ ')+(100-share)+'%')
  cut.firstChild.textContent=share+' / '+(100-share)
  cut.firstChild.style.left=share<15?'35px':share>85?'-10px':'50%'
- const size=Math.floor(Math.max(1,Math.min(innerWidth*.12,innerHeight*.06)))
+ const size=Math.floor(Math.max(1,Math.min(36,innerWidth*.12,innerHeight*.06)))
  for(const id of ['mine','shelf']){
   const rail=el(id)
   rail.style.setProperty('--zone',size+'px')

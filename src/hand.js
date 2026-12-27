@@ -19,9 +19,15 @@ function handBlocks(){
 // does not move the remaining cards. X is a fraction of the visible width.
 let positions={},placed=[],metrics={}
 function handRows(){
- const groups=handBlocks().map(cards=>{
+ const blocks=handBlocks(),total=blocks.reduce((n,cards)=>n+cards.length,0)
+ const distribute=total>15&&blocks.every(cards=>!positions[cards[0]])
+ const perRow=Math.ceil(total/3)
+ let count=0
+ const groups=blocks.map(cards=>{
+  const defaultRow=distribute?Math.min(2,Math.floor(count/perRow)):0
+  count+=cards.length
   const pos=positions[cards[0]]
-  return {cards,row:[1,2].includes(pos?.row)?pos.row:0,x:Number.isFinite(pos?.x)&&pos.x>=0&&pos.x<=1?pos.x:undefined}
+  return {cards,row:[1,2].includes(pos?.row)?pos.row:defaultRow,x:Number.isFinite(pos?.x)&&pos.x>=0&&pos.x<=1?pos.x:undefined}
  })
  return groups.sort((a,b)=>a.row-b.row)
 }
@@ -191,7 +197,7 @@ function layoutFans(h){
  // Preserve the old footer footprint so the pile never reflows.
  const tablet=phone.matches&&innerWidth>600
  const available=tableHeight()
- const size=tablet?pileWidth():Math.floor(Math.min(110,available*(available<700 ? .119 : .126),w*.27))
+ const size=tablet?pileWidth():Math.floor(Math.min(110,available*(available<700 ? .119 : .126),Math.min(w,innerWidth-10)*.27))
  const height=Math.ceil(size*1.40)
  // Leave room above the toolbar for the fourth discard row and the turn cue.
  const tabletRows=innerWidth<innerHeight ? .48 : innerHeight<720 ? .30 : .38

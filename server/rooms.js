@@ -1,6 +1,7 @@
 const {randomBytes,randomInt,randomUUID,createHash}=require('node:crypto')
 const {scoring}=require('../src/rules')
 const {openStore,RoomError}=require('./store')
+const {canCancelOpening}=require('./game')
 
 const secret=()=>randomBytes(32).toString('base64url')
 const digest=s=>createHash('sha256').update(s).digest('hex')
@@ -28,10 +29,19 @@ function create(cmd){
   pointsPay:true,randomSeats:true,prices:scoring.sharedDefaults,
   seats:Array.from({length:count},(_,i)=>vacancy(i>=count-robots?'robot':'open',i))}
 }
-function claim(room,i,name,now){
+function claim(room,i,name,now,profile){
  const device=secret(),recovery=i?secret():undefined
+ if(profile!==undefined){
+  check(profile&&['bee','pim','nok','bank'].includes(profile.avatarId))
+  check(typeof profile.status==='string'&&profile.status.length<=32)
+  check(/^#[a-f0-9]{6}$/i.test(profile.pastelColor))
+  room.seats[i].profile={avatarId:profile.avatarId,status:profile.status,pastelColor:profile.pastelColor}
+  if(!room.seats[i].playerId&&typeof profile.playerId==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(profile.playerId)&&!room.seats.some(s=>s.playerId===profile.playerId)){
+   room.seats[i].playerId=profile.playerId
+  }
+ }
  Object.assign(room.seats[i],{name:label(name),kind:'human',device:digest(device),
-  recovery:recovery&&digest(recovery),seen:now})
+  recovery:recovery&&digest(recovery),seen:now,onScreen:true})
  unique(room)
  if(!room.locked)reset(room)
  return {device,recovery}
@@ -89,9 +99,17 @@ function openRooms({file,key,game=require('./game')}={}){
  const store=openStore(file)
  function project(room,me,now){
   const {id,title,version,auto,locked,prices}=room
-  const seats=room.seats.map(({kind,name,ready})=>({kind,name,ready}))
+  const seats=room.seats.map(({kind,name,ready,profile})=>({kind,name,ready,...(me!==null&&profile?{profile:{...profile}}:{})}))
   const view={id,title,version,auto,locked,prices,seats,me,series:room.series||0,randomSeats:room.randomSeats===true,awaitingReady:!!room.awaitingReady}
-  if(me!==null&&game)view.game=game.viewFor(room,me,now)
+  if(me===null)return view
+  view.presence=room.seats.map(s=>{
+   if(s.kind==='robot')return 'bot'
+   if(s.kind!=='human')return 'open'
+   return s.onScreen===false||now-s.seen>=5000?'offScreen':'onScreen'
+  })
+  if(room.opening)view.opening={cards:[...room.opening.cards],first:room.opening.first,
+   canCancel:me===0&&canCancelOpening(room,now)}
+  if(game)view.game=game.viewFor(room,me,now)
   return view
  }
  function checkLeave(cmd,leaving){
@@ -112,14 +130,14 @@ function openRooms({file,key,game=require('./game')}={}){
    return {error:'invite'} // commit the failed-attempt counter
   }
   check(room.id!==leaving?.id,'forbidden')
-  if(cmd.type==='preview')return {room:project(room,null),seat:badge.seat,leaving}
+  if(cmd.type==='preview')return {room:project(room,null,now),seat:badge.seat,leaving}
   checkLeave(cmd,leaving)
   const i=cmd.seat??badge.seat
   check(Number.isInteger(i)&&i>0&&i<room.seats.length,'invite')
   const s=room.seats[i]
   check(badge.seat===null?s.kind==='open':i===badge.seat,'invite')
   if(room.locked)check(typeof cmd.recovery==='string'&&digest(cmd.recovery)===s.recovery,'invite')
-  const access=claim(room,i,s.name||cmd.name,now)
+  const access=claim(room,i,s.name||cmd.name,now,cmd.profile)
   if(badge.seat!==null||!room.seats.some(s=>s.kind==='open'))
    room.invites=room.invites.filter(a=>a!==badge)
   room.version++
@@ -140,7 +158,7 @@ function openRooms({file,key,game=require('./game')}={}){
    check(admin,'forbidden')
    checkLeave(cmd,leaving)
    if(room&&room.seats[0].device===hash)store.retire(room)
-   const roomNext=create(cmd),access=claim(roomNext,0,cmd.name,now)
+   const roomNext=create(cmd),access=claim(roomNext,0,cmd.name,now,cmd.profile)
    store.save(roomNext)
    return {admin,...access,room:project(roomNext,0,now)}
   }
@@ -153,7 +171,13 @@ function openRooms({file,key,game=require('./game')}={}){
   check(room&&session.device,'forbidden')
   const me=room.seats.findIndex(s=>s.device===hash)
   check(me>=0,'forbidden')
-  room.seats[me].seen=now
+  const seat=room.seats[me]
+  if(cmd.type==='poll'&&cmd.onScreen!==undefined){
+   check(typeof cmd.onScreen==='boolean')
+   if(cmd.onScreen===false&&seat.onScreen!==false)seat.hiddenSince=now
+   seat.onScreen=cmd.onScreen
+  }
+  seat.seen=now
   const reply={admin}
   if(cmd.type!=='poll'){
    check(cmd.room===room.id,'stale')

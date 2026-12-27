@@ -1,4 +1,6 @@
-# Dummy 2.0.000
+# Dummy 2.0.001
+
+The portrait Home screen opens Solo, table rules, Play Together, Shop, History, Guide and Settings. Free cosmetics can be equipped offline. Paid artwork can be previewed. Play Together uses the local room service described below. Static copies support offline Solo.
 
 For each release, update `src/version.txt` and run `node build.js`. The last field must have exactly three digits. Publish the generated game assets under `/dummycardgame/v2/`. Classic has its own release at `/dummycardgame/`. The two editions keep independent saves and offline caches.
 

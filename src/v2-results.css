@@ -1,0 +1,216 @@
+.resultPortrait{width:40px;height:40px;display:inline-grid;place-items:center;object-fit:cover;border-radius:50%;vertical-align:middle}
+body #opening.clubDraw[open],body #roomOpening[open]{--draw-face:min(100px,26vw,17dvh);box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:12px;width:min(100vw,560px);height:100dvh;max-width:100vw;max-height:100dvh;display:flex;align-items:stretch;flex-direction:column;gap:10px;overflow:auto;border:0;border-radius:0;background:#0c6b50 var(--club-table-image,url(assets/tables/table-mint.jpg)) center/cover;color:white}
+body .clubDraw header,body #adjustDialog header{position:static;inset:auto;pointer-events:auto;color:inherit;background:none;z-index:auto;min-height:36px}
+.clubDraw header{display:flex;align-items:center;gap:8px}
+body .clubDraw header h2{font-size:18px;flex:1;color:white;margin:0;text-align:left}
+.clubDraw header button,.clubDraw .drawHud button{border-radius:50%;width:42px;height:42px;min-width:0;padding:3px}
+.clubDraw .drawHud{display:flex;gap:6px}
+body .clubDraw #drawSeats,body .clubDraw .drawOpps{display:flex;gap:6px;justify-content:space-between;align-items:start}
+body .clubDraw #drawSeats section,body .clubDraw .drawOpps section{flex:1;min-width:0;display:grid;justify-items:center;gap:12px;background:none;border:0;padding:0}
+body .clubDraw .drawBadge{max-width:100%;min-height:48px;box-sizing:border-box;padding:4px 6px;border-radius:14px;background:#d7eafa;color:#19334a;display:flex;gap:6px;align-items:center;position:relative}
+body .clubDraw .drawBadge span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+body .clubDraw .drawBadge .resultPortrait{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.drawBadge small{position:absolute;left:29px;bottom:1px;background:#334155;border-radius:100%;width:16px;height:16px;color:white;font:12px/16px sans-serif;text-align:center}
+body .clubDraw section:nth-child(2) .drawBadge{background:#fee4da}
+body .clubDraw section:nth-child(3) .drawBadge{background:#f5e9cb}
+body .clubDraw .drawFace,body .clubDraw #drawSeats .drawFace{position:relative;width:var(--draw-face);height:calc(var(--draw-face)*1.4);min-width:0;display:grid;place-items:center;box-sizing:border-box;border-radius:10px;padding:0;color:white}
+body .clubDraw .drawFace.waiting{border:1px dashed #ffffffae;background:#ffffff13}
+body .clubDraw .drawFace img,body .clubDraw #drawSeats .drawFace img,body .clubDraw .drawFace svg{width:100%;height:100%;object-fit:fill;border-radius:8px}
+body .clubDraw .drawCrown{position:absolute;right:-2px;top:-9px;background:#c4e4ff;color:#163d68;font-size:22px;border-radius:50%;width:32px;height:32px}
+body .clubDraw .drawFace:has(.drawCrown){box-shadow:0 0 28px #68beffbd}
+body .clubDraw .drawCenter{margin:auto;display:grid;align-content:center;justify-items:center;gap:14px}
+body .clubDraw .drawCenter p{box-sizing:border-box;border-radius:20px;background:#14352ece;color:white;font-size:14px;margin:0;min-height:28px;padding:5px 10px}
+body .clubDraw .drawStock,body .clubDraw #drawStock{position:relative;width:116px;height:80px;padding:0;background:none;border:0;display:grid;place-items:center;opacity:1}
+body .clubDraw .drawStock>img,body .clubDraw #drawStock>img,body .clubDraw .drawStock>svg,body .clubDraw #drawStock>svg{position:absolute;width:76px;height:110px;transform:rotate(90deg);border-radius:6px;box-shadow:2px -2px #ddd,4px -4px #75828a}
+.clubDraw .drawCenter button>b{position:relative;background:#173d49;border-radius:20px;padding:1px 8px;color:white}
+body .clubDraw #drawMine,body .clubDraw .drawMine{display:grid;justify-items:center;gap:10px}
+.clubDraw .resultActions{margin-top:auto}
+body .resultActions,body #results:has(#adjustScore)>.buttons{display:flex;justify-content:space-evenly;align-items:center;gap:6px;flex-wrap:wrap}
+body .resultAction{display:grid;justify-items:center;gap:3px;background:transparent;border:none;box-shadow:none;min-width:0;padding:3px;color:inherit}
+body .resultAction>span{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#245c43;font:500 23px/1 sans-serif}
+body .resultAction>b{font-size:13px;color:inherit}
+body .clubDraw #drawNow>span,#adjSave>span{background:#168951;color:white}
+body.readable #results:has(#receipt),body.readable #panel:has(#receipt),body #adjustDialog[open]{box-sizing:border-box;max-width:min(100vw,600px);width:min(100vw,600px);height:min(100dvh,940px);max-height:100dvh;border:0;border-radius:16px;background:#f4f5ed;color:#23382c}
+body #results:has(#receipt) #receipt{overflow:auto;min-height:0}
+#receipt .resultWinner{display:flex;justify-content:center;align-items:center;gap:8px;color:#186643}
+#receipt .closingFace{margin-left:12px;display:inline-block}
+#receipt .winning{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+#receipt .winning img{width:clamp(28px,9vw,62px);height:auto}
+#receipt #netChart h3{display:flex;align-items:center;justify-content:space-between}
+#receipt #netChart h3 small{font-size:12px;color:#276847;background:#e3efe7;padding:4px 8px;border-radius:12px}
+#receipt .netName .resultPortrait{margin:auto;display:block}
+body #adjustDialog[open]{display:flex;flex-direction:column;gap:8px;padding:14px}
+#adjustDialog>header,.adjustRule header{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#adjustDialog h2{margin:0}
+#adjLiveStrip{display:flex;gap:4px}
+#adjLiveStrip>div{flex:1;background:white;border-radius:12px;height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#adjLiveStrip small{color:#275ea2}
+.adjustScroll{flex:1;min-height:0;overflow:auto}
+.adjustScroll textarea{width:97%;color:#15261d;background:white}
+.adjustRule,#adjAddWrap{padding:8px;margin:5px 0;border-radius:12px;background:white}
+#adjAddWrap{background:#e7eff8}
+.adjustRule.disabled{background:#ebeeea}
+.adjustRule .adjustLine{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.adjustLine button,.adjustRule .adjustOn{min-width:28px;min-height:28px;padding:3px;background:#e9efe9;color:#214d39}
+.adjustLine .resultPortrait{width:clamp(24px,8.8vw,40px);height:clamp(24px,8.8vw,40px)}
+.adjustPayer .resultPortrait+.resultPortrait{margin-left:-20px}
+.adjustOn{border-radius:50%}
+.adjustRule fieldset{border:0;display:flex;flex-wrap:wrap;gap:4px}
+.adjustRule fieldset label{font-size:12px}
+.adjustStatus:empty{display:none}
+.historyTabs,.historyPeriod{display:flex;justify-content:center;gap:6px;margin:8px 0}
+.historyTabs button[aria-pressed=true],.historyPeriod button[aria-pressed=true]{background:#d3e8d9;color:#125437}
+.recentList{display:grid;gap:6px}
+.recentList button{display:flex;align-items:center;gap:12px;text-align:left}
+.recentList button strong{margin-left:auto}
+.recentProfile{text-align:center}
+@media(max-height:620px){body #opening.clubDraw[open],body #roomOpening[open]{--draw-face:min(80px,16dvh);gap:4px}.clubDraw .drawBadge{min-height:32px}.clubDraw .drawCenter{gap:5px}}
+/* Result screens use the same full-height frame as the live table. */
+body.readable dialog.clubResult[open],body.readable dialog.historyReview[open]{
+ box-sizing:border-box;width:min(100vw,600px);max-width:100vw;height:100dvh;max-height:100dvh;
+ margin:auto;padding:0;border:0;border-radius:0;background:#f1f5f0;color:#26392d
+}
+body.readable dialog.clubResult[open]{display:flex;flex-direction:column;overflow:hidden}
+body.readable dialog.clubResult>.resultTop,body.readable dialog.historyReview>h2{
+ display:flex;align-items:center;gap:10px;flex:none;box-sizing:border-box;min-height:60px;
+ padding:7px 14px;margin:0;background:#c5383e;color:white;font-size:20px
+}
+body.readable dialog.clubResult>.resultTop .resultAction{display:block;background:transparent}
+.resultTop .resultAction>span{width:38px;height:38px}
+.resultTop .resultAction>b{display:none}
+.resultTop>span{flex:1}
+body.readable dialog.clubResult #receipt{flex:1;min-height:0;overflow-y:auto;padding:14px;background:#f1f5f0}
+body.readable dialog.clubResult .resultHero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(150deg,#12704b,#0d583a);color:white;border-radius:24px;padding:14px;margin-bottom:12px}
+.resultHero::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.3;background-image:radial-gradient(ellipse at 10% 12%,#fecc65 1.6px,transparent 2px),radial-gradient(ellipse at 84% 40%,#cfe8ff 1.5px,transparent 2px);background-size:43px 60px,37px 54px}
+body.readable dialog.clubResult .resultWinner{display:flex;align-items:center;justify-content:flex-start;gap:10px;color:white;padding:2px 0}
+.resultWinner .resultPortrait{width:64px;height:64px}
+.resultWinner>div{display:grid;flex:1;gap:2px;text-align:left}
+.resultWinner strong{font-size:20px}
+.resultWinner span{font-size:15px}
+.resultEvents{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:10px 0}
+body.readable dialog.clubResult .resultEvents>span,body.readable dialog.clubResult .resultEvents p{display:inline-flex;align-items:center;gap:4px;width:auto;font-size:13px;min-height:24px;padding:3px 8px;margin:0;background:#f3fff22e;color:white;border-radius:12px}
+body.readable dialog.clubResult .resultEvents .receiptCard{width:20px;height:27px;font-size:11px}
+body.readable dialog.clubResult .winning{display:flex;align-items:flex-end;justify-content:center;gap:12px;flex-wrap:wrap;max-height:none;padding:10px 0;margin:0}
+.winnerFan{display:flex;align-items:flex-end;padding:4px}
+body.readable dialog.clubResult .winnerFan>span{width:48px;transform:rotate(var(--rot));transform-origin:center 82%}
+body.readable dialog.clubResult .winnerFan>span+span{margin-left:-24px}
+body.readable dialog.clubResult .winnerFan img{display:block;width:100%;height:67px}
+body.readable dialog.clubResult .closingFace{display:grid;justify-items:center;color:#ffde6d;font-size:13px;margin:0}
+body.readable dialog.clubResult .closingFace img{width:58px;height:81px;margin:0}
+body.readable dialog.clubResult #netChart,body.readable dialog.clubResult .resultBreakdown{
+ background:#fff;border-radius:22px;padding:14px 12px 10px;margin-bottom:12px;text-align:left
+}
+body.readable dialog.clubResult #receipt #netChart h3{font-size:17px;color:#25362e;margin:0 0 6px}
+body.readable dialog.clubResult #netChart .netPlot{--height:118px;padding:0;margin:0}
+body.readable dialog.clubResult #netChart .netPlot:before{content:none}
+body.readable dialog.clubResult #netChart .netCol,body.readable dialog.clubResult #netChart .netName{color:#26392d!important;font-size:14px}
+body.readable dialog.clubResult #netChart .netCol[aria-pressed=true]{background:#ebf4fa!important}
+body.readable dialog.clubResult #netChart .netCol.credit b{color:#126640!important}
+body.readable dialog.clubResult #netChart .netCol.debit b{color:#ad3d41!important}
+body.readable dialog.clubResult .resultProfile{display:flex;align-items:center;gap:10px;color:#174c34}
+body.readable dialog.clubResult .resultBreakdown .balance{background:#eaf4ef;color:#23382c}
+body.readable dialog.clubResult .resultBreakdown .balance b{border:0}
+body.readable dialog.clubResult .resultBreakdown details{border:0;border-bottom:1px solid #d9e2da;padding:4px}
+body.readable dialog.clubResult .resultBreakdown details[open]{background:#f5f8f6}
+body.readable dialog.clubResult .resultBreakdown summary,body.readable dialog.clubResult .resultBreakdown summary strong,body.readable dialog.clubResult .resultBreakdown details p{color:#283a30;font-size:15px}
+body.readable dialog.clubResult .resultBreakdown h3 span{background:none;color:#206343}
+.paymentFaces{display:inline-flex;margin-right:5px}
+body.readable dialog.clubResult .resultBreakdown .paymentFaces .resultPortrait{width:40px;height:40px}
+.paymentFaces .resultPortrait+.resultPortrait{margin-left:-22px}
+body.readable dialog.clubResult>.resultActions{display:flex;justify-content:space-evenly;align-items:center;min-height:80px;padding:4px 6px;margin:0;flex:none;background:white;color:#163b28}
+body.readable dialog.clubResult>.resultActions .resultAction{min-width:0;background:transparent!important;color:inherit!important;box-shadow:none}
+body.readable dialog.clubResult .resultAction>span{background:#e9f1ec;font-weight:500}
+body.readable dialog.clubResult #next>span{color:white;background:#148056}
+body.readable dialog.historyReview{padding:0 14px 12px;overflow:auto}
+body.readable dialog.historyReview>h2{margin:0 -14px}
+body.readable dialog.historyReview .historyTabs button{min-height:42px;flex:1}
+body.readable dialog.historyReview .standingsReview{background:none;padding:0}
+body.readable dialog.historyReview .scoreLine{display:grid;grid-template-columns:30px 48px 1fr auto;align-items:center;gap:2px 7px;min-height:65px;width:100%;text-align:left;background:white;color:#1d382b;border:0;border-radius:15px;padding:8px;margin:6px 0}
+body.readable dialog.historyReview .scoreLine:first-of-type{background:#fffbee}
+body.readable dialog.historyReview .scoreLine>.standingRank{grid-area:1/1/3/2}
+body.readable dialog.historyReview .scoreLine>.resultPortrait{width:48px;height:48px;grid-area:1/2/3/3}
+body.readable dialog.historyReview .scoreLine>b{grid-area:1/4/3/5}
+body.readable dialog.historyReview .scoreLine>small{grid-area:2/3/3/4;font-size:12px;line-height:1.2}
+body.readable dialog.historyReview .scoreLedger h3{background:transparent}
+body .clubDraw header{min-height:45px;padding:4px 8px;box-sizing:border-box}
+body .clubDraw header h2{width:fit-content;flex:0 1 auto;padding:4px 10px;background:#fffffff0;color:#24332f;border-radius:20px}
+body .clubDraw .drawHud{margin-left:auto}
+body #opening.clubDraw[open],body #roomOpening[open]{padding:0;gap:0}
+body .clubDraw #drawSeats,body .clubDraw .drawOpps{padding:2px 6px 0}
+body .clubDraw #drawSeats section,body .clubDraw .drawOpps section{gap:6px}
+body .clubDraw #drawSeats .drawBadge,body .clubDraw .drawOpps .drawBadge{height:50px;width:100%}
+body .clubDraw .drawCenter{flex:1;gap:12px}
+body .clubDraw #drawMine,body .clubDraw .drawMine{padding:4px 12px 6px}
+body .clubDraw footer.resultActions{margin:0;min-height:86px;box-sizing:border-box;justify-content:center;gap:18px;padding:2px 12px 10px}
+body .clubDraw .resultAction>span{width:50px;height:50px;font-weight:500}
+body .clubDraw .resultAction>b{color:#163c35;font-weight:500}
+body .clubDraw .drawFace.waiting{color:#285348;background:#ffffff40;border-color:#37634e72}
+body .clubDraw button.drawFace.waiting{color:#07536f;background:#38bdf821;border-color:#4396af}
+body.readable #results.clubResult[open],body.readable #panel.clubResult[open],body.readable #results.historyReview[open],body.readable #panel.historyReview[open]{
+ --paper:#203629;--quiet:#485b50;--line:#dbe5dc;--well:#f3f8f3;--felt-sheet:#f1f5f0;
+ margin:auto;padding:0;width:min(100vw,600px);height:100dvh;max-height:100dvh;max-width:100vw;border:0!important;border-radius:0!important
+}
+body.readable #results.clubResult[open]>h2,body.readable #panel.clubResult[open]>h2,body.readable .historyReview[open]>h2{
+ margin:0;min-height:60px;max-height:60px;height:60px;font-size:20px;line-height:1.25;color:white!important
+}
+body.readable #results.clubResult #receipt,body.readable #panel.clubResult #receipt{padding:14px;background:#f1f5f0}
+body.readable #results.clubResult .resultTop button,body.readable #panel.clubResult .resultTop button{min-width:36px;min-height:36px}
+body.readable #results.clubResult .resultHero .winning{min-height:84px}
+body.readable #results.clubResult .resultHero .resultEvents .receiptCard span{color:inherit}
+body.readable #results.clubResult #receipt #netChart h3{line-height:22px;min-height:22px;margin:0}
+body.readable #results.clubResult #receipt .netTrack{height:118px}
+body.readable #results.clubResult>.resultActions{min-height:86px;max-height:86px;height:86px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto}
+body.readable #results.clubResult>.resultActions .resultAction{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:0;max-height:80px;padding:2px;font:500 13px/1.2 system-ui}
+body.readable #results.clubResult .resultAction>b{font-weight:500}
+body.readable #results.historyReview[open]>:not(h2),body.readable #panel.historyReview[open]>:not(h2){margin-left:14px;margin-right:14px}
+body.readable #results.historyReview .scoreLine,body.readable #panel.historyReview .scoreLine{min-height:65px;height:65px;max-height:65px;overflow:hidden}
+body.readable #results.historyReview .scoreLine small,body.readable #panel.historyReview .scoreLine small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.readable #opening.clubDraw[open],body.readable #roomOpening.clubDraw[open]{
+ background:#d3eadd var(--club-table-image,url(assets/tables/table-mint.jpg)) center/cover!important;border:0!important;border-radius:0!important;
+ --paper:#1e3441;--quiet:#3b545d;--felt-sheet:#d3eadd
+}
+body.readable .clubDraw header{height:45px;min-height:45px;max-height:45px;padding:3px 8px}
+body.readable .clubDraw header button{min-height:36px;height:36px}
+body.readable .clubDraw footer.resultActions{flex:none;height:86px;min-height:86px}
+body.readable .clubDraw .resultActions .resultAction{min-height:0;height:74px;padding:0;display:grid;align-content:center;justify-items:center;gap:4px;background:none!important;color:#193a2b!important;font:500 13px/1.2 system-ui}
+body.readable .clubDraw #drawMine .drawBadge,body.readable .clubDraw .drawMine .drawBadge{height:44px;min-height:44px}
+body.readable .clubDraw .drawCenter p{color:white!important}
+body.readable #results.clubResult[open]:has(>#receipt[tabindex]){max-height:100dvh;padding:0}
+body.readable #results.clubResult[open]:has(>#receipt[tabindex])>.resultTop{margin:0}
+body.readable #results.clubResult[open]:has(>#receipt[tabindex])>#receipt{padding:14px}
+body.readable #results.clubResult #netChart{min-height:244px;box-sizing:border-box}
+body.readable .clubDraw #drawSeats section,body.readable .clubDraw .drawOpps section{gap:8px}
+body.readable .clubDraw .drawCenter{transform:translateY(-12px)}
+body .adjustRule.edited{background:#e5f2ff}
+body #adjustDialog{--paper:#253f30;--quiet:#526259;--line:#cfdbd4;--felt-sheet:#f2f5f0}
+body #adjustDialog .adjustRule>header{padding:0}
+body #adjustDialog .adjustRule fieldset{margin:0;padding:0}
+body #adjustDialog .adjustOn[aria-pressed=true]{background:#20925c;color:white}
+body #adjustDialog .adjustOn{display:grid;place-items:center;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border-radius:50%}
+body #adjustDialog .adjustLine{min-height:48px}
+body #adjustDialog .adjustLine .adjustReceiver,body #adjustDialog .adjustLine .adjustPayer{background:none}
+body #adjustDialog .adjustRule .adjustLine .resultPortrait{width:min(40px,9vw);height:min(40px,9vw)}
+body #adjustDialog .adjustRule #adjAddCard{min-width:0}
+body #adjustDialog #adjLiveStrip small{padding:1px 6px;border-radius:10px;color:#0a538a;background:#d7effe}
+body #adjustDialog #adjLiveStrip small:empty{visibility:hidden}
+body #adjustDialog #adjLiveStrip strong{font-variant-numeric:tabular-nums}
+body #adjustDialog .adjustScroll textarea{font:inherit}
+@media(forced-colors:active){body.readable #opening.clubDraw[open],body.readable #roomOpening.clubDraw[open]{background:Canvas!important;color:CanvasText!important}body .drawFace.waiting{border-color:CanvasText!important}}
+@media(max-width:360px){
+ body.readable #adjustDialog .adjustLine button{min-width:30px;padding:2px}
+ body.readable #adjustDialog .adjustLine{gap:2px}
+}
+body .resultAction .gIcon,.clubDraw .drawHud .gIcon{width:24px;height:24px}
+body .clubDraw .drawFace .drawCrown .gIcon{width:32px;height:32px}
+body .clubDraw .drawFace .drawCrown{background:transparent}
+body .clubDraw .drawBadge small .gIcon{width:13px;height:13px;filter:brightness(0) invert(1)}
+body .clubDraw .drawBadge small.here,body .clubDraw .drawBadge small.onScreen{background:#1c8d55}
+body .clubDraw .drawBadge small.offScreen{background:#b55b0d}
+@media(prefers-reduced-motion:no-preference){body .clubDraw .drawCenter button:not(:disabled){animation:drawPulse 1.8s ease-in-out infinite alternate}@keyframes drawPulse{to{filter:drop-shadow(0 0 9px #56bdf4)}}}
+#adjLiveStrip>div>span:not(.resultPortrait){font-size:12px;line-height:14px;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body #adjustDialog #adjLiveStrip small{min-height:14px;font-size:12px;line-height:14px}
+@media(min-height:680px){
+ body.readable #results.clubResult .resultHero{min-height:288px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
+ body.readable #results.clubResult .resultHero.pointsWin{min-height:258px}
+ body.readable #results.clubResult #netChart{min-height:262px}
+}

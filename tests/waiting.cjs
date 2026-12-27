@@ -23,13 +23,13 @@ async function test(){
   const rail=p.locator('#shelf'),split=p.locator('#cut')
   const dimensions=()=>p.evaluate(()=>[el('mine').querySelector('.card').offsetWidth,el('shelf').firstChild.offsetWidth,el('hand').getBoundingClientRect().top])
   const start=await dimensions()
-  assert.deepEqual(start.slice(0,2),[46,46])
+  assert.deepEqual(start.slice(0,2),[36,36])
   const drag=async(dx,dy)=>{
    const {x,y}=await rail.locator('.card').first().boundingBox()
    await p.mouse.move(x+12,y+24);await p.mouse.down()
    await p.mouse.move(x+12+dx,y+24+dy,{steps:10});await p.mouse.up()
   }
-  assert(await rail.evaluate(r=>r.children[3].offsetLeft-r.children[2].offsetLeft>46),'separate held set from linked cards')
+  assert(await rail.evaluate(r=>r.children[3].offsetLeft-r.children[2].offsetLeft>36),'separate held set from linked cards')
   // A sideways gesture can start with a small vertical wobble.
   const origin=await rail.locator('.card').first().boundingBox()
   await p.mouse.move(origin.x+10,origin.y+24);await p.mouse.down()

@@ -1,4 +1,4 @@
-// Only the loopback fixture can offer a room. Solo never serializes a remote hand.
+// The room backend runs on the local fixture. Static builds explain its availability.
 const Room=(()=>{
  const local=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&['/','/index.html'].includes(location.pathname)
  let enabled=false,active=false,current=null,admin=false,busy=false,offline=false,epoch=0
@@ -23,10 +23,10 @@ const Room=(()=>{
   }
  }
  function init(){
-  if(!local)return false
-  const route=()=>/^#(together|invite=)/.test(location.hash)
+  const route=()=>/^#(together$|invite=|join\/)/.test(location.hash)
   addEventListener('hashchange',()=>{if(active||route())location.reload()})
   if(!route()){
+   if(!local)return false
    // Never poll from Solo. Capability checks ignore even an attached seat cookie.
    send({type:'capabilities'},'omit').then(v=>{
     if(v.playTogether!==true)return
@@ -39,13 +39,24 @@ const Room=(()=>{
   active=true
   document.body.classList.add('together')
   data.locale=read('locale')||data.locale
-  sound=read('sound')!==false
-  voices=soundChoices(read('voices'))
+  sound=read('sound')??sound
+  voices=soundChoices(read('voices')||voices)
+  if(!local){
+   Lobby.unavailable()
+   return true
+  }
+  const manual=/^#join\/(\d{6})\?pin=(\d{4})$/.exec(location.hash)
   const token=location.hash.startsWith('#invite=')?location.hash.slice(8):null
   history.replaceState(null,'','#together')
-  if(token)Lobby.preview({token})
+  if(manual)Lobby.preview({code:manual[1],pin:manual[2]})
+  else if(token)Lobby.preview({token})
   else poll()
   setInterval(()=>{if(current||offline)poll()},1000)
+  document.addEventListener('visibilitychange',poll)
+  addEventListener('pageshow',poll)
+  addEventListener('pagehide',()=>{
+   if(current)navigator.sendBeacon('/api',new Blob([JSON.stringify({type:'poll',onScreen:false})],{type:'application/json'}))
+  })
   addEventListener('online',poll)
   addEventListener('offline',disconnect)
   return true
@@ -94,6 +105,7 @@ const Room=(()=>{
   if(pending){el('status').textContent=pending;el('status').classList.remove('quiet');showPair()}
  }
  function controls(){
+  refreshTablePresence()
   main.classList.toggle('three',state.hands.length===3)
   for(const [id,symbol] of [['menu','menu'],['sound','audio'],['lang','globe'],['hint',choice||pick>=0||selected.length?'clear':'idea'],['sideButton','lock']]){
    if(!el(id).querySelector('svg'))compactButton(id,symbol)
@@ -130,9 +142,21 @@ const Room=(()=>{
    ['paused','decision','actingRobot','deadline'].some(k=>v?.[k]!==old?.[k])
   offline=false
   current=r
+  if(changed)RecentPlayers.record(r)
+  if(r?.opening){
+   if(changed||r.opening.canCancel!==prev?.opening?.canCancel||r.presence?.some((p,i)=>p!==prev?.presence?.[i])){
+    el('room').close()
+    showRoomOpening(r,()=>game({type:'openingCard'}),()=>game({type:'start'}),()=>game({type:'cancelOpening'}))
+   }
+   return
+  }
+  if(prev?.opening)closeRoomOpening()
   if(prev&&(prev.id!==r?.id||prev.me!==r.me))el('playback')?.close()
   if(!changed){
-   if(v?.away.some((away,i)=>away!==old.away[i]))Lobby.refreshPresence(v)
+   if(r?.presence?.some((p,i)=>p!==prev?.presence?.[i])||v?.away?.some((away,i)=>away!==old?.away?.[i])){
+    Lobby.refreshPresence(v)
+    if(v)refreshTablePresence()
+   }
    status();return
   }
   // Ready changes update current for the summary, but don't interrupt pile or set inspection.
@@ -167,7 +191,7 @@ const Room=(()=>{
   polling=true
   const version=epoch
   let reply
-  try{reply=await send({type:'poll'})}
+  try{reply=await send({type:'poll',onScreen:!document.hidden})}
   catch(e){if(epoch===version)disconnect();return}
   finally{polling=false}
   if(epoch===version)accept(reply)
@@ -187,7 +211,7 @@ const Room=(()=>{
     if(!e.reason)return disconnect()
     if(current){
      let latest
-     try{latest=await send({type:'poll'})}catch{return disconnect()}
+     try{latest=await send({type:'poll',onScreen:!document.hidden})}catch{return disconnect()}
      accept(latest)
      if(e.reason==='stale')onConflict?.()
     }

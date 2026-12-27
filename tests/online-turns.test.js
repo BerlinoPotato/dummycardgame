@@ -208,7 +208,8 @@ test('restart, transfer after draw and retry WIN return one private balanced set
  const host=run({admin:'fixture'},'create',{name:'Bee',title:'Friday',count:4,robots:2})
  const edit=(s,r,type,args)=>run(s,type,{room:r.id,version:r.version,...args})
  const invite=edit(host,host.room,'invite',{seat:1}).invite
- const guest=run({},'join',{token:invite.token,name:'Som',seat:1})
+ const guestProfile={playerId:crypto.randomUUID(),avatarId:'pim',pastelColor:'#ffccee',status:'See you at the table'}
+ const guest=run({},'join',{token:invite.token,name:'Som',seat:1,profile:guestProfile})
  const ready=edit(host,guest.room,'ready',{ready:true}).room
  const all=edit(guest,ready,'ready',{ready:true}).room
  const started=edit(host,all,'game',{id:'begin',action:{type:'start'}}).room
@@ -248,6 +249,9 @@ test('restart, transfer after draw and retry WIN return one private balanced set
  const {receipts}=end.game
  assert.equal(receipts.length,1)
  assert.deepEqual(receipts[0],accepted.result.receipt)
+ assert.equal(receipts[0].playedAt,1)
+ assert.deepEqual(receipts[0].players.map(p=>p?.name||null),['Bee','Som',null,null])
+ assert.deepEqual(receipts[0].players[1],{name:'Som',...guestProfile})
  assert.equal(receipts[0].net.reduce((a,b)=>a+b,0),0)
  assert.deepEqual(receipts[0].transfers.filter(t=>t.kind==='hold'),[1,2,3].map(to=>
   ({kind:'hold',from:0,to,amount:50,factor:1,waived:false})))
@@ -318,4 +322,36 @@ test('game 100 starts a fresh book once with original seats and rates',()=>{
  r.receipts.push({round:1,newBook:true})
  assert.deepEqual(applyCommand(r,0,{...cmd,id:'oldFinal'}),{version:10,receipt:{round:100}})
  assert.deepEqual(applyCommand(r,0,{...cmd,id:'oldFirst'}),{version:3,receipt:{round:1}})
+})
+
+test('room opening reveals only chosen seats and the completed draw determines the first player',()=>{
+ const room={version:0,prices:R.scoring.sharedDefaults,seats:['human','human','robot'].map(kind=>({kind,ready:true,seen:0}))}
+ play(room,0,'beginOpening')
+ assert.equal(room.opening.cards[0],null)
+ assert.equal(room.opening.cards[1],null)
+ assert.ok(R.deck.includes(room.opening.cards[2]))
+ assert.throws(()=>play(room,0,'start'))
+ play(room,0,'openingCard')
+ const card=room.opening.cards[0]
+ assert.throws(()=>play(room,0,'openingCard'))
+ applyCommand(room,1,{version:room.opening.revision,id:'second-seat',action:{type:'openingCard'}},100)
+ const first=R.leaders([0,1,2],room.opening.cards)[0]
+ assert.equal(room.opening.first,first)
+ assert.throws(()=>play(room,1,'start'))
+ play(room,0,'start')
+ assert.equal(room.state.first,first)
+ assert.equal(room.draws[0].cards[0],card)
+ assert.equal(room.opening,undefined)
+})
+
+test('host can return an interrupted opening to the lobby after an absent guest times out',()=>{
+ const room={version:0,prices:R.scoring.sharedDefaults,seats:['human','human','robot'].map(kind=>({kind,ready:true,seen:0}))}
+ play(room,0,'beginOpening',100)
+ play(room,0,'openingCard',200)
+ assert.throws(()=>play(room,0,'cancelOpening',59000))
+ assert.throws(()=>play(room,1,'cancelOpening',61000))
+ play(room,0,'cancelOpening',61000)
+ assert.equal(room.opening,undefined)
+ assert.equal(room.locked,false)
+ assert.deepEqual(room.seats.map(s=>s.ready),[false,false,true])
 })

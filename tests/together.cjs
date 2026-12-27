@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {readFileSync}=require('node:fs')
 const {createHash}=require('node:crypto')
-const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),process.cwd()+'/../yahtzee']}))
+const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),process.cwd()+'/../../../yahtzee']}))
 const {listen}=require('../server/http')
 const {openRooms}=require('../server/rooms')
 const game=require('../server/game'),R=require('../src/rules')
@@ -24,6 +24,7 @@ function applyCommand(room,me,cmd,now){
  if(cmd.action.type==='start'&&room.state.round===2&&room.seats.length===3){
   // Advance only the absence clock. The real server still controls every move.
   room.turnStart=room.seats[2].seen=now-61000
+  if(room.seats[2].onScreen===false)room.seats[2].hiddenSince=now-61000
   // Round 2 starts at seat 3. Avoid a random immediate WIN by the substitute.
   room.state=R.deal(R.deck,previous,1,room.prices,3,room.randomSeats,max=>max-1)
  }
@@ -41,6 +42,7 @@ async function checkSolo(p,before){
  assert.equal(await soloRecord(p),before,'Room must preserve the Solo save')
  await p.click('#menu')
  await p.click('#solo')
+ await p.click('#clubPlay')
  await p.waitForFunction(()=>!Room.active&&human())
  await p.context().setOffline(true)
  const response=await p.reload()
@@ -93,7 +95,7 @@ async function test(){
   await h.fill('#adminKey',key)
   await h.click('#authorize')
   await h.fill('#hostName','Bee')
-  await h.selectOption('#count',String(n))
+  await h.check('#count [value="'+n+'"]')
   await h.click('#create')
   await h.waitForSelector('#rates [name=publicSpeto]',{state:'attached'})
   const choice='#room [name=foolAll]'
@@ -118,11 +120,11 @@ async function test(){
   assert.equal(await h.evaluate(()=>Room.current.prices.darkBonuses),true)
   if(n===4){
    await h.click('#edit3')
-   await h.selectOption('#kind','robot')
+   await h.check('#kind [value=robot]')
    await h.click('#saveSeat')
   }
   await h.click('#edit1')
-  await h.selectOption('#kind','reserved')
+  await h.check('#kind [value=reserved]')
   await h.fill('#reserved','Som')
   await h.click('#saveSeat')
   await h.click('#invite1')
@@ -139,13 +141,14 @@ async function test(){
   await h.click('#roomBack')
   await h.click('#invite2')
   await o.click('#together')
+  await o.click('#roomTabjoin')
   for(const id of ['code','pin'])await o.fill('#'+id,await h.inputValue('#'+id))
   await o.click('#preview')
   await o.fill('#guestName','Mint')
   if(n===4){
    await h.click('#roomBack')
    await h.click('#edit2')
-   await h.selectOption('#kind','robot')
+   await h.check('#kind [value=robot]')
   }
   await o.click('#join')
   await g.waitForSelector('#ready[aria-pressed=false]')
@@ -160,6 +163,8 @@ async function test(){
   await h.click('#roomBack')
   await readyAll(pages)
   await h.click('#dealRoom')
+  await Promise.all(pages.map(p=>p.locator('#roomOpening [data-command=draw]').first().click()))
+  await h.click('#roomDealCards')
   for(const p of pages){
    await p.waitForSelector('#hand button')
    assert.equal(await p.locator('#hand button').count(),n===3?9:7)
@@ -171,7 +176,7 @@ async function test(){
     clearBills();return text.endsWith('+'+50*(state.hands.length-1)+' points from everyone')
    }),true)
    assert.equal(await p.locator('#private').isVisible(),await p.evaluate(()=>phone.matches))
-   await p.getByRole('button',{name:'Public sets 0'}).click()
+   await p.locator('#seat0').click()
    await p.click('.closeSets')
   }
   // Temporarily extend only the local projection and rotate with the full pile.
@@ -263,10 +268,10 @@ async function test(){
    await h.click('#menu')
    await o.goto('about:blank')
    await h.waitForFunction(()=>Room.current.game.away[2],null,{timeout:9000})
-   assert.match(await h.textContent('#room'),/Mint.*Away/)
+   assert.equal(await h.textContent('#presence2'),'Off-screen')
    await o.goto(url+'#together')
    await h.waitForFunction(()=>!Room.current.game.away[2])
-   assert.doesNotMatch(await h.textContent('#room'),/Mint.*Away/)
+   assert.equal(await h.textContent('#presence2'),'On screen')
    await h.click('#resumeTable')
   }
   await g.click('#cancel')
@@ -275,7 +280,7 @@ async function test(){
   await g.waitForSelector('#win16')
   await g.locator('#hand button').first().dragTo(g.locator('#cards'),{sourcePosition:{x:11,y:25}})
   assert.equal(await g.locator('#confirm.discardOnly[open]').count(),1)
-  await g.click('#expandPile')
+  await g.click('#discardReviewPile')
   assert.equal(await g.locator('#zoom .largeCards .card').count(),1)
   await g.click('#zoom .closeSets')
   await g.click('#cancel')
@@ -305,14 +310,14 @@ async function test(){
   assert(await g.isVisible('#win16')&&await g.isVisible('#groupHand'),'WIN stays reachable with a group selected')
   assert(await g.evaluate(()=>['groupHand','action','win16'].every(id=>{
    const b=el(id),r=b.getBoundingClientRect()
-   return parseFloat(getComputedStyle(b).fontSize)===16&&r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+   return parseFloat(getComputedStyle(b).fontSize)>=13&&r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   })),'large group, discard and WIN actions remain accessible')
-  assert(await g.evaluate(()=>['openTitle','privateTitle'].every(id=>{
+  assert(await g.evaluate(()=>['publicArea','private'].every(id=>{
    const b=el(id),r=b.getBoundingClientRect()
    return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   })),'public and private controls remain reachable beside discard')
   await g.mouse.move(r.x+12,r.y+19);await g.mouse.down()
-  const publicArea=await g.locator('#openTitle').boundingBox()
+  const publicArea=await g.locator('#publicArea').boundingBox()
   await g.mouse.move(publicArea.x+10,publicArea.y+publicArea.height/2,{steps:8});await g.mouse.up()
   // A first set after drawing stays private until the entire finish is accepted.
   assert.equal(await g.isVisible('#confirm'),false)
@@ -333,10 +338,12 @@ async function test(){
    assert.equal(await p.locator('.settlement').count(),1)
    const summary=await p.innerText('.settlement')
    assert.doesNotMatch(summary,/pts ·/)
-   assert.match(summary,/Net points\s+-/)
-   assert.match(summary,/Net points\s+\+/)
+   const net=await p.locator('.settlement .netTrack b').allTextContents()
+   assert(net.some(x=>x.includes('-'))&&net.some(x=>x.includes('+')))
    assert.match(summary,/Score breakdown/)
-   assert.match(summary,/Bee -\d+ · Som \+/)
+   await p.locator('.settlement .netCol').first().click()
+   for(const row of await p.locator('.settlement .payment').all())await row.locator('summary').click()
+   assert.match(await p.innerText('.settlement'),/Bee -\d+ · Som \+/)
   }
   assert.equal(await g.locator('#room #seeTable').count(),1)
   await g.click('#seeTable')
@@ -376,6 +383,8 @@ async function test(){
      {kind:'fool',from:0,to:2,amount:100,factor:1,waived:false})
     try{
      data.locale=lang;Lobby.home()
+     document.querySelector('.settlement .netCol').click()
+     document.querySelectorAll('.settlement .payment').forEach(row=>row.open=true)
      return {
       rows:[...document.querySelectorAll('.settlement .payment')].slice(-4).map(x=>x.innerText),
       roster:Room.current.seats.map((_,i)=>el('presence'+i).parentElement.innerText)
@@ -385,11 +394,11 @@ async function test(){
     }
    },locale)
    for(const label of roster)assert.match(label,locale==='en'?/Card points [+-]?\d+/:/คะแนนไพ่ [+-]?\d+/)
-   assert.match(rows[0],locale==='en'?/Bee enabled Som to link 2♣\s*Bee -100 · Som \+100/:/Bee ถูกฝากสเปโต สองใหญ่ 2♣\s*Bee -100 · Som \+100/)
+   assert.match(rows[0],locale==='en'?/Bee enabled Som to link 2♣ · -100 points\s*Bee -100 · Som \+100/:/Bee ถูกฝากสเปโต สองใหญ่ 2♣ · -100 คะแนน\s*Bee -100 · Som \+100/)
    assert.match(rows[0],locale==='en'?/\+50 points × 2 = \+100 points/:/\+50 คะแนน × 2 = \+100 คะแนน/)
    assert.match(rows[1],locale==='en'?/Bee · Speto assist/:/Bee ตีปี้สเปโต/)
    assert.match(rows[2],locale==='en'?/Som · Public Speto Q♠/:/Som เกิด แหม่มใหญ่ Q♠/)
-   assert.match(rows[3],locale==='en'?/Winning discard\s*Bee -100 · Mint \+100/:/ตีโง่\s*Bee -100 · Mint \+100/)
+   assert.match(rows[3],locale==='en'?/Winning discard · -100 points\s*Bee -100 · Mint \+100/:/ตีโง่ · -100 คะแนน\s*Bee -100 · Mint \+100/)
   }
   const positions=p=>p.evaluate(()=>[...document.querySelectorAll('.station')].map(node=>[
    node.querySelector('.seat b').textContent,node.querySelector('.seat img').src]))

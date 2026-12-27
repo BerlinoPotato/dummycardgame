@@ -5,7 +5,7 @@
  const confirms='#rateSave,#ok,#ackPair,#rename .primary,#startTable,#drawNow,#next,#goNext,#ready,#create,#join,#dealRoom,#saveRules,#saveSeat,#authorize,#resume,#wait,#pause,#robot,#pull,#away,#action,#reveal,#win16,#pickupWin'
 
  function assign(button){
-  if(button.matches(gamePiece)){
+  if(button.closest('#clubHome')||button.matches(gamePiece)){
    delete button.dataset.actionRole
    return
   }

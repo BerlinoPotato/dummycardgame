@@ -23,13 +23,11 @@ function start(room,now){
   room.series=(room.series||0)+1
  }
  if(!room.state){
-  let seats=room.seats.map((s,i)=>i)
-  room.draws=[]
-  while(seats.length>1){
-   const cards=shuffle().slice(0,seats.length),leaders=R.leaders(seats,cards)
-   room.draws.push({seats,cards,leaders})
-   seats=leaders
-  }
+  const seats=room.seats.map((s,i)=>i)
+  if(room.opening)check(room.opening.first!==null,'ready')
+  const cards=room.opening?.cards||shuffle().slice(0,n)
+  room.draws=[{seats,cards,leaders:R.leaders(seats,cards)}]
+  delete room.opening
   room.receipts=[]
  }
  room.state=R.startDeal(shuffle(),room.state,room.draws.at(-1).leaders[0],room.prices,n,room.randomSeats,randomInt)
@@ -43,12 +41,16 @@ function start(room,now){
  room.turnStart=now
  room.nextBot=now+700
 }
-function absent(s,now){return s.kind==='human'&&now-s.seen>=5000}
+function absent(s,now){return s.kind==='human'&&(s.onScreen===false||now-s.seen>=5000)}
+function canCancelOpening(room,now){
+ return !!room.opening&&room.seats.some((s,i)=>room.opening.cards[i]===null&&absent(s,now)&&
+  now-Math.max(room.opening.started,s.onScreen===false?s.hiddenSince??s.seen:s.seen)>=60000)
+}
 function status(room,now){
  const {seat,phase}=room.state,s=room.seats[seat]
  const away=room.seats.map(s=>absent(s,now))
  const actingRobot=phase!=='end'&&(s.kind==='robot'||room.covered[seat])
- const deadline=phase!=='end'&&!actingRobot&&away[seat]?Math.max(s.seen,room.turnStart)+60000:null
+ const deadline=phase!=='end'&&!actingRobot&&away[seat]?Math.max(s.onScreen===false?s.hiddenSince??s.seen:s.seen,room.turnStart)+60000:null
  const decision=!room.auto&&!room.paused&&deadline!==null&&now>=deadline
  return {away,actingRobot,deadline,decision,paused:room.paused||decision&&away[0]}
 }
@@ -104,6 +106,8 @@ function move(room,action,now){
  room.nextBot=now+700
  if(next.phase==='end'){
   const receipt=receiptFor(next)
+  receipt.playedAt=now
+  receipt.players=room.seats.map((s,i)=>s.kind==='human'?{name:s.name,playerId:s.playerId||room.id+'.'+i,...s.profile}:null)
   room.receipts.push(receipt)
   room.awaitingReady=true
   for(const s of room.seats)s.ready=s.kind==='robot'
@@ -131,9 +135,26 @@ function applyCommand(room,me,{id,version,action},now=Date.now()){
  if(prior)return acknowledgement(room,prior)
  const ack=action.type==='ack'
  // Acknowledgements commute within this deal, even when two phones tap together.
- check(version===room.version||ack&&Number.isInteger(version)&&version>=room.pairVersion&&version<room.version,'stale')
+ const drawing=action.type==='openingCard'&&room.opening&&version>=room.opening.revision
+ check(version===room.version||Number.isInteger(version)&&version<room.version&&(ack&&version>=room.pairVersion||drawing),'stale')
  let receipt
- if(action.type==='start'){
+ if(action.type==='beginOpening'){
+  check(me===0,'forbidden')
+  check(!room.opening&&(!room.state||room.awaitingReady&&room.state.round>=100)&&room.seats.every(s=>s.kind==='robot'||s.kind==='human'&&s.ready),'ready')
+  const pile=shuffle()
+  room.opening={cards:room.seats.map(s=>s.kind==='robot'?pile.pop():null),first:null,started:now,revision:room.version+1}
+  room.locked=true
+ }else if(action.type==='cancelOpening'){
+  check(me===0,'forbidden');check(canCancelOpening(room,now),'illegal')
+  delete room.opening
+  room.locked=!!room.state
+  for(const s of room.seats)s.ready=s.kind==='robot'
+ }else if(action.type==='openingCard'){
+  const draw=room.opening
+  check(draw&&draw.cards[me]===null,'illegal')
+  draw.cards[me]=shuffle().find(c=>!draw.cards.includes(c))
+  if(draw.cards.every(Boolean))draw.first=R.leaders(draw.cards.map((_,i)=>i),draw.cards)[0]
+ }else if(action.type==='start'){
   check(me===0,'forbidden')
   start(room,now)
  }else if(ack){
@@ -184,4 +205,4 @@ function tick(room,now=Date.now()){
  room.version++
  return true
 }
-module.exports={applyCommand,viewFor,tick}
+module.exports={applyCommand,viewFor,tick,canCancelOpening}
